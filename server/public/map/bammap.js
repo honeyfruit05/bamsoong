@@ -12,6 +12,9 @@ export { Marker };
 // 가게 불빛: 묶음마다 조금씩 다른 등불색. 빨강과 남색은 쓰지 않는다
 const LAMPS = ['#FF9A3C', '#FFB052', '#FFD7A3', '#F2C48A', '#E8CFA0', '#9A8F84'];
 const C = { bg: '#141211', green: '#191614', water: '#2A2522', building: '#1E1A18', edge: '#2B2623', path: '#221E1B', service: '#262120', minor: '#2B2623', mid: '#322C28', major: '#3E3732', rail: '#453D37', label: '#857F79', poi: '#756F6A', halo: '#141211', core: '#FFF4E2', haze: '255,190,120', sel: '#F3F4F5', spot: '#1C1307' };
+// 영훈 테마(남색 지도) 시도: ?theme=yh 로만 켠다. 지도를 만들기 전에 부른다
+const NAVY = { bg: '#141B2A', green: '#17261F', water: '#1A2740', building: '#1C2536', edge: '#263047', path: '#1F283A', service: '#242E42', minor: '#2A344A', mid: '#323D55', major: '#3C4864', rail: '#46526C', label: '#7F8AA3', poi: '#6E7891', halo: '#141B2A', spot: '#0E1420' };
+export function usePalette(name) { if (name === 'yh') Object.assign(C, NAVY); }
 // 실제 거리(미터)로 정한 폭을 화면 픽셀로. 멀리서 볼 때(14단계 아래)는 14단계 폭을 지킨다
 const M = (m) => ['interpolate', ['exponential', 2], ['zoom'], 14, (m * 2 ** 14) / 62060, 20, (m * 2 ** 20) / 62060];
 const GROUP_W = [1, 1, 0.9, 0.42, 0.36, 0.28];   // 묶음별 밝기 (술·고기 > 밥 > 카페·편의점·기타)
@@ -143,8 +146,10 @@ function addAlleys(map) {
   map.addLayer({ id: 'alley-line-dot', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'dot'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [1, 3] } });
   // 길 위의 테이블 자리: 번지는 가게 불빛과 달리 테두리가 또렷한 점
   map.addLayer({ id: 'alley-spot', type: 'circle', source: 'alleys', minzoom: 14, filter: ['==', ['geometry-type'], 'Point'], paint: {
-    'circle-color': ['coalesce', ['get', 'sc'], '#FFF4E2'], 'circle-opacity': ['get', 'so'], 'circle-stroke-color': C.spot, 'circle-stroke-opacity': ['get', 'so'],
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 16, 3, 18, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 1.5] } });
+    // 앉은 테이블 = 채운 점, 빈 테이블 = 고리 (시안 1번)
+    'circle-color': ['case', ['==', ['get', 'on'], 0], C.bg, ['coalesce', ['get', 'sc'], '#FFF4E2']], 'circle-opacity': ['get', 'so'],
+    'circle-stroke-color': ['case', ['==', ['get', 'on'], 0], ['coalesce', ['get', 'sc'], '#FFF4E2'], C.spot], 'circle-stroke-opacity': ['get', 'so'],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.6, 16, 3.2, 18, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, ['case', ['==', ['get', 'on'], 0], 0.8, 0.5], 17, ['case', ['==', ['get', 'on'], 0], 1.6, 1.5]] } });
 }
 
 function circleRing(lng, lat, m) {
@@ -183,7 +188,8 @@ export function alleyFeatures(AL, alleys, look) {
         area({ id: a.id, fc: props.fc, fo: 0.01, lo: 0 }),
         ...(glow ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: s.line }, properties: { id: a.id, lc: props.lc, glow } }] : []),
         { type: 'Feature', geometry: { type: 'Polygon', coordinates: [band(s.line)] }, properties: props },
-        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.so ?? props.lo, ...(props.sc && { sc: props.sc }) } }))
+        // 앞에서부터 앉은 테이블 수만큼 채운 점, 나머지는 빈 고리 (a.seated: /api/now 최근 90분)
+        ...spots.map((c, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.so ?? props.lo, on: i < (a.seated ?? 0) ? 1 : 0, ...(props.sc && { sc: props.sc }) } }))
       ];
     })
   };

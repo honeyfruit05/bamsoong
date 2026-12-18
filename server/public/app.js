@@ -1,6 +1,6 @@
 // 밤테이블 손님 화면: 오늘 밤 열린 골목 테이블 지도 → 테이블 QR → 약속 가게 메뉴 한 화면 → 귀가 안내
 // 테이블 QR 주소: /?t=<골목>.<테이블 번호>  (예: /?t=DEMO.3)
-import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
+import { createBamMap, alleyFeatures, Marker, usePalette } from '/map/bammap.js';
 import { VIBE, RATE, newRate, rateTap, rateHtml, charHtml, typeHtml, minedHtml, axesKey, TCOL, typeName, typeLetters } from '/rate.js';
 const API = window.NIGHTLIGHT_API || '';
 const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
@@ -91,6 +91,9 @@ async function j(path, body) {
 let L = null;   // lights.json (불빛 점)
 let AL = null;  // alleys.json (골목 경계)
 // WebGL2가 없는 옛 기기(iOS 15 미만 등)에서는 지도만 빼고 나머지 화면은 그대로 쓴다
+// 영훈 테마 시도 (?theme=yh 로 켜고 ?theme= 로 끈다. 기본은 밤빛 지도 그대로)
+const THEME = q.has('theme') ? (ls.set('theme', q.get('theme') || ''), q.get('theme')) : ls.get('theme');
+if (THEME === 'yh') { document.documentElement.dataset.theme = 'yh'; usePalette('yh'); }
 let BM = null;
 try { BM = createBamMap($('#map'), { lang: st.lang, dim: st.view === 'home' ? 0.85 : 0.4 }); } catch { $('#map').classList.add('nomap'); }
 const MAP = BM && BM.map;
@@ -137,7 +140,7 @@ function syncMap() {
   if (!BM) return;
   BM.setDim(st.view === 'home' ? 0.45 : 0.3);   // 식당 불빛은 배경: 활기와 자리는 골목 띠와 '지금 갈 만한 곳'이 보여 준다
   BM.setLang(st.lang);
-  if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
+  if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys.map((a) => ({ ...a, seated: st.now?.alleys.find((x) => x.id === a.id)?.seated ?? 0 })), (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
     // 열린 골목만 주황 등불색 띠로 켠다. 닫힌 골목과 제안 골목은 같은 모양의 점선 테두리만
     const open = isOpen(a), c = open ? '#FF9A3C' : '#A39E99';
@@ -156,9 +159,11 @@ function syncMap() {
       // 야장 세 곳(대회장, 성수 시범)은 별빛: 번짐 = 활기, 글자 = 남은 테이블. 만석은 어둡게 하지 않고 '만석'이라고 쓴다
       const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw && (a.role === 'demo' || a.role === 'pilot');
       const left = star ? seatTxt(nw) : null;
-      const V = VIBE[st.lang] || VIBE.en, ch = star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
+      // 골목 유형(골bti)이 정해진 야장은 핀 자리에 그 캐릭터 그림을 띄운다 (그림: /char/{유형}.svg)
+      const cty = star ? nw.char?.type || null : null;
+      const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
       const sub = [a.role === 'demo' ? T('here') : null, ch, left].filter(Boolean).join(' · ');
-      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${nw.act}"` : ''}>${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => openAlley(a.id));
+      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num${cty ? ' char' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${nw.act}${cty ? `;--t:${TCOL[cty]}` : ''}"` : ''}>${cty ? `<img src="/char/${cty}.svg" alt="" onerror="this.parentNode.classList.remove('char');this.replaceWith('${a.tables}')">` : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => openAlley(a.id));
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
   }

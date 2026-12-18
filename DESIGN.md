@@ -14,7 +14,7 @@ colors:
   band: "#FF9A3C"         # 지도의 골목 띠
   up: "#8FD9A8"           # 늘어난 배정
 typography:
-  name: { fontFamily: "BM Euljiro", note: "간판 글씨. 브랜드, 골목, 가게, 테이블 번호, 도장에만" }
+  name: { fontFamily: "BamTitle (Noto Sans KR 700)", note: "제목. 브랜드, 골목, 가게, 테이블 번호, 도장에만. 12/18 을지로체에서 바꿈" }
   ui:   { fontFamily: "Noto Sans KR", fontWeight: "400 / 600", note: "안내, 메뉴, 숫자(tabular-nums). 12/18 은수 결정, 자체 호스팅 /fonts/noto-kr/" }
 rounded: { control: 12px, sheet: 18px }
 ---
@@ -24,10 +24,10 @@ rounded: { control: 12px, sheet: 18px }
 AI 코딩 도구가 이 저장소의 화면을 고칠 때 먼저 읽는 디자인 지침이다. 형식은 Google Labs의 DESIGN.md 형식(YAML 토큰 + 이유를 적은 글)을 따랐다. 토큰 값의 원본은 `server/public/app.css`의 `:root`이고, 둘이 다르면 app.css가 맞다.
 
 ## 방향
-밤 골목 간판 아래 놓인 영수증과 장부. 빛나는 것은 지금 켜진 골목과 주 버튼 하나뿐이다. 빨강과 남색은 쓰지 않는다(12/18 은수 결정).
+밤 골목에 놓인 영수증과 장부. 빛나는 것은 지금 켜진 골목과 주 버튼 하나뿐이다. 빨강과 남색은 쓰지 않는다(12/18 은수 결정).
 
 ## 하는 것
-- 위계는 크기보다 글꼴과 색으로 만든다. 이름은 을지로체, 나머지는 Noto Sans KR.
+- 위계는 크기보다 글꼴과 색으로 만든다. 이름은 Noto Sans KR 700(BamTitle), 나머지는 Noto Sans KR 400·600.
 - 구역은 상자 대신 가는 선(`--line`)과 여백으로 나눈다. 상자는 진짜로 한 덩어리인 것(주문 번호표, 고리 표)에만 쓴다.
 - 실제 숫자를 보여 준다. 점수는 "손님 7.0/40 + 이웃 35.0/35 + 약속 25.0/25"처럼 어디서 왔는지와 함께.
 - 큰 숫자는 한 화면에 하나. 등불색으로.

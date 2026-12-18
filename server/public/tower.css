@@ -1,0 +1,90 @@
+/* 공급자 관제판 (tower.js). 밤빛 판 색과 Noto Sans KR 그대로 */
+.twh { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.twh .ttl { font-size: 22px; font-weight: 700; color: var(--ink, #F3F4F5); }
+.twh .sub { color: var(--ink-2, #A39E99); font-size: 14px; }
+.twh .lv { display: inline-flex; align-items: center; gap: 6px; color: #8FD9A8; font-size: 13px; }
+.twh .lv i { width: 7px; height: 7px; border-radius: 50%; background: #8FD9A8; }
+.twh .sp { flex: 1; }
+.twh .who { font-size: 12.5px; color: var(--ink-2, #A39E99); }
+.twh .who em { font-style: normal; border: 1px dashed rgba(255,255,255,.25); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.twh a { color: var(--lamp, #FFD9A0); font-size: 13px; }
+.tw-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tw-tabs button { font: inherit; font-size: 13.5px; color: var(--ink-2, #A39E99); background: transparent; border: 1px solid rgba(255,255,255,.13); border-radius: 999px; padding: 6px 13px; cursor: pointer; white-space: nowrap; }
+.tw-tabs button[aria-pressed="true"] { background: #FFD9A0; color: #141211; border-color: #FFD9A0; font-weight: 700; }
+
+.tw { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.tw h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14.5px; font-weight: 700; margin: 0 0 10px; color: var(--ink, #F3F4F5); }
+.tw h3 small { font-size: 12px; font-weight: 400; color: var(--ink-2, #A39E99); text-align: right; }
+.tw-left, .tw-right { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.tw-pn { min-width: 0; border-top: 1px solid rgba(255,255,255,.09); padding-top: 12px; }
+.tw-left .tw-pn:first-child { border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: 0; overflow: hidden; background: #171412; }
+.tw-mid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(255,255,255,.09); }
+.tw-big { padding: 12px 14px 16px 0; min-width: 0; }
+.tw-big:nth-child(odd) { border-right: 1px solid rgba(255,255,255,.09); }
+.tw-big:nth-child(even) { padding-left: 14px; }
+.tw-big:nth-child(n+3) { border-top: 1px solid rgba(255,255,255,.09); }
+.tw-big h3 { font-weight: 400; color: var(--ink-2, #A39E99); font-size: 13.5px; }
+.tw p.v { margin: 0 0 10px; line-height: 1; white-space: nowrap; }
+.tw-big .v b { font-size: 52px; font-weight: 700; letter-spacing: -0.02em; color: var(--ink, #F3F4F5); }
+.tw-big:first-child .v b { color: #FFD9A0; }
+.tw-big .v small { font-size: 20px; color: var(--ink-2, #A39E99); margin-left: 6px; }
+.tw p.tw-note { font-size: 12px; color: var(--ink-2, #A39E99); margin: 8px 0 0; }
+
+.tw-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.tw-bars li { display: grid; grid-template-columns: minmax(64px, 7.5em) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2, #A39E99); }
+.tw-bars li.dim { opacity: .35; }
+.tw-bars .l { white-space: nowrap; overflow: visible; }
+.tw-bars .b { height: 7px; border-radius: 4px; background: rgba(255,255,255,.07); overflow: hidden; display: flex; }
+.tw-bars .b i { display: block; height: 100%; }
+.tw-bars .b.stk i + i { margin-left: 1px; }
+.tw-bars b { color: var(--ink, #F3F4F5); font-weight: 600; min-width: 2.2em; text-align: right; white-space: nowrap; }
+.tw-bars b small { font-weight: 400; font-size: 11px; color: var(--ink-2, #A39E99); margin-left: 3px; }
+.tw .up { color: #8FD9A8; } .tw .dn { color: #FF9A3C; }
+
+.tw-map { display: block; width: 100%; height: auto; background: radial-gradient(120% 90% at 50% 40%, #221d19, #141211); }
+.tw-map g { cursor: pointer; } .tw-map g.dim { opacity: .35; }
+.tw-map text.n { font-size: 15px; font-weight: 700; fill: #F3F4F5; }
+.tw-map text.s { font-size: 13px; font-weight: 600; }
+
+.tw-rank { list-style: none; margin: 0; padding: 0; }
+.tw-rank li { display: grid; grid-template-columns: 1.4em 2.4em minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.tw-rank b { color: var(--ink-2, #A39E99); font-weight: 400; }
+.tw-rank .mv { font-style: normal; font-size: 13px; color: var(--ink-2, #A39E99); }
+.tw-rank .mv.up { color: #8FD9A8; } .tw-rank .mv.dn { color: #FF9A3C; }
+.tw-rank .nm { font-weight: 700; font-size: 15px; color: var(--ink, #F3F4F5); min-width: 0; }
+.tw-rank .nm small { display: block; font-weight: 400; font-size: 12px; color: #FFD9A0; margin-top: 2px; }
+.tw-rank .nm small.mute { color: var(--ink-2, #A39E99); }
+.tw-rank .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; border: 1px solid; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.tw-rank .pill i { width: 6px; height: 6px; border-radius: 50%; }
+
+.tw-line { display: block; width: 100%; height: auto; }
+.tw-line .ax { font-size: 11px; fill: #A39E99; }
+.tw p.tw-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2, #A39E99); margin: 4px 0 0; }
+.tw-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+.tw-bins { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding-bottom: 18px; position: relative; }
+.tw-bins .c { flex: 1; min-width: 2px; height: 100%; display: flex; flex-direction: column-reverse; position: relative; }
+.tw-bins .c i { display: block; width: 100%; border-radius: 2px 2px 0 0; }
+.tw-bins .c i.z { height: 2px; background: rgba(255,255,255,.08); }
+.tw-bins .c em { position: absolute; bottom: -18px; left: 0; font-style: normal; font-size: 11px; color: var(--ink-2, #A39E99); white-space: nowrap; }
+
+@media (min-width: 760px) {
+  .tw { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tw-mid { grid-column: span 2; order: -1; }
+  .tw-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1180px) {
+  .tw { grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.6fr) minmax(300px, 1fr); }
+  .tw-mid { grid-column: auto; order: 0; }
+}
+@media (max-width: 420px) {
+  .tw-big .v b { font-size: 40px; }
+  .tw-big { padding-right: 10px; } .tw-big:nth-child(even) { padding-left: 10px; }
+  .tw-bars li { grid-template-columns: minmax(56px, 6.5em) minmax(0, 1fr) auto; gap: 7px; font-size: 12.5px; }
+}
+@media (max-width: 1179px) { .tw-mid { order: -1; } }
+@media (max-width: 560px) {
+  .tw-mid { grid-template-columns: minmax(0, 1fr); }
+  .tw-big, .tw-big:nth-child(even) { padding: 12px 0 14px; border-right: 0 !important; }
+  .tw-big:nth-child(n+2) { border-top: 1px solid rgba(255,255,255,.09); }
+}

@@ -56,7 +56,6 @@ function render() {
   const P = (side) => d.promises.filter((p) => p.side === side).map((p) => `<li><span>${esc(p.ko)}</span><span class="tg" role="group" aria-label="${esc(p.ko)}"><button type="button" data-p="${p.k}" data-v="yes" aria-pressed="${st.draft[p.k] === 'yes'}">지켜요</button><button type="button" data-p="${p.k}" data-v="no" aria-pressed="${st.draft[p.k] !== 'yes'}">아직</button></span></li>`).join('');
   const reps = d.reports.length ? d.reports.map((r) => `${esc(d.promises.find((p) => p.k === r.k)?.ko || r.k)} ${r.n}건`).join(', ') : '없음';
   const L = d.loop, T = L?.trend, tw = st.tower, ta = tw && d.alley ? tw.alleys.find((x) => x.id === d.alley.id) : null, tr = ta ? tw.rank.find((x) => x.id === ta.id) : null;
-  const me = st.data?.rank?.find((x) => x.id === d.shop.id);
   $('#main').innerHTML = `
     <p class="kicker"><b>밤테이블</b> 사장님${d.alley ? ', ' + esc(d.alley.name) : ''}</p>
     <h1>${esc(d.shop.name)}</h1>
@@ -68,7 +67,7 @@ function render() {
       ${st.msg && st.where !== 'manage' ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
       ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 시끄러워요 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
     </section>
-    ${nightHtml(ta, tr, tw?.alleys.length || 0, me ? `<p class="foot" style="margin-top:6px">우리 가게는 골목 안 손님 화면에서 <b class="num">${me.rank}</b>번째${me.base !== me.rank ? ` (잔여석 때문에 ${me.base > me.rank ? '▲' : '▼'}${Math.abs(me.base - me.rank)})` : ''}</p>` : '')}
+    ${nightHtml(ta, tr, tw?.alleys.length || 0)}
     ${L ? rateHtml({ char: ta?.char || L.rating, charMin: tw?.char_min ?? 3, mine: st.data?.mine && !st.data.mine.not_member ? st.data.mine : null, quiet: L.quiet, noisy: L.noisy, again: L.rating?.n ? L.rating.again : null }) : ''}
     ${T ? nextHtml({ tables: L.tables, next: T.tables, close: L.close_at, nextClose: T.close_at, parts: T, score: T.score, hold: T.provisional, need: T.need, rules: L.rules }) : ''}
     ${shopNumsHtml(st.data?.mine, d.today)}

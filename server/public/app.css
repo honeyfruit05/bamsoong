@@ -1,5 +1,5 @@
 /* 밤테이블 표지: 간판 글씨(배민 을지로체)는 이름에만 쓴다. 브랜드, 골목, 가게, 테이블 번호, 도장.
-   안내와 메뉴, 숫자는 IBM Plex Sans KR. 위계는 크기보다 글꼴과 색으로. 색은 2027 서울색 블룸레드와 서울화이트: 빨강은 켜진 것과 주 버튼에만 쓴다. */
+   안내와 메뉴, 숫자는 IBM Plex Sans KR. 위계는 크기보다 글꼴과 색으로. 색은 따뜻한 검정 바탕에 등불색 하나: 켜진 것과 주 버튼에만 쓴다. */
 @font-face { font-family: 'Euljiro'; src: url('/fonts/BMEuljiro.woff') format('woff'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-400.woff') format('woff'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-600.woff') format('woff'); font-weight: 600; font-display: swap; }
@@ -12,10 +12,10 @@
   --ink: #F3F4F5;
   --ink-2: #A39E99;
   --ink-3: #A39E99;
-  --lamp: #EF3340;       /* 2027 서울색 블룸레드: 켜진 것과 주 버튼에만 (면, 선, 빛) */
-  --lamp-ink: #FF6B73;   /* 작은 빨강 글자 */
+  --lamp: #FFD9A0;       /* 등불색: 켜진 것과 주 버튼에만. 빨강과 남색은 쓰지 않는다 */
+  --lamp-ink: #FFD9A0;   /* 강조하는 작은 글자 */
   --on-lamp: #141211;
-  --glow: 0 6px 24px rgba(239, 51, 64, 0.35);
+  --glow: 0 6px 24px rgba(255, 190, 110, 0.35);
   --line2: #00A84D;
   --ui: 'PlexKR', 'Noto Sans CJK KR', 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans CJK TC', system-ui, sans-serif;
   --name: 'Euljiro', 'PlexKR', 'Noto Sans CJK KR', sans-serif;
@@ -213,11 +213,11 @@ input, textarea { font: inherit; color: inherit; }
 .stampbtn { height: 32px; padding: 0 9px; border-radius: 10px; display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-3); }
 .stampbtn.has { color: var(--ink); }
 .stampbtn:hover { background: rgba(255, 255, 255, 0.06); }
-.seal { --ink-seal: #E5493B; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid var(--ink-seal); box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4px var(--ink-seal); color: var(--ink-seal); transform: rotate(var(--r, -6deg)); opacity: .92; }
+.seal { --ink-seal: #8A4208; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; border: 2.5px solid var(--ink-seal); box-shadow: inset 0 0 0 3px var(--sheet), inset 0 0 0 4px var(--ink-seal); color: var(--ink-seal); transform: rotate(var(--r, -6deg)); opacity: .92; }
 .seal b { font-family: var(--name); font-size: 26px; line-height: 1; }
 .seal.gold { --ink-seal: #E8B44A; }
 .seal.empty { border: 1.5px dashed rgba(243, 244, 245, 0.22); box-shadow: none; opacity: 1; }
-.slot.goal .seal.empty { border-color: rgba(229, 73, 59, 0.6); }
+.slot.goal .seal.empty { border-color: rgba(138, 66, 8, 0.6); }
 .ticket { position: relative; }
 .ticket.stamped .code { visibility: hidden; }
 .seal.big { position: absolute; right: 18px; top: 50%; margin-top: -32px; width: 64px; height: 64px; --r: -12deg; background: transparent; }
@@ -410,7 +410,7 @@ input, textarea { font: inherit; color: inherit; }
 .cp-how { font-size: 12.5px; color: #5B3B14; font-weight: 600; }
 .cp-meta { font-size: 12.5px; color: #6E4E26; margin-top: 6px; }
 .cp-valid { font-size: 12px; color: #6E4E26; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.cp-valid em { font-style: normal; font-weight: 600; color: #B3410E; background: rgba(179, 65, 14, 0.1); border-radius: 6px; padding: 1px 6px; }
+.cp-valid em { font-style: normal; font-weight: 600; color: #7A3E06; background: rgba(122, 62, 6, 0.1); border-radius: 6px; padding: 1px 6px; }
 .cp-stub { border-left: 2px dashed rgba(42, 26, 6, 0.22); display: grid; place-items: center; align-content: center; gap: 6px; padding: 10px 6px; font-size: 11.5px; color: #6E4E26; }
 .cp-seals { position: relative; width: 52px; height: 44px; display: grid; place-items: center; }
 .cp-seals .seal { position: absolute; }
@@ -503,7 +503,7 @@ input, textarea { font: inherit; color: inherit; }
 .pin.alley .tag, .pin.alley .adot { display: none !important; }
 .apin { position: relative; flex: none; width: 30px; height: 30px; border-radius: 10px 10px 10px 3px; display: grid; place-items: center; font-family: var(--name); font-size: 15px; line-height: 1; transition: transform .18s; }
 .pin.alley.r-demo .apin { width: 34px; height: 34px; font-size: 17px; }
-.pin.alley.r-demo.lit .apin::after { content: ''; position: absolute; width: 34px; height: 34px; border-radius: 12px; border: 2px solid rgba(239, 51, 64, 0.55); animation: venue-ring 2.4s ease-out infinite; }
+.pin.alley.r-demo.lit .apin::after { content: ''; position: absolute; width: 34px; height: 34px; border-radius: 12px; border: 2px solid rgba(255, 190, 110, 0.55); animation: venue-ring 2.4s ease-out infinite; }
 .pin.alley.r-demo { transform: translate(-17px, -17px); }
 @keyframes venue-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
 .aname { font-family: var(--name); font-size: 15px; line-height: 1.15; color: var(--ink); white-space: nowrap; text-shadow: 0 0 2px #141211, 0 0 6px #141211, 0 0 10px rgba(20, 18, 17, 0.9); display: grid; }
@@ -557,10 +557,10 @@ input, textarea { font: inherit; color: inherit; }
   .toast { background: var(--sheet); }
 }
 
-/* 골목 핀: 속이 비치는 유리. 열린 골목(.lit)만 빨갛게 켜지고, 닫힌 골목과 제안 골목은 빛 없이 보조 글자 색 */
+/* 골목 핀: 속이 비치는 유리. 열린 골목(.lit)만 등불색으로 켜지고, 닫힌 골목과 제안 골목은 빛 없이 보조 글자 색 */
 .apin { background: rgba(33, 29, 27, 0.6); color: var(--ink-2); border: 1.5px solid var(--ink-3); text-shadow: 0 0 4px rgba(20, 18, 17, 0.9); }
 .pin.alley.r-proposed .apin { border-style: dashed; }
-.pin.alley.lit .apin { background: rgba(239, 51, 64, 0.3); color: var(--ink); border-color: var(--lamp); box-shadow: 0 0 12px rgba(239, 51, 64, 0.5); }
+.pin.alley.lit .apin { background: rgba(255, 190, 110, 0.3); color: var(--ink); border-color: var(--lamp); box-shadow: 0 0 12px rgba(255, 190, 110, 0.5); }
 .pin.alley.r-demo .apin { border-width: 2px; }
 /* 이름 후광도 얇게 (글자는 읽히되 뒤 불빛은 덜 가리게) */
 .aname { text-shadow: 0 0 2px #141211, 0 0 5px rgba(20, 18, 17, 0.85); }
@@ -646,8 +646,8 @@ html:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
 @media (min-width: 720px) { .tourbtn { left: auto; right: 76px; bottom: 20px; } }
 
 /* 빛은 둘까지: 바탕에 큰 빛 하나, 주 버튼에 작은 빛 하나 */
-.app::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(60% 26% at 50% 100%, rgba(239, 51, 64, 0.14), transparent 75%), radial-gradient(120% 55% at 50% 100%, rgba(239, 51, 64, 0.12), transparent 70%); }
-body.page { background: radial-gradient(60% 26% at 50% 0, rgba(239, 51, 64, 0.12), transparent 75%) no-repeat, radial-gradient(130% 50% at 50% 0, rgba(239, 51, 64, 0.12), transparent 70%) no-repeat, var(--night); }
+.app::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(60% 26% at 50% 100%, rgba(255, 190, 110, 0.14), transparent 75%), radial-gradient(120% 55% at 50% 100%, rgba(255, 190, 110, 0.12), transparent 70%); }
+body.page { background: radial-gradient(60% 26% at 50% 0, rgba(255, 190, 110, 0.12), transparent 75%) no-repeat, radial-gradient(130% 50% at 50% 0, rgba(255, 190, 110, 0.12), transparent 70%) no-repeat, var(--night); }
 .go, .intro-go, .tourbtn, .rtgo, .btn:not(.ghost) { box-shadow: var(--glow); }
 .go:disabled, .rtgo:disabled, .btn:disabled { box-shadow: none; }
 a.go { display: flex; align-items: center; justify-content: center; min-height: 48px; height: auto; padding: 8px 16px; font-weight: 600; text-decoration: none; }

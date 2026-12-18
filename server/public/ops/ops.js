@@ -71,7 +71,7 @@ function render() {
   $('#live').innerHTML = `<i></i>실시간, ${esc(kst(d.at))} 기준`;
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
-    <div class="note">시범 골목의 선은 우리가 제안하는 구간이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 선 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
+    <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
   $('#panel').innerHTML = `
     <div class="headrow"><div><h1>골목 성적표</h1><p class="sub num">${esc(d.week)} 주 (월요일부터 지금까지)${d.venue.started ? `, 대회장 골목은 ${esc(kst(d.venue.since, true))}부터` : ''}</p></div><button type="button" class="btn sm ghost" data-help style="margin-right:6px">안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></div>
     ${totals(d)}

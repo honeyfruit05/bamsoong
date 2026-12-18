@@ -109,7 +109,7 @@ function relations(a, d) {
     ${li('공급자 ↔ 공급자', '넘친 손님을 골목 테이블로', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
     ${li('공급자 ↔ 수요자', '손님의 바람을 듣고 가게와', [`가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
     ${li('공급자 ↔ 정부', '골목을 돕고 이름을 알리고', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}
-    ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 조용해요 <b>${votes ? `${pct(n.quiet / votes)} (${votes}명)` : none}</b>`])}
+    ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 소음 신고 <b>${n.noisy}건</b>`])}
   </dl></section>`;
 }
 function row(label, val, target, frac) {
@@ -134,7 +134,7 @@ function dalbit() {
     <dl class="rows map2">
       <div><dt>영업 구역</dt><dd>테이블 QR이 찍힌 골목과 테이블 번호</dd></div>
       <div><dt>운영시간</dt><dd>마감 시각 약속, 다음 주 마감 시각</dd></div>
-      <div><dt>소음</dt><dd>주민 조용해요와 시끄러워요, S-DoT 동 단위 참고값</dd></div>
+      <div><dt>소음</dt><dd>S-DoT 밤 소음으로 자동, 주민 소음 신고 1건마다 감점</dd></div>
       <div><dt>쓰레기·위생</dt><dd>쓰레기 정리 약속, 손님 위반 신고</dd></div>
     </dl>
     <h3 class="h3">성적표를 쓸 수 있는 곳 (제안)</h3>
@@ -179,7 +179,7 @@ function rules(R) {
     점수 = 손님 ${R.weights.guest} + 이웃 ${R.weights.neighbor} + 약속 ${R.weights.promise}.
     ${R.grade.good}점 이상이면 테이블 +${R.step.tables}개와 마감 +${R.step.minutes}분 (최대 ${R.bounds.tables[1]}개, ${R.bounds.close[1]}),
     ${R.grade.keep}점 미만이면 테이블 -${R.step.tables}개와 마감 -${R.step.minutes}분 (최소 ${R.bounds.tables[0]}개, ${R.bounds.close[0]}).
-    테이블 QR 이용이 ${R.min_data.sittings}회 미만이거나 약속 가게가 없으면 판정을 보류해요. 주민 평가가 ${R.min_data.votes}명 미만이면 S-DoT 값만 써요.
+    테이블 QR 이용이 ${R.min_data.sittings}회 미만이거나 약속 가게가 없으면 판정을 보류해요. 이웃 점수는 S-DoT 밤 소음으로 매기고, 주민 소음 신고 1건마다 ${R.noise_report_pts}점을 빼요. 약속 가게에서 ${R.report_near_m}m 안에서 보낸 신고는 세지 않아요.
     손님 점수는 이용량, 가게별 분산, 여러 가게 이용, 골목 평가의 평균이에요. 골목 평가는 가게 확인을 받은 손님만 남기고, ${R.min_data.ratings}건부터 넣어요.
     첫 주 테이블 수는 21시 이후 외식 매출 비중이 낮을수록 많게 (4~8개) 정해요. 밤이 약한 골목일수록 테이블로 채울 자리가 커서예요.
     판정 전에도 같은 식으로 지금 추세를 보여 주지만, 실제 배정은 주간 마감 때만 바뀌어요.
@@ -212,7 +212,7 @@ const FEED = {
   sit: (r) => [r.zone ? `${r.zone} ${r.table}번 테이블` : `${r.table}번 테이블`, `QR, ${LANG[r.lang] || r.lang || ''}`],
   visit: (r) => [r.shop, `가게 확인, ${r.table}번 테이블`],
   quiet: () => ['개발장 주민', '조용해요'],
-  noisy: () => ['개발장 주민', '시끄러워요']
+  noisy: () => ['개발장 주민', '소음 신고']
 };
 function screen(a) {
   const d = st.d, v = d.venue, R = d.rules, g = a.guest, n = a.neighbor, p = a.promise, c = v.closed;
@@ -228,7 +228,7 @@ function screen(a) {
       <p class="sub">${esc(v.label)}, ${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00부터 셉니다'}. 참가자가 손님과 주민이 되어 만든 기록이에요.</p></header>
     <div class="sparts">
       ${part('손님', g.score, R.weights.guest, `테이블 QR ${g.sittings}회, 가게 확인 ${g.visits}건, 골목 2차 ${pct(g.multi)}`)}
-      ${part('이웃', n.score, R.weights.neighbor, `개발장 주민 조용해요 ${n.quiet}, 시끄러워요 ${n.noisy}${n.sdot ? `, ${a.dong} S-DoT 22~01시 평균 ${n.sdot.mean}dB` : ''}`)}
+      ${part('이웃', n.score, R.weights.neighbor, `개발장 주민 소음 신고 ${n.noisy}건${n.sdot ? `, ${a.dong} S-DoT 22~01시 평균 ${n.sdot.mean}dB` : ''}`)}
       ${part('약속', p.score, R.weights.promise, `약속 이행률 ${pct(p.compliance)}, 위반 신고 ${p.reports}건`)}
     </div>
     ${relations(a, d)}
@@ -237,7 +237,7 @@ function screen(a) {
     <h2 class="sh2">방금 들어온 기록</h2>${feed}
     <div class="sqr">
       <figure>${qrImg(`DEMO-t${SCREEN_TABLE}`, '테이블 QR')}<figcaption>손님: 이 자리 테이블 QR<br><span class="num">${esc(v.zones.find((z) => SCREEN_TABLE >= z.from && SCREEN_TABLE <= z.to)?.ko || '')} ${SCREEN_TABLE}번</span></figcaption></figure>
-      <figure>${qrImg('DEMO-r', '주민 QR')}<figcaption>주민: ${esc(v.entrance)}<br>조용해요, 시끄러워요</figcaption></figure>
+      <figure>${qrImg('DEMO-r', '주민 QR')}<figcaption>주민: ${esc(v.entrance)}<br>시끄러우면 소음 신고</figcaption></figure>
     </div>
     <p class="foot">점수 = 손님 ${R.weights.guest} + 이웃 ${R.weights.neighbor} + 약속 ${R.weights.promise}. ${R.grade.good}점 이상이면 테이블 +${R.step.tables}개와 마감 +${R.step.minutes}분, ${R.grade.keep}점 미만이면 그만큼 줄여요. 개인 정보는 받지 않아요.</p>`;
 }

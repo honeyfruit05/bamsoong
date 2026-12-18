@@ -36,7 +36,9 @@ export const RULES = {
   target_sittings: 40,   // 골목당 주 40회 이용 (기획안: 3곳 하루 30명, 목~일)
   gini_ok: 0.4,          // 가게별 이용 쏠림 지니 0.4 이하
   multi_ok: 0.2,         // 한 번 앉아 2곳 이상 이용 20% 이상
-  quiet_ok: 0.7,         // 주민 조용해요 70% 이상
+  quiet_ok: 0.7,         // (예전) 주민 조용해요 70% 이상. 12/19부터 점수에는 안 쓰고 moodOf 에만
+  noise_report_pts: 2,   // 주민 소음 신고 1건마다 이웃 점수 -2 (35점 안에서). 신고가 없으면 감점 없음
+  report_near_m: 30,     // 약속 가게에서 30m 안의 기기가 보낸 신고는 세지 않는다 (가게가 스스로 누르는 것을 막는다)
   noise_line: 50,        // S-DoT 22시 이후 50dB 주의선
   grade: { good: 80, keep: 60 },
   min_data: { sittings: 5, votes: 3, ratings: 3 },
@@ -195,6 +197,10 @@ async function rate(env, body) {
 }
 
 // ---------- 성적표 ----------
+// 이웃 점수: S-DoT 몫(없으면 만점) × 35 에서 소음 신고 1건마다 noise_report_pts 씩 뺀다. 0 밑으로는 안 내려간다
+export function neighborScore(sdotPart, reports) {
+  return Math.max(0, RULES.weights.neighbor * (sdotPart ?? 1) - Math.max(0, reports | 0) * RULES.noise_report_pts);
+}
 export async function scoreAlley(env, a, base, since = weekStart(), spill = null) {
   const mem = await members(env, a.id);
   const ids = mem.map((m) => m.id);
@@ -219,14 +225,13 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
   const guestParts = [clamp01(sit.length / RULES.target_sittings), g == null ? null : (g <= RULES.gini_ok ? 1 : clamp01(1 - (g - RULES.gini_ok) / 0.6)), multi == null ? null : clamp01(multi / RULES.multi_ok), rating.part];
   const guest = guestEnough ? RULES.weights.guest * avg(guestParts) : null;
 
-  // 이웃
+  // 이웃 (12/19 은수 결정): 기본은 동 단위 S-DoT 22~01시 소음으로 자동. 주민은 '시끄러워요' 신고만, 1건마다 감점
+  // '조용해요' 칭찬은 없앴다 (가게가 점수를 올리는 통로가 되므로). 예전 기록이 있어도 점수에는 넣지 않는다
   const q = votes.find((v) => v.v === 'quiet')?.n || 0, nz = votes.find((v) => v.v === 'noisy')?.n || 0;
   const quietRate = q + nz ? q / (q + nz) : null;
-  // 어느 골목이든 같은 규칙: 동 단위 S-DoT 22~01시 소음 + 주민 평가 (현장 도입 기준 그대로)
   const sd = base.sdot?.[a.dong] || null;
   const sdotPart = sd ? clamp01(1 - sd.over50 / 0.2) : null;
-  const votePart = q + nz >= RULES.min_data.votes ? clamp01(quietRate / RULES.quiet_ok) : null;
-  const neighbor = RULES.weights.neighbor * (avg([votePart, sdotPart]) ?? 1);
+  const neighbor = neighborScore(sdotPart, nz);
 
   // 약속
   let ok = 0, total = 0;
@@ -260,7 +265,7 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
   const bucket = (iso) => timeline.find((t) => t.k === hourKey(iso));
   for (const s of sit) { const b = bucket(s.at); if (b) b.sit++; }
   for (const v of vis) { const b = bucket(v.at); if (b) b.visit++; }
-  for (const v of vts) { const b = bucket(v.at); if (b) b[v.v === 'quiet' ? 'quiet' : 'noisy']++; }
+  for (const v of vts) { const b = bucket(v.at); if (b && (v.v === 'quiet' || v.v === 'noisy')) b[v.v]++; }   // noisy_near 는 세지 않는다
   // 추세: 지금까지의 기록을 같은 식에 넣은 값. 판정 기준을 채우기 전에도 보여 주되, 실제 배정은 판정이 난 뒤에만 바뀐다
   const r1 = (x) => Math.round(x * 10) / 10;
   const gT = RULES.weights.guest * (avg(guestParts) ?? 0);
@@ -476,7 +481,7 @@ async function feed(env, url) {
   const n = Math.max(1, Math.min(30, +url.searchParams.get('n') || 12));
   const sits = (await env.DB.prepare('SELECT table_no, lang, at FROM sittings WHERE alley_id=? AND at>=? ORDER BY at DESC LIMIT ?').bind(a.id, since, n).all()).results;
   const vis = (await env.DB.prepare('SELECT s.name, t.table_no, v.at FROM visits v JOIN shops s ON s.id=v.shop_id JOIN sittings t ON t.id=v.sitting_id WHERE v.alley_id=? AND v.at>=? ORDER BY v.at DESC LIMIT ?').bind(a.id, since, n).all()).results;
-  const vts = (await env.DB.prepare('SELECT v, at FROM votes WHERE alley_id=? AND at>=? ORDER BY at DESC LIMIT ?').bind(a.id, since, n).all()).results;
+  const vts = (await env.DB.prepare("SELECT v, at FROM votes WHERE alley_id=? AND at>=? AND v IN ('quiet','noisy') ORDER BY at DESC LIMIT ?").bind(a.id, since, n).all()).results;
   const out = [
     ...sits.map((x) => ({ k: 'sit', at: x.at, table: x.table_no, zone: a.id === VENUE.alley ? zoneOf(x.table_no)?.ko || null : null, lang: x.lang })),
     ...vis.map((x) => ({ k: 'visit', at: x.at, shop: x.name, table: x.table_no })),
@@ -516,7 +521,7 @@ async function mapViewFresh(env, url) {
       const since = sinceFor(a, vs);
       const v = (await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND at>=?').bind(a.id, since).all()).results;
       const quiet = v.filter((x) => x.v === 'quiet').length;
-      mood = moodOf(ratingOf(await ratingRows(env, 'alley_id=? AND at>=?', a.id, since)).view, quiet, v.length - quiet);
+      mood = moodOf(ratingOf(await ratingRows(env, 'alley_id=? AND at>=?', a.id, since)).view, quiet, v.filter((x) => x.v === 'noisy').length);
     }
     alleys.push({ id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, dong: a.dong, dong_en: dongEn(a.dong), night: a.night_share == null ? null : Math.round(a.night_share * 1000) / 10, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00', shops: mem.filter((m) => m.badge === 'on').length, busy: busy[a.id] || 0, mood });
   }
@@ -876,16 +881,24 @@ async function loopOf(env, alleyId) {
 
 // ---------- 주민 ----------
 async function vote(env, body) {
-  if (!['quiet', 'noisy', 'undo'].includes(body.v)) return J({ error: 'bad vote' }, 400);
+  // 12/19: 주민은 '시끄러워요' 신고만. '조용해요'는 받지 않는다
+  if (!['noisy', 'undo'].includes(body.v)) return J({ error: '주민은 소음 신고만 할 수 있어요' }, 400);
   const a = await env.DB.prepare('SELECT id, name, dong FROM alleys WHERE id=?').bind(body.alley || '').first();
   if (!a) return J({ error: '골목을 찾지 못했어요' }, 404);
   const voter = /^[0-9a-f]{16}$/.test(String(body.g || '')) ? body.g : null;
   if (!voter) return J({ error: 'bad device' }, 400);
   const day = kstDay();
   const prev = await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, day).first();
-  // 잘못 눌렀을 때: 오늘 내 평가만 지우고 다시 고를 수 있다
+  // 잘못 눌렀을 때: 오늘 내 신고만 지운다
   if (body.v === 'undo') { if (prev) await env.DB.prepare('DELETE FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, day).run(); return residentView(env, a, voter, false); }
-  if (!prev) await env.DB.prepare('INSERT INTO votes (alley_id, voter, day, v, at) VALUES (?,?,?,?,?)').bind(a.id, voter, day, body.v, now()).run();
+  // 위치를 보냈고 약속 가게에서 report_near_m 안이면 'noisy_near' 로 남기고 점수에는 넣지 않는다
+  let v = 'noisy';
+  const lat = +body.lat, lng = +body.lng;
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    const mem = await members(env, a.id);
+    if (mem.some((m) => m.lat != null && dist({ lat, lng }, m) <= RULES.report_near_m)) v = 'noisy_near';
+  }
+  if (!prev) await env.DB.prepare('INSERT INTO votes (alley_id, voter, day, v, at) VALUES (?,?,?,?,?)').bind(a.id, voter, day, v, now()).run();
   return residentView(env, a, voter, !!prev);
 }
 async function residentView(env, a, voter, already) {
@@ -893,7 +906,7 @@ async function residentView(env, a, voter, already) {
   const rows = (await env.DB.prepare('SELECT v, COUNT(*) n FROM votes WHERE alley_id=? AND at>=? GROUP BY v').bind(a.id, since).all()).results;
   const mine = voter ? await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, kstDay()).first() : null;
   const base = await baseline(env);
-  return J({ alley: { id: a.id, name: a.name, dong: a.dong, entrance: a.id === VENUE.alley ? VENUE.entrance : null, since: a.id === VENUE.alley && since !== weekStart() ? since : null }, today: mine?.v || null, already: !!already, week: { quiet: rows.find((x) => x.v === 'quiet')?.n || 0, noisy: rows.find((x) => x.v === 'noisy')?.n || 0 }, loop: await loopOf(env, a.id), sdot: base.sdot?.[a.dong] || null, sdot_period: base.sources?.find((s) => s.name.includes('S-DoT'))?.period });
+  return J({ near_m: RULES.report_near_m, pts: RULES.noise_report_pts, alley: { id: a.id, name: a.name, dong: a.dong, entrance: a.id === VENUE.alley ? VENUE.entrance : null, since: a.id === VENUE.alley && since !== weekStart() ? since : null }, today: mine?.v || null, already: !!already, week: { quiet: rows.find((x) => x.v === 'quiet')?.n || 0, noisy: rows.find((x) => x.v === 'noisy')?.n || 0 }, loop: await loopOf(env, a.id), sdot: base.sdot?.[a.dong] || null, sdot_period: base.sources?.find((s) => s.name.includes('S-DoT'))?.period });
 }
 
 // ---------- 실시간 도시데이터 5분 기록 (어젯밤 재생용) ----------

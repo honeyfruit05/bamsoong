@@ -1,6 +1,7 @@
 // 공급자 관제판: 서울시 담당자와 가입 사장님이 같은 화면을 본다 (/s/join/, /ops/)
 // 데이터는 /api/tower 하나. 가게 이름과 PIN은 없고 골목 합계만 있다. 값이 없으면 0이나 – 로 두고 지어내지 않는다
-import { VIBE } from '/rate.js';
+import { TCOL, typeName, typeLetters } from '/rate.js';
+import { charSrc } from '/char/char.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kst = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(11, 16);
@@ -43,11 +44,19 @@ function miniMap(t, sel) {
     }).join('')}</svg>`;
 }
 
+// 야장 캐릭터: 손님 세 축 평가(소리, 어울림, 손님)가 기준 수만큼 모이면 여덟 유형 중 하나가 붙는다
+function chars(t, sel) {
+  const AX = [['s', '시끌', '조용'], ['c', '여럿', '혼자'], ['g', '동네', '여행']];
+  return `<ul class="tw-chars">${t.alleys.map((a) => { const c = a.char || {}, src = c.type ? charSrc(c.type) : null;
+    return `<li class="${sel !== 'all' && sel !== a.id ? 'dim' : ''}">${src ? `<img src="${src}" alt="" width="56" height="56">` : '<span class="ph" aria-hidden="true">?</span>'}
+      <div><b>${esc(short(a.name))}</b>${c.type ? `<span class="ty" style="color:${TCOL[c.type]}">${esc(typeName(c.type, 'ko'))} <small>${esc(typeLetters(c.type, 'ko'))}</small></span>` : `<span class="ty mute">평가 ${c.an ?? 0}/${t.char_min}, 모이면 유형이 붙어요</span>`}
+      ${c.axes ? `<span class="ax num">${AX.map(([k, l, r]) => `<em>${l} <b>${Math.round((c.axes[k] ?? 0) * 100)}</b>:${100 - Math.round((c.axes[k] ?? 0) * 100)} ${r}</em>`).join('')}</span>` : ''}</div></li>`; }).join('')}</ul>`;
+}
 function rankList(t) {
   const by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
   return `<ol class="tw-rank">${t.rank.map((r) => { const a = by[r.id], mv = r.base - r.rank, [lab, col] = SEAT[r.seat];
     return `<li><b class="num">${r.rank}</b><em class="mv ${mv > 0 ? 'up' : mv < 0 ? 'dn' : ''}">${mv > 0 ? '▲' + mv : mv < 0 ? '▼' + -mv : '–'}</em>
-      <span class="nm">${esc(short(a.name))}${a.demo ? ' (예시)' : ''}${a.character.length ? `<small>${esc(a.character.map((k) => VIBE.ko[k]).join(' · '))}</small>` : `<small class="mute">캐릭터 평가 ${a.rated}/3</small>`}</span>
+      <span class="nm">${esc(short(a.name))}${a.demo ? ' (예시)' : ''}${a.char?.type ? `<small style="color:${TCOL[a.char.type]}">${esc(typeName(a.char.type, 'ko'))}</small>` : `<small class="mute">캐릭터 평가 ${a.char?.an ?? 0}/${t.char_min}</small>`}</span>
       <span class="pill" style="color:${col};border-color:${col}"><i style="background:${col}"></i>${lab}${r.seat === 'full' ? '' : ' ' + r.free}</span></li>`; }).join('')}</ol>`;
 }
 
@@ -89,6 +98,7 @@ export function towerHtml(t, sel = 'all') {
       <section class="tw-pn">${miniMap(t, sel)}</section>
       <section class="tw-pn"><h3>손님 앱 추천 순위 <small>지금 손님 화면 순서</small></h3>${rankList(t)}
         <p class="tw-note">▲▼ 잔여석 때문에 바뀐 자리. 활기 순, 만석은 맨 뒤</p></section>
+      <section class="tw-pn"><h3>야장 캐릭터 <small>손님 세 축 평가로 자동</small></h3>${chars(t, sel)}</section>
     </div>
     <div class="tw-mid">
       ${big('손님 · 지금 앉은 테이블', occ, '/ ' + tab, A.map((a) => bar(short(a.name), a.tables ? a.occupied / a.tables : 0, '#FFD9A0', `${a.occupied}/${a.tables}`, dim(a))).join(''), `최근 ${t.recent_min}분 테이블 QR`)}

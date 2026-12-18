@@ -594,7 +594,6 @@ const ASK = {
 };
 const ASK_Q = { lively: 'lively', cozy: 'quiet and cozy', local: 'where locals go', solo: 'alone' };
 function askHtml(nOpen) {
-  if (nOpen == null) return '';
   const A = ASK[st.lang] || ASK.en, X = LIGHT[st.lang] || LIGHT.en, a = st.ask;
   const r = a.res;
   let out = '';
@@ -610,11 +609,12 @@ function askHtml(nOpen) {
   }
   return `<section class="moodq"><form data-ask autocomplete="off"><input name="q" type="text" maxlength="120" enterkeyhint="search" value="${esc(a.q)}" placeholder="${esc(A.ph)}" aria-label="${esc(A.ph)}"><button type="submit" ${a.busy ? 'disabled' : ''}>${esc(A.go)}</button></form>
     <div class="askc">${Object.keys(ASK_Q).map((k) => `<button type="button" data-askq="${k}">${esc(A.v[k])}</button>`).join('')}</div>
-    ${out}<p class="asks num">${esc(A.scope.replace('{n}', nOpen))}</p></section>`;
+    ${out}${nOpen == null ? '' : `<p class="asks num">${esc(A.scope.replace('{n}', nOpen))}</p>`}</section>`;
 }
 async function runAsk(text) {
   text = String(text || '').trim(); if (!text || st.ask.busy) return;
   const hist = st.ask.hist || [];
+  st.sheetOpen = true;   // 접힌 채 물어도 답이 보이게 펼친다
   st.ask = { q: text, busy: true, res: st.ask.res, err: false, hist }; render();
   // 이어서 묻기: 앞선 질문과 답 세 번까지 같이 보낸다 (서버는 저장하지 않는다)
   try { const res = await j('/api/ask', { text, lang: st.lang, history: hist }); ls.set('ask', '1@' + Date.now()); st.ask = { q: '', busy: false, res, err: false, asked: text, hist: res.say ? [...hist, { q: text, a: res.say }].slice(-3) : hist }; } catch { st.ask = { q: text, busy: false, res: null, err: true, hist }; }
@@ -801,7 +801,7 @@ sheet.addEventListener('submit', (e) => { if (e.target.matches('[data-ask]')) { 
 sheet.addEventListener('click', async (e) => {
   // 손잡이, 제목 줄을 누르면 목록을 펼치고 접는다. 접혀 있을 때는 어디를 눌러도 펼친다 (단추 빼고)
   const fold = e.target.closest('.grab, .hrow h1, .head h2');
-  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
+  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button, form')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
   const b = e.target.closest('button, li.alley-row, li.shop-row');
   if (!b) return;
   if (b.dataset.askq) return runAsk(ASK_Q[b.dataset.askq]);

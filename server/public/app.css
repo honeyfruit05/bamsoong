@@ -612,7 +612,12 @@ html:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 분위기로 찾기: 집 화면, 지금 영업 중인 확인 가게 안에서 고른다 */
 .moodq { padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border: 0; background: none; height: auto; }
-.sheet.closed .moodq { display: none; }
+/* 접힌 첫 화면에서도 질문 칸은 남는다. 예시 단추와 답은 펼치면 나온다 */
+@media (max-width: 719px) {
+  .app[data-view='home'] .sheet.closed { max-height: calc(136px + var(--safe-b)) !important; }
+  .app[data-view='home'] .sheet.closed ~ .fab, .app[data-view='home'] .tourbtn, .app[data-view='home'] .sheet.closed ~ .rlegend { bottom: calc(148px + var(--safe-b)); }
+  .sheet.closed .moodq > :not(form) { display: none; }
+}
 .moodq form { display: flex; gap: 8px; }
 .moodq input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--ink); font: inherit; font-size: 16px; }
 .moodq input::placeholder { color: var(--ink-3); }

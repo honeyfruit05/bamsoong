@@ -16,6 +16,8 @@ async function load() {
   catch (e) { if (e.status === 401) { st.shop = st.pin = null; ss.set('shop', null); ss.set('pin', null); st.msg = e.message; st.ok = false; } }
   render();
 }
+const QR_SHOP = /^S9990[1-5]$/;   // 넘김 QR 그림을 미리 만들어 둔 예시 가게 (tools/make_qr.py)
+const fromUrl = (id) => `${location.origin}/?from=${id}`;
 const won = (n) => (n == null ? '가격 없음' : Number(n).toLocaleString('ko-KR') + '원');
 function render() {
   if (!st.shop || !st.d) {
@@ -36,6 +38,13 @@ function render() {
     <section class="sec"><h2>손님 번호 확인 <small>테이블 QR 화면의 4자리</small></h2>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
+    </section>
+    <section class="sec"><h2>자리가 없을 때 <small>손님에게 보여 주세요</small></h2>
+      <p class="foot" style="margin-top:0">이 주소를 열면 우리 가게에서 가까운 골목 테이블이 먼저 나와요.${QR_SHOP.test(d.shop.id) ? ' QR을 찍어도 같은 곳이 열려요.' : ''}</p>
+      ${QR_SHOP.test(d.shop.id) ? `<img class="fromqr" src="/qr/from-${esc(d.shop.id)}.svg" alt="골목 테이블로 안내하는 QR" width="164" height="164">` : ''}
+      <p class="fromurl num">${esc(fromUrl(d.shop.id))}</p>
+      <p><button class="btn sm ghost" type="button" id="copyfrom">${st.copied ? '복사했어요' : '주소 복사'}</button></p>
+      <p class="foot">넘긴 실적은 다음 단계에서 배정 가점으로 쓸 계획이에요.</p>
     </section>
     <section class="sec"><h2>오늘 <small>전날 18시부터</small></h2>
       <dl class="stats num"><div><dt>QR 손님</dt><dd>${d.today.visits}명</dd></div><div><dt>그중 외국어 화면</dt><dd>${d.today.foreign}명</dd></div>
@@ -74,6 +83,7 @@ document.addEventListener('click', async (e) => {
   const t = e.target.closest('[data-p]');
   if (t) { st.draft[t.dataset.p] = t.dataset.v; return render(); }
   if (e.target.id === 'save') { try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = err.message; } return load(); }
+  if (e.target.id === 'copyfrom') { try { await navigator.clipboard.writeText(fromUrl(st.d.shop.id)); st.copied = true; render(); setTimeout(() => { st.copied = false; if (st.d) render(); }, 2000); } catch { getSelection().selectAllChildren($('.fromurl')); } return; }
   if (e.target.id === 'revert') { st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); return render(); }
   const rm = e.target.closest('[data-rm]');
   if (rm) { st.rm = rm.dataset.rm; return render(); }

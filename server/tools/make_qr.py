@@ -39,4 +39,7 @@ for a in alleys:
     for t in tables:
         open(os.path.join(OUT, f'{a}-t{t}.svg'), 'w').write(svg(f'{ORIGIN}/?t={a}.{t}')); made += 1
     open(os.path.join(OUT, f'{a}-r.svg'), 'w').write(svg(f'{ORIGIN}/r/?a={a}')); made += 1
+# 예시 가게의 넘김 QR (자리가 없을 때 손님에게 보여 준다)
+for s in range(99901, 99906):
+    open(os.path.join(OUT, f'from-S{s}.svg'), 'w').write(svg(f'{ORIGIN}/?from=S{s}')); made += 1
 print('QR', made, '개 확인 완료')

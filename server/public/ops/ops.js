@@ -75,6 +75,7 @@ function render() {
   $('#panel').innerHTML = `
     <div class="headrow"><div><h1>골목 성적표</h1><p class="sub num">${esc(d.week)} 주 (월요일부터 지금까지)${d.venue.started ? `, 대회장 골목은 ${esc(kst(d.venue.since, true))}부터` : ''}</p></div><button type="button" class="btn sm ghost" data-help style="margin-right:6px">안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></div>
     ${totals(d)}
+    ${relations(a, d)}
     <ol class="alist">${d.alleys.map((x) => alleyRow(x)).join('')}</ol>
     ${detail(a)}
     ${a.venue ? venue(a, d.venue) : ''}
@@ -112,6 +113,17 @@ function liveLine(x) {
   const need = x.grade === 'hold' && g.sittings < R.min_data.sittings ? ` <i>판정까지 QR ${R.min_data.sittings - g.sittings}회</i>` : '';
   return `테이블 QR <b>${g.sittings}</b>회, 가게 확인 <b>${g.visits}</b>건, 조용해요 <b>${n.quiet}</b> 시끄러워요 <b>${n.noisy}</b>${need}`;
 }
+// 네 관계: 고른 골목의 이번 주 기록을 한 줄씩. 기록이 없으면 없다고 쓴다
+function relations(a, d) {
+  const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, votes = n.quiet + n.noisy, none = '기록 없음', dT = a.next.tables - a.tables;
+  const li = (who, what, facts) => `<div><dt>${who}<small>${what}</small></dt><dd>${facts.map((f) => `<span>${f}</span>`).join('')}</dd></div>`;
+  return `<section class="rel num"><h2>${esc(a.name)}의 네 관계${a.role === 'demo' ? ' <em>시연 기록</em>' : ''}</h2><dl>
+    ${li('공급자 ↔ 공급자', '넘친 손님을 골목 테이블로', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
+    ${li('공급자 ↔ 수요자', '손님의 바람을 듣고 가게와', [`AI 안내를 쓴 뒤 앉은 팀 <b>${w.ask}</b>`, `가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
+    ${li('공급자 ↔ 정부', '골목을 돕고 이름을 알리고', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}
+    ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 조용해요 <b>${votes ? `${pct(n.quiet / votes)} (${votes}명)` : none}</b>`])}
+  </dl></section>`;
+}
 function totals(d) {
   const s = (f) => d.alleys.reduce((t, a) => t + (f(a) || 0), 0);
   return `<dl class="tot num"><div><dt>테이블 QR</dt><dd>${s((a) => a.guest.sittings)}회</dd></div><div><dt>가게 확인</dt><dd>${s((a) => a.guest.visits)}건</dd></div><div><dt>주민 평가</dt><dd>${s((a) => a.neighbor.quiet + a.neighbor.noisy)}명</dd></div><div><dt>운영 테이블</dt><dd>${s((a) => (a.role === 'reference' ? 0 : a.tables))}개</dd></div></dl>`;
@@ -145,6 +157,8 @@ function detail(a) {
     <div class="parts">
       <div class="part"><h3>손님 <b class="num">${ring(g.score == null ? null : g.score / R.weights.guest, 18, 3)}${g.score == null ? '-' : g.score} / ${R.weights.guest}</b></h3><dl class="rows num">
         ${row('테이블 QR 이용', `${g.sittings}회`, `목표 주 ${R.target_sittings}회`, g.sittings / R.target_sittings)}
+        ${row('들어온 길', `직접 ${a.ways.direct}, 넘김 ${a.ways.from}, AI 안내 뒤 ${a.ways.ask}, 체험 ${a.ways.tour}`, '팀', null)}
+        ${a.ways.shops.length ? row('손님을 넘긴 가게', a.ways.shops.map((s) => `${esc(s.name)} ${s.n}`).join(', '), '팀', null) : ''}
         ${row('가게 확인', `${g.visits}건`, '', null)}
         ${row('가게별 쏠림 (지니)', g.gini == null ? '-' : g.gini.toFixed(2), `${R.gini_ok} 이하`, g.gini == null ? null : 1 - g.gini)}
         ${row('골목 2차 (가게 2곳 이상)', pct(g.multi), `${R.multi_ok * 100}% 이상`, g.multi == null ? null : g.multi / R.multi_ok)}
@@ -285,8 +299,8 @@ function screen(a) {
       ${part('이웃', n.score, R.weights.neighbor, `개발장 주민 조용해요 ${n.quiet}, 시끄러워요 ${n.noisy}${n.sdot ? `, ${a.dong} S-DoT 22~01시 평균 ${n.sdot.mean}dB` : ''}`)}
       ${part('약속', p.score, R.weights.promise, `약속 이행률 ${pct(p.compliance)}, 위반 신고 ${p.reports}건`)}
     </div>
+    ${relations(a, d)}
     ${loopHtml(loopFrom(a, R), { delta: deltaOf(a) })}
-    ${timelineHtml(a.timeline)}
     ${c ? `<p class="sclosed num">${esc(kst(c.closed_at, true))} 주간 마감 결과: 테이블 ${c.prev_tables} → ${c.tables}개, 마감 ${esc(c.prev_close)} → ${esc(c.close_at)}</p>` : ''}
     <h2 class="sh2">방금 들어온 기록</h2>${feed}
     <div class="sqr">

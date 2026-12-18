@@ -132,11 +132,9 @@ async function promisesOf(env, ids) {
 }
 
 // ---------- 골목 평가와 캐릭터 ----------
-// 표(0006)를 만들기 전에 코드가 먼저 배포돼도 점수와 지도는 평가 없이 그대로 돈다
-async function ratingRows(env, where, ...args) {
-  try { return (await env.DB.prepare(`SELECT * FROM alley_ratings WHERE ${where}`).bind(...args).all()).results; }
-  catch (e) { if (/no such table/i.test(String(e?.message || e))) return []; throw e; }
-}
+// 표(0006, 0007)를 만들기 전에 코드가 먼저 배포돼도 점수와 지도는 평가 없이 그대로 돈다
+const ifTable = async (run, none) => { try { return await run(); } catch (e) { if (/no such table/i.test(String(e?.message || e))) return none; throw e; } };
+const ratingRows = (env, where, ...args) => ifTable(async () => (await env.DB.prepare(`SELECT * FROM alley_ratings WHERE ${where}`).bind(...args).all()).results, []);
 // part: 손님 점수에 들어갈 0~1 값 (기준 수 전이면 null). view: 화면에 보일 캐릭터와 근거
 export function ratingOf(rows) {
   const n = rows.length, need = Math.max(0, RULES.min_data.ratings - n);
@@ -275,13 +273,24 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
   };
 }
 
+// 들어온 길별 팀 수와 넘긴 가게. 세고 보여 주기만 하고 점수와 배정에는 넣지 않는다
+async function waysOf(env, a, since, sittings) {
+  const rows = await ifTable(async () => (await env.DB.prepare('SELECT v.via, v.shop_id, s.name FROM sit_via v JOIN sittings t ON t.id=v.sitting_id LEFT JOIN shops s ON s.id=v.shop_id WHERE t.alley_id=? AND t.at>=?').bind(a.id, since).all()).results, []);
+  const n = (k) => rows.filter((r) => r.via === k).length, by = {};
+  for (const r of rows) if (r.via === 'from') (by[r.shop_id] ||= { id: r.shop_id, name: r.name, n: 0 }).n++;
+  return { direct: sittings - rows.length, from: n('from'), ask: n('ask'), tour: n('tour'), shops: Object.values(by).sort((x, y) => y.n - x.n) };
+}
+
 async function scorecard(env) {
   const base = await baseline(env);
   const alleys = await alleyRows(env);
   const vs = await venueSince(env);
   const out = [];
   const spill = await spillOf(env);
-  for (const a of alleys) out.push(await scoreAlley(env, a, base, sinceFor(a, vs), spill));
+  for (const a of alleys) {
+    const since = sinceFor(a, vs), s = await scoreAlley(env, a, base, since, spill);
+    out.push({ ...s, ways: await waysOf(env, a, since, s.guest.sittings) });
+  }
   const cmp = await env.DB.prepare("SELECT * FROM alleys WHERE role='compare'").all();
   const hist = (await env.DB.prepare('SELECT * FROM weeks ORDER BY week DESC LIMIT 60').all()).results;
   const vrow = hist.find((h) => h.alley_id === VENUE.alley && h.week === weekKey());
@@ -407,6 +416,27 @@ async function tableMenu(env, url) {
   return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), rated: sid ? (await ratingRows(env, 'sitting_id=?', sid)).length > 0 : false, shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
 }
 
+// 넘김 링크(/?from=가게 번호)로 온 손님에게 먼저 보여 줄, 그 가게에서 가장 가까운 테이블 골목
+async function nearAlley(env, shopId) {
+  const s = await fromShop(env, shopId);
+  if (!s) return J({ error: 'bad shop' }, 404);
+  const xs = (await env.DB.prepare("SELECT id, lat, lng FROM alleys WHERE role IN ('demo','pilot')").all()).results.sort((x, y) => dist(x, s) - dist(y, s));
+  return J({ alley: xs[0]?.id || null });
+}
+const fromShop = (env, id) => (typeof id === 'string' && /^S\d{5}$/.test(id) ? env.DB.prepare('SELECT id, lat, lng FROM shops WHERE id=?').bind(id).first() : null);
+// 들어온 길: 체험 > 넘김 > AI 안내 > 직접(null). 틀린 가게 번호는 조용히 버린다
+async function viaOf(env, body, guest) {
+  if (body.tour === true) return { via: 'tour', shop: null };
+  const s = guest ? await fromShop(env, body.from) : null;   // 기기 번호가 없으면 같은 손님인지 알 수 없어 실적으로 세지 않는다
+  if (s) {
+    // 같은 손님이 같은 날 같은 가게의 넘김으로 또 앉으면 실적은 처음 1건뿐이고, 다시 온 것은 직접으로 센다
+    const day = new Date(Date.parse(kstDay() + 'T00:00:00+09:00')).toISOString();
+    const dup = await ifTable(() => env.DB.prepare("SELECT 1 FROM sit_via v JOIN sittings t ON t.id=v.sitting_id WHERE v.via='from' AND v.shop_id=? AND t.guest=? AND t.at>=?").bind(s.id, guest, day).first(), null);
+    return dup ? null : { via: 'from', shop: s.id };
+  }
+  return body.ask === true ? { via: 'ask', shop: null } : null;
+}
+
 // 테이블 QR을 찍으면 앉은 기록이 생기고, 가게에 보여 줄 4자리 번호가 나온다
 async function sit(env, body) {
   const a = await env.DB.prepare('SELECT id FROM alleys WHERE id=?').bind(body.alley || '').first();
@@ -425,7 +455,9 @@ async function sit(env, body) {
   }
   const id = rid('T');
   const lang = String(body.lang || 'en').slice(0, 8), table = Math.max(1, Math.min(99, +body.table || 1));
+  const v = await viaOf(env, body, guest);
   await env.DB.prepare('INSERT INTO sittings (id, alley_id, table_no, guest, code, lang, at) VALUES (?,?,?,?,?,?,?)').bind(id, a.id, table, guest, code, lang, now()).run();
+  if (v) await ifTable(() => env.DB.prepare('INSERT INTO sit_via (sitting_id, via, shop_id) VALUES (?,?,?)').bind(id, v.via, v.shop).run(), null);
   return J({ sitting: id, code, table, at: now() });
 }
 
@@ -694,6 +726,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   }
   if (p === '/api/cfg') return J({ gmaps: env.GMAPS_KEY || null });
   if (p === '/api/map') return mapView(env, url);
+  if (p === '/api/near') return nearAlley(env, url.searchParams.get('from'));
   if (p === '/api/menu') return tableMenu(env, url);
   if (p === '/api/visit' && M === 'POST') return sit(env, body);
   if (p === '/api/rate' && M === 'POST') return rate(env, body);

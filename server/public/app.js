@@ -69,6 +69,8 @@ function pickLang(c) {
   return ['en', 'ko', 'ja'].includes(b) ? b : 'en';
 }
 const GID = (() => { let g = ls.get('gid'); if (!/^[0-9a-f]{16}$/.test(g || '')) { g = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); ls.set('gid', g); } return g; })();
+// 들어온 길(넘긴 가게, AI 안내)은 이 기기에 6시간 기억했다가 테이블에 앉을 때 함께 보낸다
+const recall = (k) => { const [v, t] = (ls.get(k) || '').split('@'); return v && Date.now() - t < 6 * 3600e3 ? v : null; };
 const tParam = (q.get('t') || '').match(/^([A-Z0-9]+)\.(\d{1,2})$/);
 const st = { rate: newRate(), rateBusy: false, ask: { q: '', busy: false, res: null, err: false }, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
 const T = (k, v = {}) => String((I18N[st.lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
@@ -609,7 +611,7 @@ async function runAsk(text) {
   const hist = st.ask.hist || [];
   st.ask = { q: text, busy: true, res: st.ask.res, err: false, hist }; render();
   // 이어서 묻기: 앞선 질문과 답 세 번까지 같이 보낸다 (서버는 저장하지 않는다)
-  try { const res = await j('/api/ask', { text, lang: st.lang, history: hist }); st.ask = { q: '', busy: false, res, err: false, asked: text, hist: res.say ? [...hist, { q: text, a: res.say }].slice(-3) : hist }; } catch { st.ask = { q: text, busy: false, res: null, err: true, hist }; }
+  try { const res = await j('/api/ask', { text, lang: st.lang, history: hist }); ls.set('ask', '1@' + Date.now()); st.ask = { q: '', busy: false, res, err: false, asked: text, hist: res.say ? [...hist, { q: text, a: res.say }].slice(-3) : hist }; } catch { st.ask = { q: text, busy: false, res: null, err: true, hist }; }
   if (document.activeElement?.name === 'q') document.activeElement.blur();   // 답이 보이도록 자판을 내린다
   render();
 }
@@ -849,7 +851,8 @@ function fitAll(k = 'near') {
 // 테이블 QR로 들어오면 앉은 기록을 만들고 번호를 받는다. 가게가 확인하면 도장이 찍힌다
 async function sitDown() {
   try {
-    const s = await j('/api/visit', { alley: st.alley, table: st.tableNo, g: GID, lang: st.lang });
+    const s = await j('/api/visit', { alley: st.alley, table: st.tableNo, g: GID, lang: st.lang, from: recall('from') || undefined, ask: !!recall('ask') });
+    ls.set('from', ''); ls.set('ask', '');
     st.sitting = s.sitting; st.code = s.code;
   } catch (err) { st.msg = String(err.message || err); }
   await loadMenu();
@@ -892,6 +895,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
   loadHours(); every(60000, loadHours);
   fetch('/api/cfg').then((r) => r.json()).then((c) => { GKEY = c.gmaps || null; }).catch(() => {});
   if (q.has('intro') || !ls.get(st.view === 'table' ? 'intro1' : 'intro0')) showIntro();
-  if (st.view === 'table') await sitDown(); else if (q.get('a') && st.map?.alleys.some((x) => x.id === q.get('a'))) await openAlley(q.get('a'), false); else fitAll();
+  // 다른 가게가 자리가 없어 넘긴 손님: 그 가게에서 가까운 테이블 골목을 먼저 연다 (어느 가게인지는 보이지 않는다)
+  const from = !tParam && q.get('from') ? await j('/api/near?from=' + encodeURIComponent(q.get('from'))).catch(() => null) : null;
+  if (from) ls.set('from', `${q.get('from')}@${Date.now()}`);
+  if (st.view === 'table') await sitDown(); else if (from?.alley) await openAlley(from.alley, false); else if (q.get('a') && st.map?.alleys.some((x) => x.id === q.get('a'))) await openAlley(q.get('a'), false); else fitAll();
   every(60000, loadMap);
 })();

@@ -47,7 +47,7 @@ async function enter() {
 const DO = {
   async sit() {
     const before = await loop();
-    s.sit = await api('/api/visit', { alley: ALLEY, table: s.table, g: GID, lang });
+    s.sit = await api('/api/visit', { alley: ALLEY, table: s.table, g: GID, lang, tour: true });
     s.table = s.sit.table; s.before = before;
   },
   async check() {

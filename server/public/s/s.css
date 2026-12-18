@@ -34,3 +34,5 @@
 
 .backlink { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 .menu-ed .x.no { color: #FF9A8A; margin-right: 8px; }
+.fromqr { display: block; margin: 12px 0; border-radius: 12px; background: #fff; }
+.fromurl { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 14px; color: var(--ink); overflow-wrap: anywhere; user-select: all; }

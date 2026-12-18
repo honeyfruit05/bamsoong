@@ -14,6 +14,7 @@ echo [3-2] 영업시간 표 추가
 call npx wrangler d1 execute nightlight --remote --file=./migrations/0004_hours.sql
 call npx wrangler d1 execute nightlight --remote --file=./migrations/0005_vibes.sql
 call npx wrangler d1 execute nightlight --remote --file=./migrations/0006_alley_ratings.sql
+call npx wrangler d1 execute nightlight --remote --file=./migrations/0007_sit_via.sql
 echo [4/6] 골목(상상플래닛 야장 포함), 약속 후보 가게, 공식 메뉴, 기준값
 call npx wrangler d1 execute nightlight --remote --file=./seed/bamtable.sql
 echo [5/6] 서울 달빛야장 6곳, 밤테이블 제안 골목

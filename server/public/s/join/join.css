@@ -40,3 +40,5 @@
 .chipsr { display: flex; flex-wrap: wrap; gap: 6px; }
 .chipsr span { font-size: 12.5px; padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(143, 217, 168, 0.4); color: #8FD9A8; }
 .chipsr span.paid { border-color: var(--line-2); color: var(--ink-2); }
+.jtop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.paper.join.apply { max-width: 600px; }

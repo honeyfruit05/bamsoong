@@ -45,7 +45,7 @@ function render() {
       <p>테이블 QR을 거쳐 온 손님의 번호를 확인하고, 약속과 메뉴를 관리해요.</p>
       <form class="field" id="login"><input name="shopid" placeholder="가게 번호 (예: S99901)" autocomplete="off" aria-label="가게 번호"><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" aria-label="PIN"><button class="btn">들어가기</button></form>
       ${st.msg ? `<p class="msg no">${esc(st.msg)}</p>` : ''}
-      <p class="foot">아직 참여 가게가 아니라면 <a class="backlink" href="/s/join/">참여 신청 (무료)</a></p>
+      <p class="foot">아직 참여 가게가 아니라면 <a class="backlink" href="/s/apply/">참여 신청 (무료)</a></p>
       <p class="foot"><a class="backlink" href="/">손님 지도로 돌아가기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
     return;
   }

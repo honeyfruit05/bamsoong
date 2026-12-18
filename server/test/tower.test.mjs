@@ -3,13 +3,12 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { nightStart, freeState } from '../src/bamtable.js';
+import { nightStart, actOf } from '../src/bamtable.js';
 
 // 오늘 밤 = 가장 가까운 지난 18:00 KST
 assert.equal(nightStart(new Date('2026-12-18T15:00:00Z')).toISOString(), '2026-12-18T09:00:00.000Z');   // 자정 KST
 assert.equal(nightStart(new Date('2026-12-18T08:00:00Z')).toISOString(), '2026-12-17T09:00:00.000Z');   // 17시 KST 는 어제 밤
 assert.equal(nightStart(new Date('2026-12-18T10:00:00Z')).toISOString(), '2026-12-18T09:00:00.000Z');
-assert.equal(freeState(0, 6), 'full'); assert.equal(freeState(1, 6), 'few'); assert.equal(freeState(4, 6), 'free');
 
 const DB = makeD1();
 for (const f of ['../schema.sql', '../seed/bamtable.sql']) DB.exec(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
@@ -37,4 +36,10 @@ assert.equal(d1.tonight, demo0.tables + 1); assert.equal(d1.confirmed, 2);
 const r = t1.rank.find((x) => x.id === 'DEMO');
 assert.equal(r.base, 1, '자리 빼고 보면 가장 활기'); assert.equal(r.rank, 3, '만석이라 맨 뒤');
 assert.equal(t1.bins.reduce((s, b) => s + (b.n.DEMO || 0), 0), demo0.tables + 1, '10분 막대 합 = 오늘 밤 앉은 팀');
+// 손님 첫 화면(/api/now)과 같은 값: 순서, 잔여석, 활기
+const now = (await call('GET', '/api/now')).json;
+assert.deepEqual(t1.rank.map((x) => x.id), now.alleys.map((x) => x.id), '손님 화면과 같은 순서');
+for (const x of now.alleys) { const y = t1.alleys.find((a) => a.id === x.id); assert.equal(y.free, x.free); assert.equal(y.seat, x.seat); assert.equal(y.act, x.act); }
+// 활기 흐름의 마지막 점은 지금 활기와 같다
+assert.equal(d1.act_line.at(-1).act, d1.act); assert.equal(d1.act, actOf(d1.src));
 console.log('tower ok');

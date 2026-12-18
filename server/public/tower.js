@@ -5,7 +5,10 @@ import { VIBE } from '/rate.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kst = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(11, 16);
 const COL = ['#FFD9A0', '#8FD9A8', '#C8B08A', '#9EC5FF'];
-const SEAT = { free: ['여유', '#8FD9A8'], few: ['임박', '#FF9A3C'], full: ['만석', '#8A847E'] };
+// 자리 단계는 손님 첫 화면과 같다: free 만 여유, some·few 는 임박
+const SEAT0 = { free: ['여유', '#8FD9A8'], some: ['임박', '#FF9A3C'], few: ['임박', '#FF9A3C'], full: ['만석', '#8A847E'] };
+const SEAT = new Proxy(SEAT0, { get: (o, k) => o[k] || o.free });
+const SRC = [['qr', 'QR 앉기', '#FFD9A0'], ['city', '서울시 혼잡도', '#9EC5FF'], ['sdot', 'S-DoT 밤 소음', '#C8B08A']];
 const short = (n) => n.replace(/ 야장$/, '');
 const pc = (a, b) => (b ? Math.round((a / b) * 100) : null);
 
@@ -48,19 +51,25 @@ function rankList(t) {
       <span class="pill" style="color:${col};border-color:${col}"><i style="background:${col}"></i>${lab}${r.seat === 'full' ? '' : ' ' + r.free}</span></li>`; }).join('')}</ol>`;
 }
 
-// 시간당 QR 앉기 선 그래프 (오늘 밤 18시부터)
+// 활기 흐름 (0~100): 손님 첫 화면과 같은 계산을 18시부터 30분마다
 function lines(t, sel) {
-  const W = 520, H = 180, L = 30, B = 24, from = Date.parse(t.from), now = Date.parse(t.at);
-  const hrs = Math.max(1, Math.ceil((now - from) / 3600e3));
-  const per = t.alleys.map((a) => Array.from({ length: hrs }, (_, h) => t.bins.filter((b) => { const k = Math.floor((Date.parse(b.t) - from) / 3600e3); return k === h; }).reduce((s, b) => s + (b.n[a.id] || 0), 0)));
-  const mx = Math.max(1, ...per.flat());
-  const X = (h) => L + (hrs === 1 ? (W - L) / 2 : (h / (hrs - 1)) * (W - L - 10)), Y = (v) => 8 + (1 - v / mx) * (H - B - 8);
-  const step = Math.ceil(hrs / 6);
-  return `<svg class="tw-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="시간당 QR 앉기: ${t.alleys.map((a, i) => `${esc(a.name)} ${per[i].join(', ')}`).join('; ')}">
-    ${[0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W}" y1="${Y(mx * f)}" y2="${Y(mx * f)}" stroke="rgba(255,255,255,.07)"/><text x="${L - 6}" y="${Y(mx * f) + 4}" text-anchor="end" class="ax">${Math.round(mx * f)}</text>`).join('')}
-    ${Array.from({ length: hrs }, (_, h) => (h % step ? '' : `<text x="${X(h)}" y="${H - 6}" text-anchor="middle" class="ax">${(18 + h) % 24}시</text>`)).join('')}
-    ${per.map((v, i) => { const dim = sel !== 'all' && sel !== t.alleys[i].id; return `<g opacity="${dim ? 0.25 : 1}"><polyline fill="none" stroke="${COL[i % 4]}" stroke-width="2.4" points="${v.map((n, h) => `${X(h).toFixed(1)},${Y(n).toFixed(1)}`).join(' ')}"/><circle cx="${X(hrs - 1)}" cy="${Y(v[hrs - 1])}" r="4" fill="${COL[i % 4]}"/></g>`; }).join('')}
+  const W = 520, H = 170, L = 30, B = 22, pts = t.alleys[0]?.act_line || [];
+  const n = pts.length, X = (i) => L + (n <= 1 ? (W - L) / 2 : (i / (n - 1)) * (W - L - 10)), Y = (v) => 8 + (1 - v) * (H - B - 8);
+  return `<svg class="tw-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="활기 흐름: ${t.alleys.map((a) => `${esc(a.name)} 지금 ${Math.round(a.act * 100)}`).join(', ')}">
+    ${[0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W}" y1="${Y(f)}" y2="${Y(f)}" stroke="rgba(255,255,255,.07)"/><text x="${L - 6}" y="${Y(f) + 4}" text-anchor="end" class="ax">${f * 100}</text>`).join('')}
+    ${pts.map((p, i) => (kst(p.t).endsWith(':00') && (i % 2 === 0 || n < 8) ? `<text x="${X(i)}" y="${H - 5}" text-anchor="middle" class="ax">${+kst(p.t).slice(0, 2)}시</text>` : '')).join('')}
+    ${t.alleys.map((a, i) => { const dim = sel !== 'all' && sel !== a.id, v = a.act_line || []; return `<g opacity="${dim ? 0.25 : 1}"><polyline fill="none" stroke="${COL[i % 4]}" stroke-width="2.4" points="${v.map((p, k) => `${X(k).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/>${v.length ? `<circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1).act)}" r="4" fill="${COL[i % 4]}"/>` : ''}</g>`; }).join('')}
   </svg><p class="tw-leg">${t.alleys.map((a, i) => `<span><i style="background:${COL[i % 4]}"></i>${esc(short(a.name))}</span>`).join('')}</p>`;
+}
+// 지금 활기를 세 출처의 몫으로 쪼갠 막대. 없는 자료는 빼고 나머지 비중으로 나눈다 (actOf 와 같다)
+function actParts(t, sel) {
+  const rows = t.alleys.map((a) => {
+    const src = a.src || {}, ks = SRC.filter(([k]) => src[k] != null), Wt = ks.reduce((s, [k]) => s + t.weights[k], 0) || 1;
+    const seg = ks.map(([k, , c]) => `<i style="width:${((t.weights[k] * Math.max(0, Math.min(1, src[k]))) / Wt) * 100}%;background:${c}" title="${k}"></i>`).join('');
+    return `<li class="${sel !== 'all' && sel !== a.id ? 'dim' : ''}"><span class="l">${esc(short(a.name))}</span><span class="b stk">${seg}</span><b class="num">${Math.round((a.act || 0) * 100)}</b></li>`;
+  }).join('');
+  const miss = SRC.filter(([k]) => t.alleys.every((a) => a.src?.[k] == null)).map(([, l]) => l);
+  return `<ul class="tw-bars">${rows}</ul><p class="tw-leg">${SRC.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l} ${t.weights[k]}</span>`).join('')}</p>${miss.length ? `<p class="tw-note">지금 기록 없음: ${miss.join(', ')} (있는 자료로 비중을 다시 나눔)</p>` : ''}`;
 }
 
 // 오늘 밤 10분 단위 QR 앉기, 골목별로 쌓은 막대
@@ -79,7 +88,7 @@ export function towerHtml(t, sel = 'all') {
     <div class="tw-left">
       <section class="tw-pn">${miniMap(t, sel)}</section>
       <section class="tw-pn"><h3>손님 앱 추천 순위 <small>지금 손님 화면 순서</small></h3>${rankList(t)}
-        <p class="tw-note">▲▼ 빈 테이블 때문에 바뀐 자리. 활기 순, 만석은 맨 뒤</p></section>
+        <p class="tw-note">▲▼ 잔여석 때문에 바뀐 자리. 활기 순, 만석은 맨 뒤</p></section>
     </div>
     <div class="tw-mid">
       ${big('손님 · 지금 앉은 테이블', occ, '/ ' + tab, A.map((a) => bar(short(a.name), a.tables ? a.occupied / a.tables : 0, '#FFD9A0', `${a.occupied}/${a.tables}`, dim(a))).join(''), `최근 ${t.recent_min}분 테이블 QR`)}
@@ -88,8 +97,9 @@ export function towerHtml(t, sel = 'all') {
       ${big('서울시 · 다음 주 테이블', tab, `→ ${nt}`, A.map((a) => bar(short(a.name), a.tables ? Math.min(1, a.next_tables / Math.max(a.tables, a.next_tables)) : 0, '#FFD9A0', `${a.tables}→<span class="${a.next_tables > a.tables ? 'up' : a.next_tables < a.tables ? 'dn' : ''}">${a.next_tables}</span>`, dim(a))).join(''), A.some((a) => a.hold) ? '보류 골목은 지금 추세로 본 예상' : '')}
     </div>
     <div class="tw-right">
-      <section class="tw-pn"><h3>활기 <small>시간당 QR 앉기, 18:00 부터</small></h3>${lines(t, sel)}</section>
-      <section class="tw-pn"><h3>잔여석 <small>배정 테이블 − 최근 ${t.recent_min}분 QR</small></h3>
+      <section class="tw-pn"><h3>활기 <small>18:00 부터, 손님 화면과 같은 계산</small></h3>${lines(t, sel)}
+        <h3 class="sub3">지금 활기 <small>세 자료의 몫</small></h3>${actParts(t, sel)}</section>
+      <section class="tw-pn"><h3>잔여석 <small>배정 − 최근 ${t.recent_min}분 QR, 사장님 자리 버튼 보정</small></h3>
         <ul class="tw-bars">${A.map((a) => `<li class="${dim(a) ? 'dim' : ''}"><span class="l">${esc(short(a.name))}</span><span class="b stk"><i style="width:${a.tables ? (a.occupied / a.tables) * 100 : 0}%;background:#FFD9A0"></i><i style="width:${a.tables ? (a.free / a.tables) * 100 : 0}%;background:${SEAT[a.seat][1]}"></i></span><b class="num">${a.free}</b></li>`).join('')}</ul></section>
       <section class="tw-pn"><h3>골목 점수 <small>손님 40 + 이웃 35 + 약속 25</small></h3>
         <ul class="tw-bars">${A.map((a) => `<li class="${dim(a) ? 'dim' : ''}"><span class="l">${esc(short(a.name))}</span><span class="b stk">${[['guest', '#FFD9A0'], ['neighbor', '#8FD9A8'], ['promise', '#C8B08A']].map(([k, c]) => `<i style="width:${a.parts[k] || 0}%;background:${c}"></i>`).join('')}</span><b class="num">${a.score == null ? '–' : Math.round(a.score)}${a.hold ? '<small>보류</small>' : ''}</b></li>`).join('')}</ul>

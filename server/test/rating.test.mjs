@@ -60,13 +60,13 @@ assert.equal((await call('POST', '/api/rate', { sitting: 'T000000000000', again:
 for (const s of sits.slice(0, 5)) assert.equal((await call('POST', '/api/confirm', { shop: 'S99901', code: s.code })).status, 200);
 assert.equal((await send(5, { again: true })).status, 403);
 // 잘못된 값
-for (const b of [{}, { again: 1 }, { again: true, vibes: ['nope'] }, { again: true, vibes: ['toString'] }, { again: true, vibes: ['cozy', 'cozy'] }, { again: true, vibes: ['cozy', 'solo', 'local', 'snack'] }, { again: true, vibes: 'cozy' }, { again: true, shops: { S99902: true } }, { again: true, shops: { S99901: 5 } }, { again: true, shops: [] }]) assert.equal((await send(0, b)).status, 400, JSON.stringify(b));
+for (const b of [{}, { again: 1 }, { again: true, vibes: ['nope'] }, { again: true, vibes: ['toString'] }, { again: true, vibes: ['cozy', 'cozy'] }, { again: true, vibes: ['cozy', 'solo', 'local', 'snack'] }, { again: true, vibes: 'cozy' }, { again: true, shops: { S99902: true } }, { again: true, shops: { S99901: 5 } }, { again: true, shops: [] }, { again: true, axes: { s: 'loud' } }, { again: true, axes: { s: 'loud', c: 'group', g: 'x' } }, { again: true, axes: { s: 'loud', c: 'group', g: 'local', z: 1 } }, { again: true, axes: [] }]) assert.equal((await send(0, b)).status, 400, JSON.stringify(b));
 assert.equal((await DB.prepare('SELECT COUNT(*) n FROM alley_ratings').first()).n, 0);
 
 // 평가가 없거나 기준 수 전이면 점수는 그대로
 const before = await demo();
 assert.equal(before.rating.n, 0);
-for (let i = 0; i < min - 1; i++) assert.deepEqual((await send(i, { again: false, vibes: ['cozy'], shops: { S99901: true } })).json, { ok: true, already: false });
+for (let i = 0; i < min - 1; i++) assert.deepEqual((await send(i, { again: false, vibes: ['cozy'], shops: { S99901: true } })).json, { ok: true, already: false, same: null });
 let d = await demo();
 assert.equal(d.trend.guest, before.trend.guest); assert.equal(d.score, before.score); assert.deepEqual(d.rating.character, []); assert.equal(d.rating.need, 1);
 // 한 자리에 한 번: 두 번째는 세지 않고 처음 값이 남는다
@@ -91,6 +91,10 @@ assert.equal(map.find((a) => a.id === 'DEMO').mood, 'calm');
 assert.ok(map.filter((a) => a.id !== 'DEMO').every((a) => a.mood === null));
 assert.equal((await call('GET', '/api/menu?alley=D3120053')).json.loop.rating, null);   // 달빛야장은 캐릭터를 만들지 않는다
 
+// 세 축 평가: 같은 유형 비율을 돌려주고, 3개가 모이면 골목 유형이 생긴다
+assert.deepEqual((await send(min, { again: true, axes: { s: 'loud', c: 'group', g: 'local' } })).json.same, { n: 1, p: 100 });
+assert.deepEqual((await send(min + 1, { again: true, axes: { s: 'quiet', c: 'group', g: 'local' } })).json.same, { n: 2, p: 50 });
+assert.equal((await demo()).rating.type, null);
 // 표를 만들기 전에 코드가 먼저 배포돼도 화면은 돈다
 DB.exec('DROP TABLE alley_ratings');
 assert.equal((await demo()).trend.guest, before.trend.guest);

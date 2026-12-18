@@ -84,7 +84,7 @@ const VIEW = {
   2: () => (!shop ? waiting() : `<div class="tcard"><p class="tname">${esc(shop.shop.name)}</p><p class="tsub num">${esc(T('today', { n: shop.today.visits }))}</p>
       ${s.checked ? `<p class="msg ok">${esc(T('d2', { n: s.checked }))}</p>` : `<form class="codein" id="tform"><input id="tcode" class="num" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${esc(T('code'))}" value="${esc(typed ?? s.sit.code)}"><button class="btn" ${busy ? 'disabled' : ''}>${esc(T(busy ? 'busy' : 'b2'))}</button></form>`}</div>
     ${s.checked ? next() : ''}`),
-  3: () => (!menu ? waiting() : s.rated ? `<p class="rated">${esc(RATE[lang].done)}</p>${next()}` : rateHtml(mine, menu.shops.filter((x) => x.visited), lang, busy)),
+  3: () => (!menu ? waiting() : s.rated ? `<p class="rated">${esc(RATE[lang].done)}</p>${next()}` : rateHtml(mine, menu.shops.filter((x) => x.visited), lang, busy, menu.alley?.name || '')),
   4: () => `<div class="votes" role="group" aria-label="${esc(T('h4'))}">${['quiet', 'noisy'].map((k) => `<button type="button" class="${k}" data-do="${k}" aria-pressed="${s.vote === k}" ${s.vote || busy ? 'disabled' : ''}>${ICON[k]}${esc(T(busy === k ? 'busy' : k))}</button>`).join('')}</div>
     ${s.vote ? `<p class="done">${esc(T('d4'))} <button type="button" class="undo" data-do="undo">${esc(T('undo'))}</button></p>${next()}` : ''}`,
   5: () => {

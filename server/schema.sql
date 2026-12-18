@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS hours (shop_id TEXT PRIMARY KEY, week TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS shop_vibes (shop_id TEXT PRIMARY KEY, vibes TEXT NOT NULL, line TEXT, by_who TEXT, at TEXT NOT NULL);
 
 -- 손님의 골목 평가 (2026-12-18): 앉은 자리 하나에 한 번. vibes는 꼬리표 목록, shops는 {가게 번호: 좋았어요 여부}
-CREATE TABLE IF NOT EXISTS alley_ratings (sitting_id TEXT PRIMARY KEY, alley_id TEXT NOT NULL, again INTEGER NOT NULL, vibes TEXT NOT NULL, shops TEXT NOT NULL, lang TEXT, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS alley_ratings (sitting_id TEXT PRIMARY KEY, alley_id TEXT NOT NULL, again INTEGER NOT NULL, vibes TEXT NOT NULL, shops TEXT NOT NULL, lang TEXT, at TEXT NOT NULL, axes TEXT);
 CREATE INDEX IF NOT EXISTS alley_ratings_alley ON alley_ratings (alley_id, at);
 -- 손님이 들어온 길 (2026-12-18). via: from(다른 가게가 넘김, shop_id가 그 가게), ask(AI 안내를 쓴 뒤), tour(3분 체험). 줄이 없으면 직접
 CREATE TABLE IF NOT EXISTS sit_via (sitting_id TEXT PRIMARY KEY, via TEXT NOT NULL, shop_id TEXT);

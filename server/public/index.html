@@ -18,7 +18,8 @@
   <div id="map" role="region" aria-label="Map of tonight's table alleys in Seoul"></div>
 
   <header class="topbar chrome">
-    <div class="brand"><span class="brand-ko">밤테이블</span><span class="brand-en">Bam Table, Seoul</span></div>
+    <div class="brand"><span class="brand-ko">밤테이블</span></div>
+    <label class="qbox"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m10.6 10.6 3.4 3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><input id="qIn" type="search" autocomplete="off" enterkeyhint="search" aria-controls="qRes"></label>
     <div class="top-actions">
       <button class="ride" id="rideBtn" type="button" aria-label="Getting home"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2" width="9" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 7.2h9M6 13.8l-1 1.2M10 13.8l1 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="9.4" r=".8" fill="currentColor"/><circle cx="10" cy="9.4" r=".8" fill="currentColor"/></svg></button>
       <button class="lang" id="langBtn" type="button" aria-haspopup="listbox" aria-label="Language"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.8 8h12.4M8 1.5c2 2.2 2 10.8 0 13M8 1.5c-2 2.2-2 10.8 0 13" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span id="langCode">EN</span></button>
@@ -31,7 +32,7 @@
     <span id="homePillText"></span>
   </button>
 
-  <a class="tourbtn" id="tourBtn" href="/tour/"></a>
+  <ul class="qres chrome" id="qRes" role="listbox" hidden></ul>
 
   <section class="sheet closed" id="sheet" aria-live="polite"><p class="muted boot">불러오는 중 · Loading</p></section>
 

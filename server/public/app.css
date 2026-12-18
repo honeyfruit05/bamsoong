@@ -695,6 +695,39 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 .steps li.now { border-color: var(--lamp); color: var(--lamp); }
 .seatnow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 
-/* 골목 유형이 정해진 야장 핀: 캐릭터 그림 (유형 색 칸 위) */
-.pin.alley .apin.char { width: 48px; height: 48px; border-radius: 14px 14px 14px 4px; background: var(--t); padding: 2px; overflow: visible; }
-.pin.alley .apin.char img { width: 100%; height: 100%; display: block; border-radius: 12px; }
+/* 야장 빛: 상자 없이 빛 한 점. 색 = 골목 유형 색(--t), 번짐 = 활기(--a) */
+.pin.alley.star .apin.light { width: 18px; height: 18px; border: 0; border-radius: 50%; box-shadow: none; background: radial-gradient(circle, #fff 0 22%, var(--t) 48%, transparent 72%); }
+.pin.alley.star .apin.light::before { width: calc(60px + 120px * var(--a)); height: calc(60px + 120px * var(--a));
+  background: radial-gradient(circle, color-mix(in srgb, var(--t) calc(40% + 50% * var(--a)), transparent) 0, color-mix(in srgb, var(--t) calc(15% + 25% * var(--a)), transparent) 30%, transparent 70%); }
+.pin.alley.star.full .apin.light::before { background: radial-gradient(circle, color-mix(in srgb, var(--t) 25%, transparent) 0, transparent 60%); }
+.pin.alley.star .apin.light::after { display: none; }
+.pin.alley.star { transform: translate(-9px, -9px); }
+@media (prefers-reduced-motion: no-preference) { .pin.alley.star .apin.light::before { animation: lightpulse 3.2s ease-in-out infinite; } }
+@keyframes lightpulse { 0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.94); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+/* 빛을 누르면 펼쳐지는 창의 캐릭터: 숨 쉬듯 살짝 움직이고, 누르면 뛰어오른다 */
+.ngch { display: flex; align-items: center; gap: 14px; margin-top: 12px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--sheet) 70%, #000); }
+.ngch > div { display: grid; gap: 2px; min-width: 0; }
+.ngch b { font-family: var(--name); font-size: 19px; line-height: 1.25; color: var(--ink); }
+.ngch small { font-size: 12px; color: var(--ink-2); }
+.ngch em { font-style: normal; font-size: 11.5px; color: var(--ink); border: 1px dashed rgba(243, 244, 245, 0.45); border-radius: 6px; padding: 0 5px; }
+.ngchar { flex: none; width: 76px; height: 76px; border-radius: 20px; background: var(--t); padding: 4px; cursor: pointer; transform-origin: 50% 90%; }
+.ngchar img { width: 100%; height: 100%; display: block; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ngchar img { animation: charidle 2.6s ease-in-out infinite; transform-origin: 50% 95%; }
+  .ngchar.hop { animation: charhop 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+}
+@keyframes charidle { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-2px) rotate(-2deg); } 60% { transform: translateY(0) rotate(2deg); } }
+@keyframes charhop { 0% { transform: scale(1, 1); } 20% { transform: scale(1.12, 0.86); } 45% { transform: translateY(-16px) scale(0.92, 1.1) rotate(-6deg); } 70% { transform: translateY(0) scale(1.08, 0.92) rotate(4deg); } 100% { transform: none; } }
+
+/* 위쪽 찾기 칸 */
+.qbox { flex: 1; min-width: 0; height: 34px; margin: 0 6px 0 10px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.06); color: var(--ink-2); }
+.qbox input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 14px; }
+.qbox input::placeholder { color: var(--ink-3); }
+.qbox:focus-within { box-shadow: 0 0 0 1.5px var(--ink-2); }
+.qres { position: absolute; z-index: 7; top: calc(60px + var(--safe-t)); left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); list-style: none; margin: 0; padding: 6px; border-radius: 14px; background: var(--sheet); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+.qres button { width: 100%; display: grid; gap: 1px; text-align: left; padding: 9px 10px; border-radius: 10px; }
+.qres button:hover, .qres button:focus-visible { background: rgba(255, 255, 255, 0.06); }
+.qres b { font-family: var(--name); font-size: 15px; color: var(--ink); overflow-wrap: anywhere; }
+.qres small { font-size: 12px; color: var(--ink-2); }
+.qres .none { padding: 10px; font-size: 13px; color: var(--ink-2); }
+@media (min-width: 720px) { .qres { left: 20px; right: auto; width: 440px; top: 72px; } }

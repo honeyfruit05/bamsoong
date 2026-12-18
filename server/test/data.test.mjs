@@ -25,7 +25,20 @@ assert.equal(pub.status, 200);
 assert.equal(pub.json.guest.sittings, 3); assert.equal(pub.json.guest.visits, 4);
 assert.deepEqual(pub.json.shops.visits, [3, 1], '가게별 분포');
 assert.equal(pub.json.mine, undefined, 'PIN 없으면 우리 가게 숫자 없음');
-assert.ok(!JSON.stringify(pub.json).includes('데이터 포차') && !JSON.stringify(pub.json).includes('S90401'), '공개 응답에 가게 이름과 번호가 없다');
+// 추천 순서(손님 화면에 그대로 보이는 값)만 가게 이름이 있고, 이용 수는 이름과 함께 오지 않는다
+const { rank, seat_count, ...rest } = pub.json;
+assert.ok(!JSON.stringify(rest).includes('데이터 포차') && !JSON.stringify(rest).includes('S90401'), '추천 순서 밖에는 가게 이름과 번호가 없다');
+assert.ok(rank.every((r) => !('visits' in r)), '추천 순서에 이용 수가 없다');
+assert.deepEqual(rank.map((r) => r.rank), [1, 2]); assert.equal(seat_count.none, 2);
+// 잔여석이 순서를 바꾼다: 두 번째였던 가게가 여유를 누르면 1위, 원래 순서(base)는 그대로
+const second = rank[1].id, pin2 = second === 'S90401' ? 'pin-a' : 'pin-b';
+await call('POST', `/api/bshop/${second}/seats`, { state: 'free' }, pin2);
+await call('POST', `/api/bshop/${rank[0].id}/seats`, { state: 'full' }, pin2 === 'pin-a' ? 'pin-b' : 'pin-a');
+const r2 = (await call('GET', '/api/data?alley=DEMO')).json;
+assert.equal(r2.rank[0].id, second); assert.equal(r2.rank[0].base, 2); assert.equal(r2.rank[1].base, 1);
+assert.equal(r2.seat_count.free, 1); assert.equal(r2.seat_count.full, 1);
+// 손님 테이블 메뉴와 같은 순서
+assert.deepEqual((await call('GET', '/api/menu?alley=DEMO')).json.shops.map((x) => x.id), r2.rank.map((x) => x.id));
 assert.equal(pub.json.demo, true);
 assert.equal(pub.json.guest.langs.find((l) => l.lang === 'ja').n, 1);
 assert.equal(pub.json.timeline.length, 12);
@@ -45,7 +58,7 @@ assert.equal(Math.round(mine.foreign * 100), 67);
 assert.equal(mine.hours.reduce((s, h) => s + h.visit, 0), 3);
 const other = (await call('GET', '/api/bshop/S90402/data', null, 'pin-b')).json;
 assert.equal(other.mine.visits, 1); assert.equal(other.mine.rank, 2);
-assert.ok(!JSON.stringify(other).includes('데이터 포차'), '다른 가게 이름은 가입 가게에게도 보이지 않는다');
+{ const { rank: _r, ...o } = other; assert.ok(!JSON.stringify(o).includes('데이터 포차'), '추천 순서 밖에는 다른 가게 이름이 없다'); }
 // 골목에 없는 가게는 404
 assert.equal((await call('GET', '/api/bshop/S90403/data', null, 'pin-c')).status, 404);
 console.log('data ok');

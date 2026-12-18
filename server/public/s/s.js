@@ -4,7 +4,11 @@ import { introOnce, openIntro, INTRO } from '/intro.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ss = { get: (k) => { try { return sessionStorage.getItem('bt_' + k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem('bt_' + k) : sessionStorage.setItem('bt_' + k, v); } catch { /* */ } } };
-const st = { shop: ss.get('shop'), pin: ss.get('pin'), d: null, msg: '', ok: true, draft: {}, rm: null };
+const st = { shop: ss.get('shop'), pin: ss.get('pin'), demo: ss.get('demo') === '1', d: null, msg: '', ok: true, draft: {}, rm: null };
+// 시연 안내(/demo/)에서 오면 예시 가게(S99901)를 PIN 없이 연다. 서버도 이 가게의 첫 화면 보기와 손님 번호 확인만 PIN 없이 허락한다
+const DEMO_SHOP = 'S99901';
+if (new URLSearchParams(location.search).get('demo') === '1') { st.shop = DEMO_SHOP; st.pin = null; st.demo = true; ss.set('shop', DEMO_SHOP); ss.set('pin', null); ss.set('demo', '1'); history.replaceState(null, '', location.pathname); }
+const why = (err) => (st.demo && err.status === 401 ? '예시 가게에서는 약속과 메뉴가 저장되지 않아요. 실제 가게는 가게 번호와 PIN으로 들어와요.' : err.message);
 async function api(p, body) {
   const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-shop-pin': st.pin || '' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -13,7 +17,7 @@ async function api(p, body) {
 }
 async function load() {
   try { st.d = await api(`/api/bshop/${st.shop}/home`); st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); }
-  catch (e) { if (e.status === 401) { st.shop = st.pin = null; ss.set('shop', null); ss.set('pin', null); st.msg = e.message; st.ok = false; } }
+  catch (e) { if (e.status === 401) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
   render();
 }
 const QR_SHOP = /^S9990[1-5]$/;   // 넘김 QR 그림을 미리 만들어 둔 예시 가게 (tools/make_qr.py)
@@ -35,6 +39,7 @@ function render() {
   $('#main').innerHTML = `
     <p class="kicker"><b>밤테이블</b> 가게${d.alley ? ', ' + esc(d.alley.name) : ''}</p>
     <h1>${esc(d.shop.name)}</h1>
+    ${st.demo ? '<p class="foot" style="margin-top:0">예시 가게로 둘러보는 중이에요. 손님 번호 확인만 해 볼 수 있고, 여기서 남는 기록은 시연 기록이에요. <a class="backlink" href="/demo/">시연 안내로</a></p>' : ''}
     <section class="sec"><h2>손님 번호 확인 <small>테이블 QR 화면의 4자리</small></h2>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
@@ -73,24 +78,24 @@ document.addEventListener('submit', async (e) => {
   if (f.getAttribute('id') === 'login') { st.shop = String(fd.get('shopid') || '').trim().toUpperCase(); st.pin = String(fd.get('pin') || '').trim(); ss.set('shop', st.shop); ss.set('pin', st.pin); st.msg = ''; return load(); }
   if (f.getAttribute('id') === 'code') {
     try { const r = await api('/api/confirm', { shop: st.shop, code: fd.get('code') }); st.ok = true; st.msg = r.again ? `${r.table}번 테이블 손님은 이미 확인했어요.` : `${r.table}번 테이블 손님 확인. 이 손님은 오늘 이 골목에서 ${r.shops_this_sitting}번째 가게를 이용했어요.`; }
-    catch (err) { st.ok = false; st.msg = err.message; }
+    catch (err) { st.ok = false; st.msg = why(err); }
     return load();
   }
-  if (f.getAttribute('id') === 'addm') { try { await api(`/api/bshop/${st.shop}/menu`, { ko: fd.get('ko'), en: fd.get('en'), price: fd.get('price'), solo: !!fd.get('solo') }); st.msg = ''; } catch (err) { st.ok = false; st.msg = err.message; } return load(); }
+  if (f.getAttribute('id') === 'addm') { try { await api(`/api/bshop/${st.shop}/menu`, { ko: fd.get('ko'), en: fd.get('en'), price: fd.get('price'), solo: !!fd.get('solo') }); st.msg = ''; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
 });
 document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-help]')) return openIntro('shop', INTRO.shop);
   const t = e.target.closest('[data-p]');
   if (t) { st.draft[t.dataset.p] = t.dataset.v; return render(); }
-  if (e.target.id === 'save') { try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = err.message; } return load(); }
+  if (e.target.id === 'save') { try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
   if (e.target.id === 'copyfrom') { try { await navigator.clipboard.writeText(fromUrl(st.d.shop.id)); st.copied = true; render(); setTimeout(() => { st.copied = false; if (st.d) render(); }, 2000); } catch { getSelection().selectAllChildren($('.fromurl')); } return; }
   if (e.target.id === 'revert') { st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); return render(); }
   const rm = e.target.closest('[data-rm]');
   if (rm) { st.rm = rm.dataset.rm; return render(); }
   if (e.target.closest('[data-rmx]')) { st.rm = null; return render(); }
   const rmok = e.target.closest('[data-rmok]');
-  if (rmok) { st.rm = null; await api(`/api/bshop/${st.shop}/menu`, { remove: rmok.dataset.rmok }); return load(); }
-  if (e.target.id === 'out') { st.shop = st.pin = st.d = null; ss.set('shop', null); ss.set('pin', null); render(); }
+  if (rmok) { st.rm = null; try { await api(`/api/bshop/${st.shop}/menu`, { remove: rmok.dataset.rmok }); st.msg = ''; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
+  if (e.target.id === 'out') { st.shop = st.pin = st.d = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); render(); }
 });
-if (st.shop && st.pin) load(); else render();
+if (st.shop && (st.pin || st.demo)) load(); else render();
 introOnce('shop', INTRO.shop);

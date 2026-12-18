@@ -696,12 +696,12 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 .seatnow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
 
 /* 야장 빛: 상자 없이 빛 한 점. 색 = 골목 유형 색(--t), 번짐 = 활기(--a) */
-.pin.alley.star .apin.light { width: 18px; height: 18px; border: 0; border-radius: 50%; box-shadow: none; background: radial-gradient(circle, #fff 0 22%, var(--t) 48%, transparent 72%); }
-.pin.alley.star .apin.light::before { width: calc(60px + 120px * var(--a)); height: calc(60px + 120px * var(--a));
+.pin.alley.star .apin.light { width: 24px; height: 24px; border: 0; border-radius: 50%; box-shadow: none; background: radial-gradient(circle, #fff 0 22%, var(--t) 48%, transparent 72%); }
+.pin.alley.star .apin.light::before { width: calc(84px + 150px * var(--a)); height: calc(84px + 150px * var(--a));
   background: radial-gradient(circle, color-mix(in srgb, var(--t) calc(40% + 50% * var(--a)), transparent) 0, color-mix(in srgb, var(--t) calc(15% + 25% * var(--a)), transparent) 30%, transparent 70%); }
 .pin.alley.star.full .apin.light::before { background: radial-gradient(circle, color-mix(in srgb, var(--t) 25%, transparent) 0, transparent 60%); }
 .pin.alley.star .apin.light::after { display: none; }
-.pin.alley.star { transform: translate(-9px, -9px); }
+.pin.alley.star { transform: translate(-12px, -12px); }
 @media (prefers-reduced-motion: no-preference) { .pin.alley.star .apin.light::before { animation: lightpulse 3.2s ease-in-out infinite; } }
 @keyframes lightpulse { 0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.94); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
 /* 빛을 누르면 펼쳐지는 창의 캐릭터: 숨 쉬듯 살짝 움직이고, 누르면 뛰어오른다 */

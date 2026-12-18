@@ -42,7 +42,7 @@ html:not([data-theme='night']) #map .maplibregl-ctrl-attrib { background: rgba(2
 html:not([data-theme='night']) .lcard, html:not([data-theme='night']) .toast { background: #1A2234; }
 html:not([data-theme='night']) .stile { background: linear-gradient(160deg, #26314A, #1A2234); }
 html:not([data-theme='night']) .mchips button { background: rgba(26, 34, 52, 0.85); }
-html:not([data-theme='night']) .mchips button[aria-pressed='true'] { color: #141B2A; }
+html:not([data-theme='night']) .mchips button[aria-pressed='true'] { background: #E8D6AE; border-color: #E8D6AE; color: #141B2A; }
 html:not([data-theme='night']) .apin { background: rgba(26, 34, 52, 0.65); }
 html:not([data-theme='night']) .aname { text-shadow: 0 0 2px #141B2A, 0 0 6px #141B2A, 0 0 10px rgba(20, 27, 42, 0.9); }
 html:not([data-theme='night']) .aname small { text-shadow: 0 0 4px #141B2A; }

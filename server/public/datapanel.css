@@ -59,3 +59,9 @@
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pn.wide { grid-column: span 2; }
 }
+.chr { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.chr b { font-size: 17px; font-weight: 700; color: #141211; background: #FFD9A0; border-radius: 8px; padding: 4px 10px; }
+.chr.wait { align-items: center; gap: 10px; }
+.chr.wait b { background: none; color: var(--ink, #f4ede4); padding: 0; font-size: 15px; }
+.chr .ct { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; }
+.chr .ct i { display: block; height: 100%; background: #FFD9A0; }

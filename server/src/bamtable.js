@@ -311,7 +311,8 @@ async function alleyData(env, alleyId, shopId = null) {
     at: now(), since, demo: a.role === 'demo',
     alley: { id: a.id, name: a.name, role: a.role, tables: s.tables, close_at: s.close_at, members: s.members },
     guest: { sittings: s.guest.sittings, visits: s.guest.visits, multi: s.guest.multi, stay_min: s.guest.stay_min, foreign: s.guest.foreign, langs },
-    rating: s.rating ? { n: s.rating.n, again: s.rating.again, tags: s.rating.tags.slice(0, 4) } : null,
+    // 야장 캐릭터: 가게 확인을 받은 손님의 평가 꼬리표 분포와, 3건이 모이면 붙는 대표 꼬리표
+    rating: s.rating ? { n: s.rating.n, need: s.rating.need, again: s.rating.again, tags: s.rating.tags, character: s.rating.character.map((t) => t.k) } : null,
     neighbor: { quiet: s.neighbor.quiet, noisy: s.neighbor.noisy, quiet_rate: s.neighbor.quiet_rate, sdot: s.neighbor.sdot ? { over50: s.neighbor.sdot.over50 } : null },
     ways: { direct: ways.direct, from: ways.from, ask: ways.ask, tour: ways.tour },
     timeline: s.timeline,

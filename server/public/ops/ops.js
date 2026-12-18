@@ -104,7 +104,7 @@ const arrow = (from, to) => `${esc(from)}<i>→</i><b class="${to < from ? 'dn' 
 function alleyTable(d) {
   return `<table class="at num"><thead><tr><th>골목</th><th>점수</th><th>테이블</th><th>마감</th><th>QR</th><th>조용</th></tr></thead><tbody>
     ${d.alleys.map((x) => { const tr = x.trend, sc = x.score ?? tr.score, g = x.score == null ? 'hold' : x.grade, nx = x.grade === 'hold' ? tr : x.next, q = x.neighbor.quiet + x.neighbor.noisy;
-      return `<tr data-a="${x.id}" class="${x.id === st.sel ? 'on' : ''}"><td><b>${esc(x.name)}</b>${x.role === 'demo' ? '<em>시연</em>' : x.role === 'reference' ? '<em>기준</em>' : ''}</td>
+      return `<tr data-a="${x.id}" class="${x.id === st.sel ? 'on' : ''}"><td><b>${esc(x.name)}</b>${x.role === 'demo' ? '<em>시연</em>' : x.role === 'reference' ? '<em>기준</em>' : ''}${x.rating ? `<span class="chx">${x.rating.character.length ? esc(x.rating.character.map((t) => VIBE.ko[t.k]).join(' · ')) : `캐릭터 평가 ${x.rating.n}/${x.rating.n + x.rating.need}`}</span>` : ''}</td>
         <td><span class="gbar"><i style="width:${sc ?? 0}%;background:${GCOL[g]}"></i></span><b>${sc == null ? '–' : Math.round(sc)}</b>${x.score == null ? '<small>보류</small>' : ''}</td>
         <td>${arrow(x.tables, nx.tables)}</td><td>${arrow(x.close_at, nx.close_at)}</td><td>${x.guest.sittings}</td><td>${q ? pct(x.neighbor.quiet / q) : '–'}</td></tr>`; }).join('')}
   </tbody></table>`;

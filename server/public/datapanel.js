@@ -1,5 +1,6 @@
 // 공급자 플랫폼 관제판: 손님 기록과 사장님 입력(잔여석)이 추천 순서와 다음 주 배정을 어떻게 바꾸는지 수치와 그래프로
 // 가게 참여 화면(/s/join/)과 가입 가게 화면(/s/)이 함께 쓴다. 이용 수는 가게 이름과 함께 내려오지 않는다
+import { VIBE } from '/rate.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pc = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
 const kst = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(11, 16);
@@ -25,6 +26,16 @@ function scoreBar(sc) {
   return `<div class="sbar" role="img" aria-label="골목 점수 ${sc.trend ?? '계산 전'}">${seg.map(([l, v, , c]) => `<i style="width:${v || 0}%;background:${c}" title="${l} ${v ?? '-'}"></i>`).join('')}</div>
     <ul class="sleg num">${seg.map(([l, v, m, c]) => `<li><i style="background:${c}"></i>${l} <b>${v ?? '–'}</b>/${m}</li>`).join('')}</ul>`;
 }
+// 야장 캐릭터: 손님 평가 꼬리표가 쌓여 자동으로 붙는다 (3건부터, 두 번째는 두 명 이상 고른 것만)
+function character(r) {
+  if (!r) return '<p class="empty">우리 테이블이 없는 골목은 평가를 받지 않아요</p>';
+  const V = VIBE.ko, got = Object.fromEntries(r.tags.map((t) => [t.k, t.n]));
+  const rows = Object.keys(V).map((k) => ({ label: V[k], n: got[k] || 0, color: r.character.includes(k) ? 'var(--lamp, #FFD9A0)' : '#77706A' })).sort((a, b) => b.n - a.n);
+  const head = r.character.length
+    ? `<p class="chr">${r.character.map((k) => `<b>${esc(V[k])}</b>`).join('')}</p>`
+    : `<p class="chr wait"><b>평가 ${r.n}/${r.n + r.need}</b><span class="ct"><i style="width:${(r.n / (r.n + r.need)) * 100}%"></i></span></p>`;
+  return `${head}${hbars(rows.slice(0, 6))}<p class="note num">가게 확인을 받은 손님 ${r.n}명 평가, 다시 오고 싶다 ${pc(r.again)}</p>`;
+}
 function rankList(d) {
   if (!d.rank || !d.rank.length) return '<p class="empty">약속 가게가 아직 없어요</p>';
   const filled = d.rank.filter((r) => r.seat).length;
@@ -49,13 +60,14 @@ export function dataHtml(d) {
       ${tile(r && r.n ? pc(r.again) : '–', '재방문 의향', r && r.n ? `${r.n}명 평가` : '평가 전')}${tile(pc(qr), '이웃 조용해요', `${n.quiet}:${n.noisy}`)}${tile(sc.trend ?? '–', '골목 점수', GRADE[sc.grade] || '')}
     </div>
     <div class="grid">
+      <section class="pn"><h3>야장 캐릭터 <small>손님 평가로 자동</small></h3>${character(r)}</section>
       <section class="pn wide"><h3>추천 순위 <small>손님 테이블 화면 그대로</small></h3>${rankList(d)}</section>
       <section class="pn"><h3>잔여석 현황</h3>${d.seat_count ? seatStack(d.seat_count) : ''}</section>
       <section class="pn"><h3>다음 주 배정 ${nx.provisional ? '<small>예상</small>' : ''}</h3>
         <div class="alloc num"><span><b>${d.alley.tables}</b>→<b class="to">${nx.tables}</b><small>테이블</small></span><span><b>${esc(d.alley.close_at)}</b>→<b class="to">${esc(nx.close_at)}</b><small>마감</small></span></div>
         ${scoreBar(sc)}${nx.provisional && nx.need ? `<p class="note num">판정까지 손님 ${nx.need}팀</p>` : ''}</section>
-      <section class="pn wide"><h3>시간대 <small>최근 12시간</small></h3>${hours(d.timeline, { k: 'sit', label: '앉음', col: '#FFD9A0' }, { k: 'visit', label: '가게 이용', col: '#8FD9A8' })}</section>
       <section class="pn"><h3>들어온 길</h3>${hbars(ways)}</section>
+      <section class="pn wide"><h3>시간대 <small>최근 12시간</small></h3>${hours(d.timeline, { k: 'sit', label: '앉음', col: '#FFD9A0' }, { k: 'visit', label: '가게 이용', col: '#8FD9A8' })}</section>
       <section class="pn"><h3>손님 언어</h3>${hbars(langs)}</section>
       <section class="pn"><h3>가게별 이용 <small>이름 없이</small></h3>${d.shops.n ? hbars(d.shops.visits.map((v, i) => ({ label: `${i + 1}`, n: v }))) : '<p class="empty">약속 가게 없음</p>'}</section>
       ${d.weeks.length ? `<section class="pn"><h3>지난 주</h3>${hbars(d.weeks.map((x) => ({ label: x.week.slice(5), n: x.score ?? 0 })), '점')}</section>` : ''}

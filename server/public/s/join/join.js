@@ -35,7 +35,7 @@ function form() {
         : `<input type="search" id="q" placeholder="가게 이름" aria-label="가게 이름으로 찾기" value="${esc(st.q)}">
            <ul class="found">${st.found.map((s) => `<li><button type="button" data-shop="${esc(s.id)}" data-name="${esc(s.name)}">${esc(s.name)}<small>${esc([s.zone, s.floor].filter(Boolean).join(', '))}</small></button></li>`).join('')}</ul>
            ${st.q && !st.found.length ? '<p class="foot" style="margin-top:6px">찾는 가게가 없어요. 성수 인허가 자료에 있는 가게만 나와요.</p>' : ''}`}
-      <h3>원하는 골목</h3>
+      <h3>참여할 달빛야장</h3>
       <div class="chips">${I.alleys.map((a, i) => `<label><input type="radio" name="alley" value="${esc(a.id)}"${i === 0 ? ' checked' : ''}>${esc(a.name)}</label>`).join('')}</div>
       <h3>일곱 가지 약속 <span class="foot" style="font-weight:400">${kept}/7</span></h3>
       <ul class="plist">${P('guest')}${P('neighbor')}</ul>

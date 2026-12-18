@@ -281,6 +281,44 @@ async function waysOf(env, a, since, sittings) {
   return { direct: sittings - rows.length, from: n('from'), ask: n('ask'), tour: n('tour'), shops: Object.values(by).sort((x, y) => y.n - x.n) };
 }
 
+// ---------- 골목 데이터판 (2026-12-18) ----------
+// 손님이 남긴 기록(테이블 QR, 가게 확인, 골목 평가, 주민 평가, 들어온 길)을 서울시 성적표와 같은 계산으로 모아 보여 준다
+// 권한: 누구나 골목 합계만, 가입 가게(PIN)는 우리 가게 숫자까지, 다른 가게는 이름 없이 분포만. 담당자는 성적표에서 전부 본다
+async function alleyData(env, alleyId, shopId = null) {
+  const a = await env.DB.prepare("SELECT * FROM alleys WHERE id=? AND role IN ('demo','pilot','reference')").bind(String(alleyId || '')).first();
+  if (!a) return null;
+  const since = sinceFor(a, await venueSince(env)), s = await scoreAlley(env, a, await baseline(env), since, await spillOf(env));
+  const ways = await waysOf(env, a, since, s.guest.sittings);
+  const langs = (await env.DB.prepare('SELECT COALESCE(lang, \'en\') lang, COUNT(*) n FROM sittings WHERE alley_id=? AND at>=? GROUP BY 1 ORDER BY 2 DESC').bind(a.id, since).all()).results;
+  const weeks = (await env.DB.prepare('SELECT week, score, tables, close_at FROM weeks WHERE alley_id=? ORDER BY week DESC LIMIT 8').bind(a.id).all()).results.reverse();
+  const visits = s.shops.map((x) => x.visits).sort((x, y) => y - x);
+  const out = {
+    at: now(), since, demo: a.role === 'demo',
+    alley: { id: a.id, name: a.name, role: a.role, tables: s.tables, close_at: s.close_at, members: s.members },
+    guest: { sittings: s.guest.sittings, visits: s.guest.visits, multi: s.guest.multi, stay_min: s.guest.stay_min, foreign: s.guest.foreign, langs },
+    rating: s.rating ? { n: s.rating.n, again: s.rating.again, tags: s.rating.tags.slice(0, 4) } : null,
+    neighbor: { quiet: s.neighbor.quiet, noisy: s.neighbor.noisy, quiet_rate: s.neighbor.quiet_rate, sdot: s.neighbor.sdot ? { over50: s.neighbor.sdot.over50 } : null },
+    ways: { direct: ways.direct, from: ways.from, ask: ways.ask, tour: ways.tour },
+    timeline: s.timeline,
+    score: { now: s.score, grade: s.grade, trend: s.trend.score, parts: { guest: s.trend.guest, neighbor: s.trend.neighbor, promise: s.trend.promise }, next: s.trend.provisional ? { tables: s.trend.tables, close_at: s.trend.close_at, provisional: true, need: s.trend.need } : { ...s.next, provisional: false } },
+    weeks,
+    shops: { n: visits.length, visits }   // 가게별 이용 수 분포 (이름 없음)
+  };
+  if (shopId) {
+    const me = s.shops.find((x) => x.id === shopId);
+    const myVis = (await env.DB.prepare('SELECT v.at, t.lang FROM visits v JOIN sittings t ON t.id=v.sitting_id WHERE v.shop_id=? AND v.alley_id=? AND v.at>=?').bind(shopId, a.id, since).all()).results;
+    const sent = await ifTable(async () => (await env.DB.prepare('SELECT COUNT(*) n FROM sit_via v JOIN sittings t ON t.id=v.sitting_id WHERE v.via=\'from\' AND v.shop_id=? AND t.at>=?').bind(shopId, since).first()).n, 0);
+    const hourKey = (iso) => (Math.floor((Date.parse(iso) + 9 * 3600e3) / 3600e3) % 24 + 24) % 24;
+    out.mine = me ? {
+      visits: me.visits, rank: me.visits ? visits.indexOf(me.visits) + 1 : null, share: s.guest.visits ? me.visits / s.guest.visits : null,
+      foreign: myVis.length ? myVis.filter((v) => v.lang && v.lang !== 'ko').length / myVis.length : null,
+      good: me.good, bad: me.bad, kept: me.kept, of: me.of, reports: me.reports, sent,
+      hours: s.timeline.map((t) => ({ h: t.h, visit: myVis.filter((v) => hourKey(v.at) === t.h).length }))
+    } : { visits: 0, sent, not_member: true };
+  }
+  return out;
+}
+
 async function scorecard(env) {
   const base = await baseline(env);
   const alleys = await alleyRows(env);
@@ -406,7 +444,9 @@ async function tableMenu(env, url) {
   const items = ids.length ? (await env.DB.prepare(`SELECT * FROM menu_items WHERE shop_id IN (${ids.map(() => '?').join(',')}) ORDER BY price IS NULL, price`).bind(...ids).all()).results : [];
   const sid = url.searchParams.get('sitting');
   const visited = sid ? (await env.DB.prepare('SELECT shop_id, at FROM visits WHERE sitting_id=?').bind(sid).all()).results : [];
+  const seats = await seatsOf(env, ids);
   const shops = mem.map((m) => ({
+    seat: seatNow(seats[m.id]), seat_kind: seatView(seats[m.id]).kind,
     id: m.id, name: m.name, name_en: romanize(m.name), cat: m.cat || '', kind: CAT_EN[m.cat] || null, floor: m.floor, walk_m: dist(m, a), lat: m.lat, lng: m.lng,
     promises: PKEYS.filter((k) => prom[m.id]?.[k] === 'yes'),
     menu: items.filter((i) => i.shop_id === m.id).map((i) => ({ id: i.id, ko: i.name_ko, en: i.name_en || romanize(i.name_ko), price: i.price, solo: !!i.solo })),
@@ -499,7 +539,7 @@ async function shopHome(env, shopId) {
     const base = await baseline(env);
     neighbor = { quiet: votes.find((x) => x.v === 'quiet')?.n || 0, noisy: votes.find((x) => x.v === 'noisy')?.n || 0, sdot: base.sdot?.[al.dong] || null, dong: al.dong };
   }
-  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null });
+  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null, seats: seatView((await seatsOf(env, [shopId]))[shopId]) });
 }
 
 async function pledge(env, shopId, body) {
@@ -525,6 +565,31 @@ async function menuEdit(env, shopId, body) {
   const id = rid('M');
   await env.DB.prepare('INSERT INTO menu_items (id, shop_id, name_ko, name_en, price, solo, at) VALUES (?,?,?,?,?,?,?)').bind(id, shopId, ko, en || null, Number.isFinite(price) ? price : null, body.solo ? 1 : 0, now()).run();
   return J({ ok: true, id });
+}
+
+// ---------- 좌석 상태와 설비 (2026-12-18) ----------
+// 사장님이 원터치로 바꾸는 좌석 상태 4단계. 오래된 값은 "변동 확인 필요"(stale)로 바꿔 보여 준다 (유령 만석 방지)
+// 만석은 60분, 나머지는 3시간이 지나면 stale. 설비는 개방형(open), 반차폐(semi: 파라솔·방풍막), 전천후(all: 지붕·커튼·난방)
+export const SEAT = { states: ['free', 'some', 'few', 'full'], kinds: ['open', 'semi', 'all'], stale_min: { full: 60, other: 180 } };
+export function seatNow(row, d = new Date()) {
+  if (!row || !SEAT.states.includes(row.state)) return null;
+  const age = (d.getTime() - Date.parse(row.state_at)) / 60000;
+  if (Number.isNaN(age)) return 'stale';
+  return age > (row.state === 'full' ? SEAT.stale_min.full : SEAT.stale_min.other) ? 'stale' : row.state;
+}
+// 표가 아직 없는 배포본에서도 가게 화면과 테이블 메뉴가 깨지지 않게 실패하면 빈 값
+async function seatsOf(env, ids) {
+  if (!ids.length) return {};
+  try { return Object.fromEntries((await env.DB.prepare(`SELECT * FROM shop_seats WHERE shop_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results.map((r) => [r.shop_id, r])); } catch { return {}; }
+}
+const seatView = (r) => ({ state: seatNow(r), set: r?.state || null, at: r?.state_at || null, kind: SEAT.kinds.includes(r?.kind) ? r.kind : null });
+async function seatsEdit(env, shopId, body) {
+  const st = SEAT.states.includes(body.state) ? body.state : null, kind = SEAT.kinds.includes(body.kind) ? body.kind : null;
+  if (!st && !kind) return J({ error: '좌석 상태나 설비를 골라 주세요' }, 400);
+  const t = now();
+  await env.DB.prepare('INSERT INTO shop_seats (shop_id, state, state_at, kind, kind_at) VALUES (?,?,?,?,?) ON CONFLICT(shop_id) DO UPDATE SET state=COALESCE(excluded.state, state), state_at=CASE WHEN excluded.state IS NULL THEN state_at ELSE excluded.state_at END, kind=COALESCE(excluded.kind, kind), kind_at=CASE WHEN excluded.kind IS NULL THEN kind_at ELSE excluded.kind_at END')
+    .bind(shopId, st, st ? t : null, kind, kind ? t : null).run();
+  return J({ ok: true, seats: seatView((await seatsOf(env, [shopId]))[shopId]) });
 }
 
 // ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
@@ -790,10 +855,10 @@ async function ask(env, body) {
   });
 }
 
-// 3분 체험(/tour/)에서 PIN 없이 여는 가상 가게 한 곳. 첫 화면 보기와 손님 번호 확인만 열고, 약속과 메뉴는 PIN이 있어야 한다.
+// 3분 체험(/tour/)에서 PIN 없이 여는 가상 가게 한 곳. 첫 화면 보기, 골목 데이터 보기(읽기만), 손님 번호 확인만 열고, 약속과 메뉴는 PIN이 있어야 한다.
 // PIN을 보냈다면 이 가게도 평소처럼 확인한다 (틀린 PIN은 401)
 const TOUR_SHOP = 'S99901';
-const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'confirm' && M === 'POST'));
+const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'data' && M === 'GET') || (what === 'confirm' && M === 'POST'));
 
 export async function handle(env, request, url, body, { shopAuth }) {
   const p = url.pathname, M = request.method;
@@ -846,10 +911,11 @@ export async function handle(env, request, url, body, { shopAuth }) {
     return a ? residentView(env, a, url.searchParams.get('g'), false) : J({ error: '골목을 찾지 못했어요' }, 404);
   }
   if (p === '/api/scorecard') return scorecard(env);
+  if (p === '/api/data' && M === 'GET') { const d = await alleyData(env, url.searchParams.get('alley')); return d ? J(d) : J({ error: '골목을 찾지 못했어요' }, 404); }
   if (p === '/api/report' && M === 'POST') return report(env, body);
   if (p === '/api/live') return liveSeries(env, url);
   if (p === '/api/feed') return feed(env, url);
-  const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu)$/);
+  const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu|seats|data)$/);
   if (m) {
     const shopId = m[1] || body.shop;
     const pin = request.headers.get('x-shop-pin');
@@ -858,6 +924,12 @@ export async function handle(env, request, url, body, { shopAuth }) {
     if (m[2] === 'home') return shopHome(env, shopId);
     if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);
     if (m[2] === 'menu' && M === 'POST') return menuEdit(env, shopId, body);
+    if (m[2] === 'seats' && M === 'POST') return seatsEdit(env, shopId, body);
+    if (m[2] === 'data' && M === 'GET') {
+      const al = await env.DB.prepare('SELECT alley_id FROM alley_shops WHERE shop_id=?').bind(shopId).first();
+      const d = al ? await alleyData(env, al.alley_id, shopId) : null;
+      return d ? J(d) : J({ error: '약속 골목에 등록된 가게가 아니에요' }, 404);
+    }
   }
   // 가게 참여 신청 (공급자 플랫폼)
   if (p === '/api/join/info' && M === 'GET') return joinInfo(env);

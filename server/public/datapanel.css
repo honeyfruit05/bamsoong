@@ -1,0 +1,26 @@
+/* 골목 데이터판. 숫자는 키우지 않고 표처럼 읽힌다 */
+.dpanel { margin-top: 4px; }
+.dhead { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.dhead b { font-family: var(--name); font-weight: 400; font-size: 17px; color: var(--ink); margin-right: 4px; }
+.dtag { display: inline-block; font-size: 12px; padding: 1px 7px; border: 1px dashed rgba(243, 244, 245, 0.45); border-radius: 6px; color: var(--ink); }
+.dkey { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin: 10px 0 4px; }
+.dkey div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.dkey dt { font-size: 13.5px; color: var(--ink-2); }
+.dkey dd { margin: 0; font-size: 17px; color: var(--ink); white-space: nowrap; }
+.dpanel h3 { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 14px 0 6px; }
+.dpanel h3 small { font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+.dbars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; height: 92px; align-items: end; }
+.dbars span { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 16px; }
+.dbars i { display: block; width: 100%; min-height: 2px; background: var(--lamp); border-radius: 3px 3px 0 0; opacity: 0.85; }
+.dbars b { position: absolute; top: 0; font-weight: 400; font-size: 11px; color: var(--ink-2); }
+.dbars em { position: absolute; bottom: 0; font-style: normal; font-size: 11px; color: var(--ink-3); }
+.dtab { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+.dtab th { text-align: left; font-weight: 400; color: var(--ink-2); padding: 8px 10px 8px 0; vertical-align: top; white-space: nowrap; width: 1%; }
+.dtab td { padding: 8px 0; color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
+.dtab tr + tr th, .dtab tr + tr td { border-top: 1px solid var(--line); }
+.dpanel.mine .dbars i { background: #8FD9A8; }
+.dlock { list-style: none; margin-top: 8px; }
+.dlock li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--ink-2); }
+.dalleys { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.dalleys button { min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 14px; color: var(--ink-2); }
+.dalleys button[aria-pressed='true'] { color: var(--ink); background: rgba(243, 244, 245, 0.12); }

@@ -1,9 +1,10 @@
 // 가게 참여 (공급자 플랫폼): 골목 테이블 정보, 무료 등록 신청, 유료 도움 관심, 내 신청 상태
+import { dataHtml } from '/datapanel.js';
 // 로그인 없이 낸다. 승인 전 신청은 손님 화면에 나오지 않는다. 연락처는 받지 않는다
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = { get: (k) => { try { return localStorage.getItem('bt_' + k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem('bt_' + k) : localStorage.setItem('bt_' + k, v); } catch { /* */ } } };
-const st = { info: null, mine: null, shop: null, found: [], q: '', p: {}, msg: '', ok: true, busy: false, editing: false };
+const st = { data: null, dsel: null, info: null, mine: null, shop: null, found: [], q: '', p: {}, msg: '', ok: true, busy: false, editing: false };
 async function api(p, body) {
   const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -53,14 +54,22 @@ function render() {
   if (!I) { $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 사장님</p><h1>골목 테이블, 우리 가게도</h1><p>${st.msg ? esc(st.msg) : '불러오는 중'}</p>`; return; }
   $('#main').innerHTML = `
     <p class="kicker"><b>밤테이블</b> 사장님</p>
-    <h1>골목 테이블, 우리 가게도</h1>
-    <p class="lead">서울시가 골목에 내놓는 밤 테이블에 손님이 앉고, 우리 가게에서 주문해요. 등록은 무료예요.</p>
+    <h1>손님이 남긴 기록, 서울시와 같은 숫자</h1>
+    <p class="lead">테이블 QR, 가게 확인, 골목 평가, 주민 평가가 한 판에 모여요. 서울시 담당자와 가입한 사장님이 같은 숫자를 봐요. 가입은 무료예요.</p>
     ${mine()}
-    <section class="sec"><h2>이번 주 골목 테이블 <small>매주 다시 정해요</small></h2>
-      <table class="atab num"><thead><tr><th>골목</th><th>테이블</th><th>마감</th></tr></thead><tbody>
-      ${I.alleys.map((a) => `<tr><td><span class="an">${esc(a.name)}</span><small>${a.role === 'demo' ? '본선 대회장, 예시 가게와 시연 기록. ' : ''}약속 가게 ${a.members}곳, 이번 주 손님 ${a.sittings}팀, 이웃 조용해요 ${a.quiet} 시끄러워요 ${a.noisy}</small></td><td>${a.tables}개</td><td>${esc(a.close_at)}</td></tr>`).join('')}
-      </tbody></table>
-      <p class="foot">손님 평가 40, 이웃 평가 35, 약속 이행 25로 골목 점수를 내고, 다음 주 테이블 수와 마감 시각이 바뀌어요.</p>
+    <section class="sec"><h2>골목 데이터 <small>누구나 보는 골목 합계</small></h2>
+      <div class="dalleys" role="group" aria-label="골목">${I.alleys.map((a) => `<button type="button" data-dalley="${esc(a.id)}" aria-pressed="${a.id === st.dsel}">${esc(a.name)}</button>`).join('')}</div>
+      ${st.data ? dataHtml(st.data) : '<p class="foot">불러오는 중</p>'}
+    </section>
+    <section class="sec"><h2>가입하면 더 보여요 <small>우리 가게 숫자</small></h2>
+      <ul class="dlock">
+        <li>우리 가게를 이용한 테이블 손님 수와 골목 안 몫, 순위</li>
+        <li>시간대별 우리 가게 이용</li>
+        <li>우리 가게 외국어 손님 비율</li>
+        <li>손님 좋았어요, 아쉬워요와 약속 신고</li>
+        <li>우리 넘김 주소로 골목 테이블에 앉은 손님 수</li>
+      </ul>
+      <p class="foot">다른 가게 이름은 가입 가게에게도 보이지 않아요. <a class="backlink" href="/s/?demo=1">예시 가게로 미리 보기</a></p>
     </section>
     <section class="sec"><h2>무료로 되는 것</h2><ul class="offer">
       <li>약속 가게 배지<span class="free">무료</span><small>테이블 손님 화면에 우리 메뉴와 가격이 영어로 올라가요</small></li>
@@ -93,7 +102,14 @@ function rerender() {
   if (s.alley) f.querySelector(`[name=alley][value="${CSS.escape(s.alley)}"]`)?.click();
   for (const w of s.wants || []) { const c = f.querySelector(`[name=wants][value="${CSS.escape(w)}"]`); if (c) c.checked = true; }
 }
+async function loadData(id) {
+  st.dsel = id; st.data = null; rerender();
+  st.data = await api('/api/data?alley=' + encodeURIComponent(id)).catch(() => null);
+  rerender();
+}
 document.addEventListener('click', async (e) => {
+  const da = e.target.closest('[data-dalley]');
+  if (da) return loadData(da.dataset.dalley);
   const sh = e.target.closest('[data-shop]');
   if (sh) { st.shop = { id: sh.dataset.shop, name: sh.dataset.name }; st.found = []; return rerender(); }
   if (e.target.id === 'unpick') { st.shop = null; return rerender(); }
@@ -120,4 +136,5 @@ async function loadMine() {
   render();
   try { st.info = await api('/api/join/info'); } catch (e) { st.msg = '불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; return render(); }
   await loadMine();
+  if (st.info.alleys[0]) loadData(st.info.alleys[0].id);
 })();

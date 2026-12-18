@@ -117,12 +117,12 @@ function addLights(map, L, dim, reveal = false) {
       map.setPaintProperty('haze', 'heatmap-opacity', ['interpolate', ['linear'], ['zoom'], 13, 0.9 * dim, 16, 0.5 * dim, 17, 0]);
     });
   }
-  // 누른 불빛: 등불색 고리
+  // 누른 불빛: 흰 고리
   map.addLayer({ id: 'picked', type: 'circle', source: 'lights',
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 13],
       'circle-color': 'rgba(0,0,0,0)',
-      'circle-stroke-color': '#FFD9A0', 'circle-stroke-width': 2,
+      'circle-stroke-color': '#F3F4F5', 'circle-stroke-width': 2,
       'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], 1, 0]
     } });
 }
@@ -138,7 +138,7 @@ function addAlleys(map) {
   map.addLayer({ id: 'alley-line-dot', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'dot'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [1, 3] } });
   // 길 위의 테이블 자리: 번지는 가게 불빛과 달리 테두리가 또렷한 점
   map.addLayer({ id: 'alley-spot', type: 'circle', source: 'alleys', minzoom: 14, filter: ['==', ['geometry-type'], 'Point'], paint: {
-    'circle-color': '#FFF4E2', 'circle-opacity': ['get', 'so'], 'circle-stroke-color': '#1C1307', 'circle-stroke-opacity': ['get', 'so'],
+    'circle-color': ['coalesce', ['get', 'sc'], '#FFF4E2'], 'circle-opacity': ['get', 'so'], 'circle-stroke-color': '#1C1307', 'circle-stroke-opacity': ['get', 'so'],
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 16, 3, 18, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 1.5] } });
 }
 
@@ -177,7 +177,7 @@ export function alleyFeatures(AL, alleys, look) {
       return [
         area({ ...props, fo: Math.min(props.fo, 0.03), lo: 0 }),
         { type: 'Feature', geometry: { type: 'LineString', coordinates: s.line }, properties: props.dash ? { ...props, lw: 3, dash: 'long' } : { ...props, lw: 4 } },   // 짧은 길은 성긴 점선이면 두 토막으로만 보인다
-        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.lo } }))
+        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.lo, ...(props.sc && { sc: props.sc }) } }))
       ];
     })
   };

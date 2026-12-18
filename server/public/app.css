@@ -78,6 +78,7 @@ input, textarea { font: inherit; color: inherit; }
 .top-actions { display: flex; align-items: center; }
 .ride { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-3); }
 .ride.on { color: var(--ink); }
+.ride[hidden] { display: none; }
 .lang { height: 32px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .lang:hover { background: rgba(255, 255, 255, 0.06); }
 .clock { font-size: 14px; color: var(--ink-2); padding: 0 8px 0 4px; }
@@ -429,7 +430,7 @@ input, textarea { font: inherit; color: inherit; }
 .sdot.on { background: var(--lamp); }
 .sdot.pre { background: #A39E99; }
 .pstat .sdot { margin-right: 0; }
-.acts { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -18px; padding: 4px 6px; }
+.acts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -18px; padding: 4px 6px; }
 .act { display: grid; justify-items: center; gap: 4px; padding: 8px 0; font-size: 12px; color: var(--ink-2); text-decoration: none; border-radius: 10px; }
 .act svg { color: var(--ink); }
 .act:active { background: rgba(255, 255, 255, 0.05); }
@@ -710,7 +711,7 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 .ngch b { font-family: var(--name); font-size: 19px; line-height: 1.25; color: var(--ink); }
 .ngch small { font-size: 12px; color: var(--ink-2); }
 .ngch em { font-style: normal; font-size: 11.5px; color: var(--ink); border: 1px dashed rgba(243, 244, 245, 0.45); border-radius: 6px; padding: 0 5px; }
-.ngchar { flex: none; width: 76px; height: 76px; border-radius: 20px; background: var(--t); padding: 4px; cursor: pointer; transform-origin: 50% 90%; }
+.ngchar { flex: none; width: 76px; height: 76px; border-radius: 20px; background: #0F1626; border: 2px solid var(--t); padding: 4px; cursor: pointer; transform-origin: 50% 90%; }
 .ngchar img { width: 100%; height: 100%; display: block; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .ngchar img { animation: charidle 2.6s ease-in-out infinite; transform-origin: 50% 95%; }

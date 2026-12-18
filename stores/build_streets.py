@@ -87,8 +87,8 @@ def one(a,road,P,x0,y0,x1,y1):
             if d<=s or k==len(seglen)-1:
                 f=0 if s==0 else min(1,d/s); return [round(line[k][0]+(line[k+1][0]-line[k][0])*f,6),round(line[k][1]+(line[k+1][1]-line[k][1])*f,6)]
             d-=s
-    # 테이블 자리 12곳: 가운데부터 바깥으로
-    ts=[0.08+0.84*k/11 for k in range(12)]; order=sorted(range(12),key=lambda k:abs(k-5.5))
+    # 테이블 자리 24곳: 가운데부터 바깥으로
+    ts=[0.08+0.84*k/23 for k in range(24)]; order=sorted(range(24),key=lambda k:abs(k-11.5))
     spots=[at(ts[k]) for k in order]
     return dict(name=a['name'],role=a['role'],road=road,gu=d.gu.iloc[0],m=round(tot),bend=round(tot/max(chord,1),2),stations=len(seg),both=sum(s['both'] for s in seg),w=round(float(W),1),num=[int(seg[0]['k']*2),int(seg[-1]['k']*2+1)],line=line,spots=spots)
 

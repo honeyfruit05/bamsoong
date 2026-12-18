@@ -242,7 +242,7 @@ assert.equal(menu.json.alley.name, '상상플래닛 야장');
   env.ANTHROPIC_API_KEY = 'test'; env.ASK_DAILY_CAP = 2;
   reply = JSON.stringify({ say: '조용한 곳을 골랐어요.', picks: [{ id: bar, why: '조용하고 아늑해요' }, { id: 'S99999', why: '없는 가게' }, { id: bar, why: '중복' }] });
   a = await call('POST', '/api/ask', { text: '조용한 곳', lang: 'ko', history: [{ q: '안녕', a: '안녕하세요' }] });
-  assert.equal(a.json.mode, 'ai'); assert.equal(a.json.shops.length, 1); assert.equal(a.json.shops[0].id, bar); assert.equal(a.json.shops[0].reason, '조용하고 아늑해요');
+  assert.equal(a.json.mode, 'ai'); assert.equal(a.json.shops.length, 1); assert.equal(a.json.shops[0].id, bar); assert.equal(a.json.shops[0].reason, '조용하고 아늑해요'); assert.equal(sent.thinking.type, 'disabled');
   assert.equal(sent.messages.length, 3); assert.ok(sent.system.includes(bar)); assert.ok(sent.system.includes('Korean'));
   reply = 'sorry, not json';
   a = await call('POST', '/api/ask', { text: 'somewhere quiet and cozy', lang: 'en' });

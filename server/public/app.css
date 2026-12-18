@@ -614,8 +614,8 @@ html:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
 .moodq { padding: 0; margin: 0 0 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border: 0; background: none; height: auto; }
 /* 접힌 첫 화면에서도 질문 칸은 남는다. 예시 단추와 답은 펼치면 나온다 */
 @media (max-width: 719px) {
-  .app[data-view='home'] .sheet.closed { max-height: calc(144px + var(--safe-b)) !important; }
-  .app[data-view='home'] .sheet.closed ~ .fab, .app[data-view='home'] .tourbtn, .app[data-view='home'] .sheet.closed ~ .rlegend { bottom: calc(156px + var(--safe-b)); }
+  .app[data-view='home'] .sheet.closed { max-height: calc(136px + var(--safe-b)) !important; }
+  .app[data-view='home'] .sheet.closed ~ .fab, .app[data-view='home'] .tourbtn, .app[data-view='home'] .sheet.closed ~ .rlegend { bottom: calc(148px + var(--safe-b)); }
   .sheet.closed .moodq > :not(form) { display: none; }
 }
 .moodq form { display: flex; gap: 8px; }

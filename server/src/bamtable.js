@@ -645,7 +645,8 @@ Open now: ${JSON.stringify(list)}`;
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: env.ASK_MODEL || 'claude-haiku-5-5', max_tokens: 500, system, messages })
+    // Haiku 5.5는 생각하기가 기본으로 켜져 있고 그 분량도 max_tokens에 든다. 켜 두면 답이 잘려 늘 규칙으로 내려갔다 (12/18)
+    body: JSON.stringify({ model: env.ASK_MODEL || 'claude-haiku-5-5', max_tokens: 1000, thinking: { type: 'disabled' }, system, messages })
   });
   if (!res.ok) throw new Error('ai ' + res.status + ' ' + (await res.text()).slice(0, 200));
   const out = await res.json(), raw = (out.content || []).map((c) => c.text || '').join('');

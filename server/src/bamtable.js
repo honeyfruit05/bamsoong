@@ -299,6 +299,60 @@ async function rankOf(env, a) {
   for (const r of rows) seatCount[r.seat || 'none']++;
   return { rank: now.map((r, i) => ({ id: r.id, name: r.name, seat: r.seat, menu: r.menu, walk_m: r.walk_m, rank: i + 1, base: base.indexOf(r.id) + 1 })), seat_count: seatCount };
 }
+// ---------- 공급자 관제판 (서울시 담당자와 가입 사장님이 같은 화면) ----------
+// 오늘 밤 = 가장 가까운 지난 18:00 (KST). 지금 앉은 테이블 = 최근 90분 안에 QR이 찍힌 테이블 번호 수
+export const TOWER = { night_from: 18, recent_min: 90, bin_min: 10 };
+export function nightStart(d = new Date()) {
+  const k = new Date(d.getTime() + 9 * 3600e3), day = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), TOWER.night_from) - 9 * 3600e3);
+  return day.getTime() > d.getTime() ? new Date(day.getTime() - 86400e3) : day;
+}
+// 자리 상태: 빈 테이블이 없으면 만석, 한두 개면 임박
+async function towerView(env, d = new Date()) {
+  const base = await baseline(env), vs = await venueSince(env), spill = await spillOf(env);
+  const from = nightStart(d), recent = new Date(d.getTime() - TOWER.recent_min * 60e3);
+  const rows = (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'pilot' THEN 0 ELSE 1 END, id").all()).results;
+  const nBins = Math.max(1, Math.ceil((d.getTime() - from.getTime()) / (TOWER.bin_min * 60e3)));
+  const bins = Array.from({ length: nBins }, (_, i) => ({ t: new Date(from.getTime() + i * TOWER.bin_min * 60e3).toISOString(), n: {} }));
+  const alleys = [];
+  for (const a of rows) {
+    const s = await scoreAlley(env, a, base, sinceFor(a, vs), spill);
+    const sit = (await env.DB.prepare('SELECT id, table_no, at, (SELECT COUNT(*) FROM visits v WHERE v.sitting_id=sittings.id) seen FROM sittings WHERE alley_id=? AND at>=?').bind(a.id, from.toISOString()).all()).results;
+    for (const x of sit) { const b = bins[Math.min(nBins - 1, Math.floor((Date.parse(x.at) - from.getTime()) / (TOWER.bin_min * 60e3)))]; if (b) b.n[a.id] = (b.n[a.id] || 0) + 1; }
+    const busy = new Set(sit.filter((x) => Date.parse(x.at) >= recent.getTime() && x.table_no != null).map((x) => x.table_no)).size;
+    const occupied = Math.min(busy, s.tables), free = Math.max(0, s.tables - busy);   // nowRows 값으로 아래에서 덮는다
+    const hold = s.grade === 'hold', nx = hold ? s.trend : s.next;
+    alleys.push({
+      id: a.id, name: a.name, role: a.role, lat: a.lat, lng: a.lng, demo: a.role === 'demo',
+      tables: s.tables, occupied, free, seat: null, recent: sit.filter((x) => Date.parse(x.at) >= recent.getTime()).length,
+      tonight: sit.length, confirmed: sit.filter((x) => x.seen > 0).length,
+      quiet: s.neighbor.quiet, noisy: s.neighbor.noisy,
+      score: s.score ?? (s.trend.score == null ? null : Math.round(s.trend.score * 10) / 10), hold, parts: { guest: s.trend.guest, neighbor: s.trend.neighbor, promise: s.trend.promise },
+      next_tables: nx.tables, close_at: s.close_at, next_close: nx.close_at,
+      character: s.rating ? s.rating.character.map((t) => t.k) : [], rated: s.rating ? s.rating.n : 0
+    });
+  }
+  // 손님 첫 화면과 같은 값(nowRows): 앉은 테이블, 잔여석, 자리 단계, 활기(QR 0.6 + 서울시 혼잡도 0.25 + S-DoT 0.15)
+  const nw = await nowRows(env), byId = Object.fromEntries(nw.alleys.map((x) => [x.id, x]));
+  for (const x of alleys) { const n = byId[x.id]; if (n) Object.assign(x, { occupied: n.seated, free: n.free, seat: n.seat, act: n.act, parts: { ...x.parts }, src: n.parts, owner: n.owner }); }
+  // 활기 흐름: 18시부터 30분마다, 그 시각에 손님 화면이 냈을 활기 (같은 actOf)
+  const lives = await ifTable(async () => (await env.DB.prepare("SELECT congest, at FROM live WHERE place=? AND at LIKE '%T%' AND at>=? ORDER BY at").bind('성수카페거리', new Date(from.getTime() - NOW.city_min * 60e3).toISOString()).all()).results, []);
+  const marks = []; for (let t = from.getTime() + 30 * 60e3; t < d.getTime(); t += 30 * 60e3) marks.push(t); marks.push(d.getTime());
+  for (const x of alleys) {
+    const a = rows.find((r) => r.id === x.id), sd = base.sdot?.[a.dong];
+    const sits = (await env.DB.prepare('SELECT COALESCE(table_no, id) k, at FROM sittings WHERE alley_id=? AND at>=?').bind(x.id, new Date(from.getTime() - NOW.seat_min * 60e3).toISOString()).all()).results;
+    x.act_line = marks.map((t) => {
+      const sat = new Set(sits.filter((r) => { const u = Date.parse(r.at); return u <= t && u >= t - NOW.seat_min * 60e3; }).map((r) => r.k)).size;
+      const c = [...lives].reverse().find((r) => { const u = Date.parse(r.at); return u <= t && u >= t - NOW.city_min * 60e3; });
+      return { t: new Date(t).toISOString(), act: actOf({ qr: x.tables ? Math.min(1, sat / x.tables) : 0, city: c && String(a.dong || '').includes('성수') ? NOW.congest[c.congest] ?? null : null, sdot: sd && sd.over50 != null ? Math.min(1, sd.over50 / 0.2) : null }) };
+    });
+  }
+  // 손님 앱 골목 순서는 nowOrder 그대로. base 는 자리 상태를 빼고 활기만으로 본 순서
+  const order = nw.alleys.map((x) => x.id).filter((id) => alleys.some((a) => a.id === id));
+  const baseOrder = [...alleys].sort((x, y) => y.act - x.act || y.free - x.free).map((x) => x.id);
+  const rank = order.map((id, i) => { const x = alleys.find((a) => a.id === id); return { id, rank: i + 1, base: baseOrder.indexOf(id) + 1, seat: x.seat, free: x.free }; });
+  return { weights: NOW.w, city: nw.city, at: d.toISOString(), from: from.toISOString(), bin_min: TOWER.bin_min, recent_min: TOWER.recent_min, rules: { good: RULES.grade.good, keep: RULES.grade.keep, step: RULES.step.tables }, alleys, rank, bins };
+}
+
 async function alleyData(env, alleyId, shopId = null) {
   const a = await env.DB.prepare("SELECT * FROM alleys WHERE id=? AND role IN ('demo','pilot','reference')").bind(String(alleyId || '')).first();
   if (!a) return null;
@@ -499,7 +553,9 @@ export function seatLevel(free, tables, owner = []) {
 export function nowOrder(rows) {
   return [...rows].sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || y.act - x.act || y.free - x.free || x.walk_m - y.walk_m);
 }
-async function nowList(env) {
+async function nowList(env) { return J(await nowRows(env)); }
+// 손님 첫 화면과 관제판이 같은 순서·활기·잔여석을 쓴다
+export async function nowRows(env) {
   const alleys = (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('demo','pilot')").all()).results;
   const venue = alleys.find((a) => a.id === VENUE.alley) || alleys[0];
   const t = Date.now(), iso = (m) => new Date(t - m * 60000).toISOString();
@@ -519,7 +575,7 @@ async function nowList(env) {
     const parts = { qr: tables ? Math.min(1, sat / tables) : 0, city: city && String(a.dong || '').includes('성수') ? NOW.congest[city.congest] ?? null : null, sdot: sd && sd.over50 != null ? Math.min(1, sd.over50 / 0.2) : null };
     out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, shops: mem.length, char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need }, walk_m: venue ? dist(a, venue) : 0 });
   }
-  return J({ alleys: nowOrder(out), city: city ? { place: '성수카페거리', congest: city.congest, at: city.at } : null, minutes: NOW.seat_min });
+  return { alleys: nowOrder(out), city: city ? { place: '성수카페거리', congest: city.congest, at: city.at } : null, minutes: NOW.seat_min };
 }
 
 // 넘김 링크(/?from=가게 번호)로 온 손님에게 먼저 보여 줄, 그 가게에서 가장 가까운 테이블 골목
@@ -675,10 +731,10 @@ const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');
 const cut = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 async function joinInfo(env) {
-  const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'demo' THEN 0 ELSE 1 END, name").all()).results;
+  const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'pilot' THEN 0 ELSE 1 END, id").all()).results;
   const alleys = [];
   for (const r of rows) { const l = await loopOf(env, r.id); if (l) alleys.push({ id: r.id, role: r.role, name: l.name, tables: l.tables, close_at: l.close_at, sittings: l.sittings, quiet: l.quiet, noisy: l.noisy, members: l.members }); }
-  return J({ alleys, promises: PROMISES, helps: HELPS });
+  return J({ alleys, promises: PROMISES, helps: HELPS, tables: JOIN_TABLES, close: JOIN_CLOSE, agree: JOIN_AGREE });
 }
 async function joinShops(env, q) {
   q = cut(q, 20);
@@ -687,6 +743,7 @@ async function joinShops(env, q) {
   const rows = (await env.DB.prepare("SELECT id, name, zone, floor FROM shops WHERE name LIKE ? ESCAPE '\\' AND exists_state != 'closed' ORDER BY CASE WHEN name LIKE '%(예시)%' THEN 0 ELSE 1 END, length(name), name LIMIT 8").bind(like).all()).results;
   return J({ rows });
 }
+export const JOIN_TABLES = [1, 10], JOIN_CLOSE = ['21:00', '21:30', '22:00', '22:30', '23:00', '23:30', '00:00', '00:30', '01:00'], JOIN_AGREE = ['confirm', 'seats', 'score'];
 async function joinApply(env, body) {
   const shopId = String(body.shop || '');
   if (!/^S\d{5}$/.test(shopId)) return J({ error: '가게를 골라 주세요' }, 400);
@@ -696,12 +753,21 @@ async function joinApply(env, body) {
   if (!alley) return J({ error: '원하는 골목을 골라 주세요' }, 400);
   const pr = body.promises && typeof body.promises === 'object' ? body.promises : {};
   const promises = Object.fromEntries(PKEYS.map((k) => [k, pr[k] === 'yes' ? 'yes' : 'no']));
+  // 짧은 신청 (12/19 시안): 내놓을 테이블, 야장 마감, 참여하면 하는 일 세 가지 동의. 메뉴와 약속은 승인 뒤 가게 화면에서
+  const short = body.tables != null;
+  if (short) {
+    const tables = Number(body.tables), close = String(body.close || ''), agree = new Set(Array.isArray(body.agree) ? body.agree : []);
+    if (!Number.isInteger(tables) || tables < JOIN_TABLES[0] || tables > JOIN_TABLES[1]) return J({ error: `내놓을 테이블은 ${JOIN_TABLES[0]}~${JOIN_TABLES[1]}개예요` }, 400);
+    if (!JOIN_CLOSE.includes(close)) return J({ error: '야장 마감 시각을 골라 주세요' }, 400);
+    if (!JOIN_AGREE.every((k) => agree.has(k))) return J({ error: '참여하면 하는 일 세 가지에 모두 동의해 주세요' }, 400);
+    body = { ...body, hours: `테이블 ${tables}개, 마감 ${close}`, menu: [] };
+  }
   const menu = (Array.isArray(body.menu) ? body.menu : []).slice(0, 3).map((m) => {
     const ko = cut(m && m.ko, 30);
     const raw = m && m.price != null && m.price !== '' ? Math.round(+String(m.price).replace(/[^\d]/g, '')) : null;
     return { ko, price: Number.isFinite(raw) && raw > 0 && raw <= 1000000 ? raw : null };
   }).filter((m) => m.ko);
-  if (!menu.length) return J({ error: '대표 메뉴를 하나 이상 넣어 주세요' }, 400);
+  if (!menu.length && !short) return J({ error: '대표 메뉴를 하나 이상 넣어 주세요' }, 400);
   const hours = cut(body.hours, 40);
   if (!hours) return J({ error: '운영 시간을 넣어 주세요' }, 400);
   const line = cut(body.line, 60) || null;
@@ -980,6 +1046,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
     return a ? residentView(env, a, url.searchParams.get('g'), false) : J({ error: '골목을 찾지 못했어요' }, 404);
   }
   if (p === '/api/scorecard') return scorecard(env);
+  if (p === '/api/tower' && M === 'GET') return J(await towerView(env));
   if (p === '/api/data' && M === 'GET') { const d = await alleyData(env, url.searchParams.get('alley')); return d ? J(d) : J({ error: '골목을 찾지 못했어요' }, 404); }
   if (p === '/api/report' && M === 'POST') return report(env, body);
   if (p === '/api/live') return liveSeries(env, url);

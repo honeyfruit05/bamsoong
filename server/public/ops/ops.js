@@ -5,7 +5,7 @@ import { loopHtml, loopFrom, timelineHtml } from '/loop.js';
 import { VIBE, charHtml } from '/rate.js';
 import { introOnce, openIntro, INTRO } from '/intro.js';
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
-import { dataHtml } from '/datapanel.js';
+import { towerHtml, towerTabs } from '/tower.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +17,7 @@ const LANG = { en: 'English', ko: '한국어', ja: '日本語', 'zh-CN': '简体
 const Q = new URLSearchParams(location.search);
 const SCREEN = Q.has('screen');
 const SCREEN_TABLE = Math.max(1, Math.min(40, +Q.get('table') || 1));   // 모니터 옆 테이블 번호 (?screen=1&table=12)
-const st = { prev: {}, delta: {}, d: null, feed: [], live: {}, AL: null, sel: Q.get('a') || 'DEMO', msg: '', msgOk: true };
+const st = { tsel: 'all', tower: null, prev: {}, delta: {}, d: null, feed: [], live: {}, AL: null, sel: Q.get('a') || 'DEMO', msg: '', msgOk: true };
 let L, map;
 
 async function api(path, body, head = {}) {
@@ -73,16 +73,10 @@ function render() {
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
     <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
-  const st2 = (k) => d.alleys.reduce((t, x) => t + (k(x) || 0), 0), jc = st.joins?.count;
   $('#panel').innerHTML = `
-    <header class="hdr"><b class="ttl">밤테이블</b><span class="sub2">골목 성적표</span><span class="wk num">${esc(d.week)}</span><span class="lvd num"><i></i>${esc(kst(d.at))}</span><span class="sp"></span><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></header>
-    <div class="kp tiles">
-      ${kt(st2((x) => x.guest.sittings), '테이블 QR', '회')}${kt(st2((x) => x.guest.visits), '가게 확인', '건')}${kt(st2((x) => x.neighbor.quiet + x.neighbor.noisy), '주민 평가', '명')}
-      ${kt(st2((x) => (x.role === 'reference' ? 0 : x.tables)), '운영 테이블', '개')}${kt(st2((x) => x.members), '약속 가게', '곳')}${kt(jc ? jc.pending + jc.approved : '–', '가게 신청 대기', '건')}
-    </div>
-    <section class="pn atbl"><h3>골목 <small>눌러서 고르기</small></h3>${alleyTable(d)}</section>
-    <section class="pn rel4"><h3>네 관계 <small>${esc(a.name)}${a.role === 'demo' ? ', 시연 기록' : ''}</small></h3>${rel4(a, d)}</section>
-    <div class="xw">${st.data && st.data.alley.id === a.id ? dataHtml(st.data) : ''}</div>
+    <header class="twh hdr"><b class="ttl">밤테이블</b><span class="sub">공급자 관제판</span>${st.tower ? `<span class="lv num"><i></i>${esc(kst(st.tower.at))} 실시간</span>${towerTabs(st.tower, st.tsel)}` : ''}<span class="sp"></span>
+      <span class="who">서울시 담당자 · 가입 사장님 같은 화면<em>상상플래닛은 시연 기록</em></span><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></header>
+    <div class="xw">${st.tower ? towerHtml(st.tower, st.tsel) : '<p class="sub">불러오는 중</p>'}</div>
     <div class="jn">${joins()}</div>
     <section class="pn adm"><h3>운영</h3>
       <form class="pickf" data-form="close"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm">이번 주 마감</button></form>
@@ -97,32 +91,6 @@ function render() {
   syncMap();
 }
 
-// 관제판 조각: 수치 칸, 골목 표, 네 관계
-const kt = (v, label, unit) => `<div class="tile"><b class="num">${v}</b><span>${label}</span><small>${unit}</small></div>`;
-const GCOL = { good: '#8FD9A8', keep: '#FFD9A0', low: '#E8846B', hold: '#77706A' };
-const arrow = (from, to) => `${esc(from)}<i>→</i><b class="${to < from ? 'dn' : to > from ? 'up' : ''}">${esc(to)}</b>`;
-function alleyTable(d) {
-  return `<table class="at num"><thead><tr><th>골목</th><th>점수</th><th>테이블</th><th>마감</th><th>QR</th><th>조용</th></tr></thead><tbody>
-    ${d.alleys.map((x) => { const tr = x.trend, sc = x.score ?? tr.score, g = x.score == null ? 'hold' : x.grade, nx = x.grade === 'hold' ? tr : x.next, q = x.neighbor.quiet + x.neighbor.noisy;
-      return `<tr data-a="${x.id}" class="${x.id === st.sel ? 'on' : ''}"><td><b>${esc(x.name)}</b>${x.role === 'demo' ? '<em>시연</em>' : x.role === 'reference' ? '<em>기준</em>' : ''}${x.rating ? `<span class="chx">${x.rating.character.length ? esc(x.rating.character.map((t) => VIBE.ko[t.k]).join(' · ')) : `캐릭터 평가 ${x.rating.n}/${x.rating.n + x.rating.need}`}</span>` : ''}</td>
-        <td><span class="gbar"><i style="width:${sc ?? 0}%;background:${GCOL[g]}"></i></span><b>${sc == null ? '–' : Math.round(sc)}</b>${x.score == null ? '<small>보류</small>' : ''}</td>
-        <td>${arrow(x.tables, nx.tables)}</td><td>${arrow(x.close_at, nx.close_at)}</td><td>${x.guest.sittings}</td><td>${q ? pct(x.neighbor.quiet / q) : '–'}</td></tr>`; }).join('')}
-  </tbody></table>`;
-}
-// 네 관계: 관계마다 큰 숫자 하나와 막대 하나. 기록이 없으면 –
-function rel4(a, d) {
-  const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, p = a.promise, q = n.quiet + n.noisy;
-  const bar = (f, col = 'var(--lamp)') => `<span class="rb"><i style="width:${f == null ? 0 : Math.max(0, Math.min(1, f)) * 100}%;background:${col}"></i></span>`;
-  const box = (who, big, unit, cap, f, col, more) => `<div class="r4"><span class="who">${who}</span><b class="num">${big}<small>${unit}</small></b><span class="cap">${cap}</span>${bar(f, col)}${more ? `<span class="more num">${more}</span>` : ''}</div>`;
-  return `<div class="r4g">
-    ${box('공급자 ↔ 공급자', w.from, '팀', '넘김으로 앉음', sp.rate, '#FF9A3C', `카페거리 붐빔 ${sp.rate == null ? '–' : pct(sp.rate)}${a.next.spill ? `, 테이블 +${a.next.spill}` : ''}`)}
-    ${box('공급자 ↔ 수요자', g.multi == null ? '–' : Math.round(g.multi * 100), g.multi == null ? '' : '%', '2곳 이상 이용', g.multi, '#8FD9A8', `쏠림 지니 ${g.gini == null ? '–' : g.gini.toFixed(2)}`)}
-    ${box('공급자 ↔ 정부', a.score ?? (a.trend.score == null ? '–' : Math.round(a.trend.score)), '점', a.score == null ? '추세, 판정 보류' : GRADE[a.grade], (a.score ?? a.trend.score ?? 0) / 100, GCOL[a.score == null ? 'hold' : a.grade], `테이블 ${a.tables}→${(a.grade === 'hold' ? a.trend : a.next).tables}`)}
-    ${box('수요자 ↔ 정부', p.compliance == null ? '–' : Math.round(p.compliance * 100), p.compliance == null ? '' : '%', '약속 이행', p.compliance, '#9EC5FF', `신고 ${p.reports}, 조용 ${q ? pct(n.quiet / q) : '–'}`)}
-  </div>`;
-}
-// 판정 전에도 쌓이고 있는 기록을 먼저 보여 준다
-// 방금 바뀐 점수: 6초 동안 증감을 보여 준다
 function trackDelta(d) {
   for (const a of d.alleys) {
     const v = a.trend.score, p = st.prev[a.id];
@@ -299,7 +267,7 @@ async function load() {
   try {
     st.d = await api('/api/scorecard');
     if (!SCREEN) st.joins = await api('/api/joins').catch(() => st.joins || null);
-    if (!SCREEN) st.data = await api('/api/data?alley=' + encodeURIComponent(st.sel)).catch(() => st.data || null);
+    if (!SCREEN) st.tower = await api('/api/tower').catch(() => st.tower || null);
     trackDelta(st.d);
     if (SCREEN) st.feed = (await api(`/api/feed?alley=${encodeURIComponent(st.sel)}&n=12`)).rows;
     else if (!st.liveAt || Date.now() - st.liveAt > 60000) {
@@ -314,6 +282,8 @@ document.addEventListener('keydown', (e) => { if (SCREEN && e.key === 'Escape') 
 document.addEventListener('click', (e) => {
   if (SCREEN) return;
   if (e.target.closest('[data-help]')) return openIntro('ops', INTRO.ops);
+  const tw = e.target.closest('[data-tw]');
+  if (tw) { st.tsel = st.tsel === tw.dataset.tw && tw.dataset.tw !== 'all' ? 'all' : tw.dataset.tw; return render(); }
   const a = e.target.closest('[data-a]');
   if (a) { st.sel = a.dataset.a; const x = st.d.alleys.find((y) => y.id === st.sel); if (x && map) { const g = st.AL.alleys.find((y) => y.id === x.id); map.fit(g && g.rings ? g.rings.flat() : [[x.lng - 0.002, x.lat - 0.0015], [x.lng + 0.002, x.lat + 0.0015]], { top: 90, bottom: 150, left: 60, right: 60 }, 17); } render(); }
 });

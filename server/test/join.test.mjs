@@ -78,4 +78,14 @@ assert.equal((await call('GET', '/api/join/Jnope')).status, 404);
 assert.equal((await call('GET', '/api/join/J000000000000')).status, 404);
 list = (await call('GET', '/api/joins')).json;
 assert.deepEqual([list.count.pending, list.count.checked, list.count.rejected], [0, 1, 1]);
+// 짧은 신청 (시안 6): 테이블 수, 마감, 세 가지 동의. 메뉴 없이도 받고, 하나라도 빠지면 400
+const short = (o = {}) => ({ shop: 'S90202', alley: 'A3110131', tables: 3, close: '23:30', agree: ['confirm', 'seats', 'score'], ...o });
+for (const [o, code] of [[{ tables: 0 }, 400], [{ tables: 11 }, 400], [{ tables: 2.5 }, 400], [{ close: '03:00' }, 400], [{ agree: ['confirm', 'seats'] }, 400], [{ alley: 'NOPE' }, 400]])
+  assert.equal((await call('POST', '/api/join', short(o))).status, code, JSON.stringify(o));
+const sh = (await call('POST', '/api/join', short())).json;
+assert.equal(sh.status, 'pending');
+const shRow = (await call('GET', '/api/joins')).json.rows.find((r) => r.id === sh.id);
+assert.equal(shRow.alley, '성수동카페거리'); assert.deepEqual(shRow.menu || [], []);
+assert.equal((await DB.prepare('SELECT hours FROM join_requests WHERE id=?').bind(sh.id).first()).hours, '테이블 3개, 마감 23:30');
+assert.deepEqual(info.tables, [1, 10]); assert.ok(info.close.includes('23:30')); assert.deepEqual(info.agree, ['confirm', 'seats', 'score']);
 console.log('join ok');

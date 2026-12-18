@@ -261,6 +261,7 @@ input, textarea { font: inherit; color: inherit; }
 .alley-row.lit .tcount { color: var(--lamp-ink); }
 .alley-row .meta, .shop-row .meta { font-size: 13.5px; color: var(--ink-2); margin-top: 3px; }
 .head h2 + .roman, .head .roman { font-size: 13px; color: var(--ink-3); }
+.seatorder { margin: 4px 0 2px; font-size: 13px; color: var(--ink-3); }
 .promised { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--ink-3); margin: 4px 0 6px; }
 .promised > span { width: 100%; }
 .promised em { font-style: normal; color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }

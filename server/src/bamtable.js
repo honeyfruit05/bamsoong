@@ -451,7 +451,7 @@ async function tableMenu(env, url) {
     promises: PKEYS.filter((k) => prom[m.id]?.[k] === 'yes'),
     menu: items.filter((i) => i.shop_id === m.id).map((i) => ({ id: i.id, ko: i.name_ko, en: i.name_en || romanize(i.name_ko), price: i.price, solo: !!i.solo })),
     visited: visited.some((v) => v.shop_id === m.id)
-  })).sort((x, y) => (y.menu.length > 0) - (x.menu.length > 0) || x.walk_m - y.walk_m);
+  })).sort((x, y) => seatRank(x.seat) - seatRank(y.seat) || (y.menu.length > 0) - (x.menu.length > 0) || x.walk_m - y.walk_m);   // 잔여석 많은 순, 같으면 메뉴 있는 곳, 가까운 곳
   const others = (await env.DB.prepare(`SELECT COUNT(*) n FROM alley_shops a LEFT JOIN badges b ON b.shop_id=a.shop_id WHERE a.alley_id=? AND (b.state IS NULL OR b.state NOT IN ('on','paused'))`).bind(a.id).first()).n;
   return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), rated: sid ? (await ratingRows(env, 'sitting_id=?', sid)).length > 0 : false, shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
 }
@@ -582,6 +582,8 @@ async function seatsOf(env, ids) {
   if (!ids.length) return {};
   try { return Object.fromEntries((await env.DB.prepare(`SELECT * FROM shop_seats WHERE shop_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results.map((r) => [r.shop_id, r])); } catch { return {}; }
 }
+// 손님에게 가게를 보여 줄 순서: 자리 여유 → 보통 → 임박 → 모름·변동 확인 필요 → 만석
+export const seatRank = (st) => ({ free: 0, some: 1, few: 2, full: 4 })[st] ?? 3;
 const seatView = (r) => ({ state: seatNow(r), set: r?.state || null, at: r?.state_at || null, kind: SEAT.kinds.includes(r?.kind) ? r.kind : null });
 async function seatsEdit(env, shopId, body) {
   const st = SEAT.states.includes(body.state) ? body.state : null, kind = SEAT.kinds.includes(body.kind) ? body.kind : null;

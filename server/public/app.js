@@ -992,7 +992,7 @@ function drawRoute() {
     MAP.addLayer({ id: 'walk-case', type: 'line', source: 'walk', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0F1626', 'line-width': 9, 'line-opacity': 0.9 } });
     MAP.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#5B9BFF', 'line-width': 5, 'line-dasharray': st.route?.line ? [1.5, 1.5] : [1, 0] } });
   };
-  if (MAP.isStyleLoaded()) go(); else MAP.once('load', go);
+  try { go(); } catch { MAP.once('load', go); }   // isStyleLoaded()는 타일을 받는 중에도 false인데 load는 처음 한 번뿐이라 선이 안 그려질 수 있다
 }
 function routeTick() {
   const r = st.route; if (!r) return;

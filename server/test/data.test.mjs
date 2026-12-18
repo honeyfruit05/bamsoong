@@ -72,6 +72,7 @@ assert.equal((await call('GET', '/api/bshop/S90403/data', null, 'pin-c')).status
 console.log('data ok');
 
 // 홍보 신청: promos 표가 없으면 503(화면은 준비 중), 표가 있으면 켜고 끄기. PIN 필요, 참여 가게만
+DB.exec('DROP TABLE IF EXISTS promos');   // schema.sql 에 표가 있어도(PR 33) 없는 경우를 먼저 본다
 let h = (await call('GET', '/api/bshop/S90401/home', null, 'pin-a')).json;
 assert.deepEqual(h.promo, { ready: false, on: false, until: null });
 assert.equal((await call('POST', '/api/bshop/S90401/promo', { on: true }, 'pin-a')).status, 503);

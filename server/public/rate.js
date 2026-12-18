@@ -33,17 +33,20 @@ export const AXK = { s: ['loud', 'quiet'], c: ['group', 'solo'], g: ['local', 't
 // 유형마다 정해 둔 색 (빨강·남색은 쓰지 않는다)
 export const TCOL = { 'loud-group-local': '#FFB347', 'loud-group-tourist': '#FFA77A', 'loud-solo-local': '#D9C3A0', 'loud-solo-tourist': '#F0B4C4', 'quiet-group-local': '#C8E07A', 'quiet-group-tourist': '#8FD9A8', 'quiet-solo-local': '#FFE0B0', 'quiet-solo-tourist': '#6FD0C0' };
 const TK = Object.keys(TCOL);
+// 유형 이름: 영훈 시안(달빛야장 최종 시안) 이름 (12/19 은수 결정). 순서는 TCOL 과 같다
 const T8 = {
-  ko: ['포장마차', '축제마당', '단골집', '구경길', '동네마당', '쉼터', '골목서재', '밤산책'],
-  en: ['Street tent', 'Festival yard', 'Regulars’ corner', 'Sightseeing lane', 'Neighbourhood yard', 'Resting spot', 'Alley study', 'Night stroll'],
-  ja: ['屋台', 'お祭り広場', '常連の店', '見物通り', '町内の広場', '休憩所', '路地の書斎', '夜の散歩'],
-  'zh-CN': ['大排档', '节日广场', '熟客小馆', '逛街小路', '街坊院子', '歇脚处', '小巷书房', '夜间散步'],
-  'zh-TW': ['大排檔', '節慶廣場', '熟客小館', '逛街小路', '街坊院子', '歇腳處', '巷弄書房', '夜間散步'],
+  ko: ['동네잔치', '축제마당', '단골 포차', '여행자 펍', '골목 마루', '야경 테라스', '혼술 아지트', '산책 쉼터'],
+  en: ['Neighbourhood party', 'Festival yard', 'Regulars’ tent bar', 'Travellers’ pub', 'Alley porch', 'Night-view terrace', 'Solo drinker’s den', 'Stroll rest stop'],
+  ja: ['町内の宴', 'お祭り広場', '常連の屋台', '旅人のパブ', '路地の縁側', '夜景テラス', 'ひとり飲みの隠れ家', '散歩の休憩所'],
+  'zh-CN': ['街坊宴', '节日广场', '熟客大排档', '旅人酒馆', '小巷檐廊', '夜景露台', '独酌小窝', '散步歇脚处'],
+  'zh-TW': ['街坊宴', '節慶廣場', '熟客大排檔', '旅人酒館', '巷弄簷廊', '夜景露台', '獨酌小窩', '散步歇腳處'],
 };
+// 유형 약자: 시끌 L / 조용 Q, 단체 G / 혼자 S, 로컬 R / 관광 T (영훈 시안). 다섯 언어 같은 글자
+const CODE = { loud: 'L', quiet: 'Q', group: 'G', solo: 'S', local: 'R', tourist: 'T' };
 export const AXT = {
   ko: { s: '소리', c: '어울림', g: '손님', loud: '시끌벅적', quiet: '조용', group: '여럿이 함께', solo: '혼자도 편함', local: '동네 사람', tourist: '여행 온 사람',
     sh: { loud: '시', quiet: '조', group: '단', solo: '혼', local: '로', tourist: '관' }, bar: { loud: '시끌', quiet: '조용', group: '단체', solo: '혼자', local: '로컬', tourist: '관광' },
-    q: '{a}, 어땠어요?', sub: '하나씩 고르면 끝. 글은 안 써도 돼요.', mine: '내 평가: {t}', same: '이 골목 {n}명 중 {p}%와 같아요', of: '{a}의 캐릭터', suf: '형',
+    q: '{a}, 어땠어요?', sub: '하나씩 고르면 끝. 글은 안 써도 돼요.', mine: '내 평가: {t}', same: '이 골목 {n}명 중 {p}%와 같아요', of: '{a}의 캐릭터', suf: '',
     by: '손님 평가 {n}개로 정해짐', rule: '한쪽이 50% 이상이면 그 글자. 평가가 쌓이면 바뀔 수 있어요.', grid: '8가지 골목 유형', wait: '세 축 평가 {n}개. {m}개가 더 모이면 유형이 나와요.', foot: '평가는 이 골목 캐릭터와 다음 주 배정(손님 40점)에 들어가요' },
   en: { s: 'Sound', c: 'Company', g: 'Crowd', loud: 'Lively', quiet: 'Quiet', group: 'Better in a group', solo: 'Fine alone', local: 'Locals', tourist: 'Travellers',
     sh: { loud: 'Lively', quiet: 'Quiet', group: 'Group', solo: 'Solo', local: 'Local', tourist: 'Visitor' }, bar: { loud: 'Lively', quiet: 'Quiet', group: 'Group', solo: 'Solo', local: 'Local', tourist: 'Visitor' },
@@ -66,7 +69,7 @@ const AX = (lang) => AXT[lang] || AXT.en;
 // 유형 색 칸 위에 캐릭터 그림 (/char/{유형}.svg). 그림이 없으면 색 칸만 남는다. 이름은 옆 글자가 말하므로 alt는 비운다
 const sw = (k, cls = 'tysw') => `<span class="${cls}" style="--t:${TCOL[k]}" aria-hidden="true"><img src="/char/${k}.svg" alt="" onerror="this.remove()"></span>`;
 export const typeName = (k, lang) => { const i = TK.indexOf(k); return i < 0 ? '' : (T8[lang] || T8.en)[i] + AX(lang).suf; };
-export const typeLetters = (k, lang) => k.split('-').map((x) => AX(lang).sh[x]).join('·');
+export const typeLetters = (k) => k.split('-').map((x) => CODE[x]).join('');
 export const axesKey = (a) => (a && Object.keys(AXK).every((k) => a[k]) ? `${a.s}-${a.c}-${a.g}` : null);
 // 손님이 고른 세 축 → '시·단·로 포장마차형'
 export const typeLabel = (k, lang) => `${typeLetters(k, lang)} ${typeName(k, lang)}`;

@@ -135,3 +135,12 @@ html:not([data-theme='night']) .mn-tb .addm .btn, html:not([data-theme='night'])
   .paper:has(.mn-mg) > .mn-more h2 { font-size: 14px; }
   .paper:has(.mn-mg) .mn-tabs button { font-size: 14px; min-height: 44px; }
 }
+
+/* 홍보·요금 탭 (12/19) */
+.mn-k-sub { font-weight: 400; color: var(--ink-3); margin-left: 6px; text-transform: none; }
+.mn-plans { margin: 6px 0 0; display: grid; gap: 6px; }
+.mn-plans > div { padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; }
+.mn-plans > div.cur { border-color: rgba(61, 123, 234, .6); }
+.mn-plans dt { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+.mn-plans dt span { color: var(--ink-3); font-size: 12.5px; }
+.mn-plans dd { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }

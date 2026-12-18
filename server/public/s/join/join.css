@@ -74,3 +74,13 @@
 .apply .steps li.done i { background: var(--ink-2); border-color: var(--ink-2); color: var(--night, #141B2A); }
 .apply .steps li.now { border-top-color: #3B82F6; color: var(--ink); font-weight: 600; }
 .apply .steps li.now i { background: #3B82F6; border-color: #3B82F6; color: #fff; }
+
+/* 요금제 고르기 (12/19) */
+.jf2 .lb .lbs { font-weight: 400; color: var(--ink-3); margin-left: 6px; font-size: 12.5px; }
+.jf2 .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jf2 .plans button { font: inherit; text-align: left; color: var(--ink); background: transparent; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; word-break: keep-all; }
+.jf2 .plans button b { font-size: 15px; }
+.jf2 .plans button span { font-size: 12.5px; color: var(--ink-3); }
+.jf2 .plans button small { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 4px; }
+.jf2 .plans button[aria-checked="true"] { border-color: var(--lamp); background: rgba(255,217,160,.06); }
+.jf2 .plans button[aria-checked="true"] b { color: var(--lamp); }

@@ -5,7 +5,7 @@ import { loopHtml, loopFrom, timelineHtml } from '/loop.js';
 import { VIBE, charHtml } from '/rate.js';
 import { introOnce, openIntro, INTRO } from '/intro.js';
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
-import { cityHtml } from '/ops/city.js';
+import { towerHtml, planHtml } from '/ops/city.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,7 +17,7 @@ const LANG = { en: 'English', ko: '한국어', ja: '日本語', 'zh-CN': '简体
 const Q = new URLSearchParams(location.search);
 const SCREEN = Q.has('screen');
 const SCREEN_TABLE = Math.max(1, Math.min(40, +Q.get('table') || 1));   // 모니터 옆 테이블 번호 (?screen=1&table=12)
-const st = { open: {}, tsel: 'all', tower: null, prev: {}, delta: {}, d: null, feed: [], live: {}, AL: null, sel: Q.get('a') || 'DEMO', msg: '', msgOk: true };
+const st = { open: {}, view: Q.get('v') || 'live', tsel: 'all', tower: null, prev: {}, delta: {}, d: null, feed: [], live: {}, AL: null, sel: Q.get('a') || 'DEMO', msg: '', msgOk: true };
 let L, map;
 
 async function api(path, body, head = {}) {
@@ -74,23 +74,31 @@ function render() {
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
     <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
   const jc = st.joins?.count, wait = jc ? jc.pending + jc.approved : 0;
-  $('#panel').innerHTML = `
-    <header class="twh hdr"><b class="ttl">밤테이블</b><span class="sub">서울시 담당자 관제판</span>${st.tower ? `<span class="lv num"><i></i>${esc(kst(st.tower.at))} 실시간</span>` : ''}<span class="sp"></span>
-      <span class="who">성수 시범 달빛야장<em>상상플래닛은 시연 기록</em></span><a class="btn sm ghost" href="/s/">사장님 화면</a><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></header>
-    <div class="xw">${cityHtml({ t: st.tower, d, live: st.live, sel: st.tsel })}</div>
-    <details class="more jn" data-keep="adm"${st.open.adm ? ' open' : ''}><summary>운영 도구 <span class="num">${wait ? `참여 신청 ${wait}건 처리 대기` : '참여 신청, 주간 마감'}</span></summary>
-      ${joins()}
-      <section class="sec adm"><h2>주간 마감과 기록</h2>
+  const T = st.tower, tabs = T ? [['all', '전체'], ...T.alleys.map((x) => [x.id, String(x.name).replace(/ 야장$/, '').replace(/^성수동/, '').replace(/상점가$/, '')])] : [];
+  const nav = [['live', '관제'], ['join', '참여 승인', wait], ['plan', '다음 주 배정']];
+  const body = st.view === 'join' ? `<section class="tq-c tq-pane">${joins()}</section>`
+    : st.view === 'plan' ? `${planHtml({ t: T, d, live: st.live, sel: st.tsel })}
+      <section class="tq-c tq-pane adm"><h2>주간 마감과 기록</h2>
         <form class="pickf" data-form="close"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm">이번 주 마감</button></form>
         <form class="pickf" data-form="venue"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm ghost">대회장 지금부터 세기</button></form>
         ${st.msg ? `<p class="${st.msgOk ? 'ok' : 'err'}">${esc(st.msg)}</p>` : ''}
         <p class="note">마감: 점수대로 다음 주 테이블과 마감 시각 적용, 6시간 안 두 번은 안 됨</p>
       </section>
-    </details>
-    <details class="more" data-keep="more"${st.open.more ? ' open' : ''}><summary>근거, 비교, 규칙</summary>
-      ${a.venue ? venue(a, d.venue) : ''}${dalbit()}${compare(d)}${liveSec()}${foreign(d, a)}${qr(a)}${rules(d.rules)}
-      <p class="foot">${d.sources.map((x) => `${esc(x.name)}, ${esc(x.period)}: ${esc(x.use)}`).join('<br>')}</p>
-    </details>`;
+      <details class="more tq-more" data-keep="more"${st.open.more ? ' open' : ''}><summary>근거, 비교, 규칙</summary>
+        ${a.venue ? venue(a, d.venue) : ''}${dalbit()}${compare(d)}${liveSec()}${foreign(d, a)}${qr(a)}${rules(d.rules)}
+        <p class="foot">${d.sources.map((x) => `${esc(x.name)}, ${esc(x.period)}: ${esc(x.use)}`).join('<br>')}</p>
+      </details>`
+    : towerHtml({ t: T, d, live: st.live, sel: st.tsel });
+  $('#panel').innerHTML = `<div class="xw tq-shell">
+    <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
+      ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
+      <div class="who">보기 권한<b>서울시 담당자 · 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
+    <main class="tq-main">
+      <header class="tq-hd"><h1>오늘 밤 달빛야장 · 성수</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))} · 5분마다</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
+        <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></span>
+        ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
+      ${body}
+    </main></div>`;
   syncMap();
 }
 
@@ -286,6 +294,10 @@ document.addEventListener('keydown', (e) => { if (SCREEN && e.key === 'Escape') 
 document.addEventListener('click', (e) => {
   if (SCREEN) return;
   if (e.target.closest('[data-help]')) return openIntro('ops', INTRO.ops);
+  const vw = e.target.closest('[data-view]');
+  if (vw) { st.view = vw.dataset.view; history.replaceState(null, '', st.view === 'live' ? '/ops/' : `/ops/?v=${st.view}`); return render(); }
+  const ts = e.target.closest('[data-tsel]');
+  if (ts) { st.tsel = ts.dataset.tsel; return render(); }
   const cy = e.target.closest('[data-cy]');
   if (cy) { st.tsel = st.tsel === cy.dataset.cy ? 'all' : cy.dataset.cy; return render(); }
   const a = e.target.closest('[data-a]');

@@ -1,5 +1,7 @@
 /* 골목 평가와 골목 캐릭터 (손님 화면, 3분 체험, 성적표) */
-.rate, .chr { margin: 12px 0 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03); display: grid; gap: 8px; }
+.rate { margin: 12px 0 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.03); display: grid; gap: 8px; }
+/* 골목 캐릭터는 상자에 넣지 않는다: 위 선 하나로 구역만 나눈다 */
+.chr { margin: 14px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); display: grid; }
 .rate h3, .chr h3 { margin: 0; font-size: 13px; font-weight: 400; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 .rate p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--ink); }
 .rtb { display: flex; flex-wrap: wrap; gap: 6px; }

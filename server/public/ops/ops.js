@@ -184,7 +184,7 @@ function rules(R) {
 }
 
 // 실시간 도시데이터 (5분 수집): 성수카페거리와 비교 장소 인사동
-const CONG = { '여유': '여유', '보통': '보통', '약간 붐빔': '약간 붐빔', '붐빔': '붐빔', Comfortable: '여유', Normal: '보통', 'Slightly Crowded': '약간 붐빔', Crowded: '붐빔' };
+const CONG = { '여유': '여유', '보통': '보통', '약간 붐빔': '약간 붐빔', '붐빔': '붐빔', Comfortable: '여유', Moderate: '보통', 'Slightly crowded': '약간 붐빔', Normal: '보통', 'Slightly Crowded': '약간 붐빔', Crowded: '붐빔' };
 function spillLine() {
   const sp = st.d?.spill, R = st.d?.rules?.spill;
   if (!sp || !R) return '';

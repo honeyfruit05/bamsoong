@@ -37,4 +37,10 @@ assert.equal(d.parts.city, 1, '성수 골목은 도시데이터 혼잡도를 쓴
 assert.ok(d.act > 0 && d.act <= 1);
 assert.equal(j.alleys[0].id, 'DEMO', '활기가 있는 골목이 먼저');
 assert.deepEqual(d.char, { tags: [], n: 0, need: 3 }, '평가 3개 전에는 캐릭터가 없다');
+// 서울시 실시간 도시데이터(영문)가 실제로 보내는 글자 그대로, 40분 늦은 기록도 활기에 들어간다
+for (const [lv, v] of [['Comfortable', 0], ['Moderate', 0.33], ['Slightly crowded', 0.67], ['Crowded', 1]]) {
+  DB.exec(`DELETE FROM live; INSERT INTO live (place, at, congest) VALUES ('성수카페거리', '${ago(40)}', '${lv}');`);
+  const x = await (await worker.fetch(new Request('https://x/api/now'), { DB, OPS_TOKEN: 'x' })).json();
+  assert.equal(x.alleys.find((y) => y.id === 'DEMO').parts.city, v, lv);
+}
 console.log('now ok');

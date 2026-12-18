@@ -48,7 +48,7 @@ export const RULES = {
   // (미달 골목과 붐비는 곳 자신인 성수동카페거리는 제외)
   spill: { place: '성수카페거리', hours: [19, 22], ok: 0.3, min_records: 6, tables: 2, skip: ['A3110131'] }
 };
-const CROWDED = new Set(['Slightly Crowded', 'Crowded', '약간 붐빔', '붐빔']);
+const CROWDED = new Set(['Slightly crowded', 'Slightly Crowded', 'Crowded', '약간 붐빔', '붐빔']);
 // 이번 주(월요일부터) 19~23시 성수카페거리 붐빔 비율
 async function spillOf(env, since = weekStart()) {
   const R = RULES.spill;
@@ -530,10 +530,10 @@ async function tableMenu(env, url) {
 // 공연 끝나고 지금 갈 곳 (손님 첫 화면). 빛나는 단위는 가게가 아니라 골목의 야장(테이블 모임)이다 (12/18 은수 결정)
 // 활기(0~1) = 세 자료를 합친 값. 있는 것만으로 비중을 다시 나눈다
 //   qr   0.6  최근 90분 테이블 QR로 앉은 테이블 수 / 배정 테이블 수 (우리 기록, 1순위)
-//   city 0.25 서울시 실시간 도시데이터 '성수카페거리' 혼잡도 (성수 골목에만, 30분 안 기록)
+//   city 0.25 서울시 실시간 도시데이터 '성수카페거리' 혼잡도 (성수 골목에만, 60분 안 기록. 서울시 값 자체가 30분쯤 늦게 나온다)
 //   sdot 0.15 동 단위 S-DoT 22~01시 50dB 넘는 밤의 비율 (지난 기록, 밤에 사람이 모이는 동인지)
 // 잔여석 = 배정 테이블 − 최근 90분 QR로 앉은 테이블(번호가 다른 것만). 사장님 좌석 버튼(오래되지 않은 값)이 있으면 그 다수결로 보정한다
-export const NOW = { seat_min: 90, city_min: 30, w: { qr: 0.6, city: 0.25, sdot: 0.15 }, congest: { Relaxed: 0, 여유: 0, Normal: 0.33, 보통: 0.33, 'Slightly Crowded': 0.67, '약간 붐빔': 0.67, Crowded: 1, 붐빔: 1 } };
+export const NOW = { seat_min: 90, city_min: 60, w: { qr: 0.6, city: 0.25, sdot: 0.15 }, congest: { Comfortable: 0, Relaxed: 0, 여유: 0, Moderate: 0.33, Normal: 0.33, 보통: 0.33, 'Slightly crowded': 0.67, 'Slightly Crowded': 0.67, '약간 붐빔': 0.67, Crowded: 1, 붐빔: 1 } };
 export function actOf(parts) {
   const ks = Object.keys(NOW.w).filter((k) => parts[k] != null);
   if (!ks.length) return 0;

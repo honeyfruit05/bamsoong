@@ -78,6 +78,7 @@ function render() {
     ${relations(a, d)}
     <ol class="alist">${d.alleys.map((x) => alleyRow(x)).join('')}</ol>
     ${detail(a)}
+    ${joins()}
     ${a.venue ? venue(a, d.venue) : ''}
     ${dalbit()}
     ${compare(d)}
@@ -310,10 +311,35 @@ function screen(a) {
     <p class="foot">점수 = 손님 ${R.weights.guest} + 이웃 ${R.weights.neighbor} + 약속 ${R.weights.promise}. ${R.grade.good}점 이상이면 테이블 +${R.step.tables}개와 마감 +${R.step.minutes}분, ${R.grade.keep}점 미만이면 그만큼 줄여요. 개인 정보는 받지 않아요.</p>`;
 }
 
+// 가게 참여 신청 (공급자 플랫폼). 실제 가게 신청은 본인 확인 전이라 적어 낸 글을 보이지 않는다
+const JST = { pending: '검토 대기', approved: '승인, 현장 확인 대기', checked: '현장 확인, 배지 켜짐', held: '본인 확인 뒤 처리', rejected: '반려' };
+function joins() {
+  const j = st.joins;
+  if (!j) return '';
+  const H = j.helps, c = j.count;
+  const act = (r) => {
+    const b = r.status === 'pending' ? '<button class="btn sm" name="act" value="approve">승인</button><button class="btn sm ghost" name="act" value="reject">반려</button>'
+      : r.status === 'approved' ? '<button class="btn sm" name="act" value="checked">현장 확인 완료</button><button class="btn sm ghost" name="act" value="reject">반려</button>' : '';
+    return b ? `<form class="pickf" data-form="join" data-id="${esc(r.id)}" style="margin-top:8px"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰">${b}</form>` : '';
+  };
+  return `<section class="sec"><h2>가게 참여 신청</h2>
+    <p class="sub" style="margin:-6px 0 10px">등록은 무료예요. 승인 전 신청은 손님 화면에 나오지 않아요. 실제 가게는 본인 확인 뒤 처리하고, 이번 시연에서는 (예시) 가게만 현장 확인까지 가요. 현장 확인을 마쳐야 약속이 적용되고 배지가 켜져요.</p>
+    <p class="num" style="font-size:14px">검토 대기 ${c.pending}곳, 현장 확인 대기 ${c.approved}곳, 배지 켜짐 ${c.checked}곳, 본인 확인 대기 ${c.held}곳</p>
+    <p class="sub num" style="margin-top:4px">유료 도움 관심: ${Object.entries(j.wants).map(([k, n]) => `${esc(H[k].ko)} ${n}곳`).join(', ')}</p>
+    ${j.rows.length ? `<ol class="jlist" style="list-style:none;margin-top:10px">${j.rows.map((r) => `<li style="padding:10px 0;border-top:1px solid var(--line)">
+      <div><b>${esc(r.name)}</b> <span class="sub">${esc(JST[r.status] || r.status)}</span></div>
+      <div class="sub num">${esc(r.alley || '')}, 약속 ${r.kept}/7${r.wants.length ? ', 관심: ' + r.wants.map((w) => esc(H[w]?.ko || w)).join(', ') : ''}, ${esc(kst(r.at, true))}</div>
+      ${r.example ? `<div class="sub">${(r.menu || []).map((m) => `${esc(m.ko)}${m.price ? ' ' + Number(m.price).toLocaleString('ko-KR') + '원' : ''}`).join(', ')}${r.hours ? ' / ' + esc(r.hours) : ''}${r.line ? ' / ' + esc(r.line) : ''}</div>` : ''}
+      ${act(r)}</li>`).join('')}</ol>` : '<p class="sub">아직 신청이 없어요.</p>'}
+    ${st.jmsg ? `<p class="${st.jok ? 'ok' : 'err'}" style="margin-top:8px">${esc(st.jmsg)}</p>` : ''}
+  </section>`;
+}
+
 // ---------- 불러오기 ----------
 async function load() {
   try {
     st.d = await api('/api/scorecard');
+    if (!SCREEN) st.joins = await api('/api/joins').catch(() => st.joins || null);
     trackDelta(st.d);
     if (SCREEN) st.feed = (await api(`/api/feed?alley=${encodeURIComponent(st.sel)}&n=12`)).rows;
     else if (!st.liveAt || Date.now() - st.liveAt > 60000) {
@@ -335,6 +361,12 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, token = String(new FormData(f).get('t') || '');
   try {
+    if (f.dataset.form === 'join') {
+      const act = e.submitter?.value;
+      const r = await api('/api/ops/join', { id: f.dataset.id, act }, { 'x-ops-token': token });
+      st.jmsg = { approved: '승인했어요. 현장 확인을 마치면 배지가 켜져요.', held: '실제 가게라 본인 확인 뒤 처리로 옮겼어요.', checked: r.member ? '현장 확인을 마쳤어요. 약속 가게 배지가 켜졌어요.' : '현장 확인을 마쳤어요. 일곱 가지를 모두 지키지 않아 배지는 아직이에요.', rejected: '반려했어요.' }[r.status]; st.jok = true;
+      f.reset(); document.activeElement?.blur(); return load();
+    }
     if (f.dataset.form === 'close') {
       const r = await api('/api/ops/close-week', {}, { 'x-ops-token': token });
       const v = r.alleys.find((x) => x.id === 'DEMO' && !x.skipped);
@@ -348,7 +380,7 @@ document.addEventListener('submit', async (e) => {
       const r = await api('/api/ops/venue-start', {}, { 'x-ops-token': token });
       st.msg = `대회장 골목을 ${kst(r.since, true)}부터 새로 세요.`; st.msgOk = true;
     }
-  } catch (err) { st.msg = err.message === 'forbidden' ? '운영 토큰이 맞지 않아요' : err.message; st.msgOk = false; }
+  } catch (err) { const m = err.message === 'forbidden' ? '운영 토큰이 맞지 않아요' : err.message; if (f.dataset.form === 'join') { st.jmsg = m; st.jok = false; } else { st.msg = m; st.msgOk = false; } }
   f.reset(); document.activeElement?.blur();
   load();
 });

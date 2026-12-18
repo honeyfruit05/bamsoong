@@ -1,0 +1,30 @@
+/* 가게 참여 (공급자 플랫폼). 색, 글꼴, 단추, 입력 칸, 약속 단추는 app.css, r.css, s.css 것을 그대로 쓴다 */
+.join .lead { margin-bottom: 4px; }
+.atab { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.atab th { text-align: left; font-weight: 400; color: var(--ink-3); font-size: 12.5px; padding: 0 0 6px; }
+.atab td { padding: 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.atab td + td, .atab th + th { text-align: right; padding-left: 10px; white-space: nowrap; }
+.atab .an { font-family: var(--name); font-size: 16px; color: var(--ink); }
+.atab small { display: block; color: var(--ink-3); font-size: 12px; }
+.offer { list-style: none; }
+.offer li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.offer li small { display: block; font-size: 13px; color: var(--ink-2); }
+.offer .free { color: #8FD9A8; font-size: 12.5px; margin-left: 6px; }
+.jf h3 { font-size: 14px; font-weight: 600; color: var(--ink); margin: 18px 0 8px; }
+.jf h3:first-child { margin-top: 0; }
+.jf input[type=text], .jf input[type=search], .jf input[inputmode] { width: 100%; height: 46px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-2); padding: 0 12px; font-size: 16px; color: var(--ink); min-width: 0; }
+.found { list-style: none; margin-top: 6px; }
+.found button { width: 100%; text-align: left; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); }
+.found small { color: var(--ink-3); font-size: 12.5px; margin-left: 6px; }
+.picked { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); font-size: 15px; }
+.picked .x { color: var(--ink-3); font-size: 13px; text-decoration: underline; flex: none; min-height: 32px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 14.5px; color: var(--ink-2); }
+.chips label:has(input:checked) { color: var(--ink); background: rgba(243, 244, 245, 0.12); }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 8px; margin-bottom: 8px; }
+.jf .btn.go { width: 100%; margin-top: 18px; }
+.steps { list-style: none; display: grid; gap: 0; margin: 4px 0 8px; }
+.steps li { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink-3); }
+.steps li i { font-style: normal; width: 18px; flex: none; text-align: center; }
+.steps li.done { color: var(--ink-2); }
+.steps li.now { color: var(--ink); font-weight: 600; }

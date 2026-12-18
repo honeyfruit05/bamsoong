@@ -543,11 +543,11 @@ const EXTRA = {
 };
 // 12/19 1차 피드백: 목록 단순화, 정렬·필터, 홍보, 예약 표시, 화면 안 길 안내
 const NEW = {
-  ko: { tab: '예약', mine: '내 예약', h_none: '아직 잡은 자리가 없어요. 목록에서 야장을 고르고 자리 잡기를 눌러 주세요.', h_ppl: '인원', h_arr: '도착', h_cxu: '{t}까지 취소할 수 있어요', min: '{n}분', km: '{n}km', sort: '정렬', s_act: '활기순', s_walk: '가까운 순', s_free: '여유순', ty: '성향 색으로 고르기', ty_all: '모두', none: '고른 성향의 야장이 없어요', promo: '홍보', promo_by: '{s} 홍보', w: ['20분 뒤', '30분 뒤', '1시간 뒤'], cx_rule: '도착 10분 전에 알려 드려요. 취소는 도착 15분 전까지 돼요.', held: '예약됨', at: '{t} 도착', cx: '취소', cx_late: '취소 마감', cx_done: '예약을 취소했어요', go: '길 안내', alert: '{s} 도착 10분 전이에요. {p} 자리를 잡아 두었어요.', r_to: '{s}까지 걸어서', r_m: '{n}m', r_end: '안내 끝', r_line: '경로를 못 받아 직선으로 보여요', r_by: '경로 OSRM, OpenStreetMap', r_me: '내 위치', r_venue: '위치를 못 받아 대회장에서 출발해요', r_arr: '거의 다 왔어요' },
-  en: { tab: 'Bookings', mine: 'My booking', h_none: 'No table held yet. Pick a spot in the list and tap Hold a table.', h_ppl: 'People', h_arr: 'Arrive', h_cxu: 'You can cancel until {t}', min: '{n} min', km: '{n} km', sort: 'Sort', s_act: 'Liveliest', s_walk: 'Nearest', s_free: 'Most free', ty: 'Pick by colour', ty_all: 'All', none: 'No spot of that type', promo: 'Ad', promo_by: 'Ad by {s}', w: ['In 20 min', 'In 30 min', 'In 1 hour'], cx_rule: 'We’ll remind you 10 min before. You can cancel until 15 min before.', held: 'Held', at: 'arrive {t}', cx: 'Cancel', cx_late: 'Too late to cancel', cx_done: 'Hold cancelled', go: 'Directions', alert: '10 min to {s}. Your table for {p} is held.', r_to: 'Walk to {s}', r_m: '{n} m', r_end: 'End', r_line: 'No route found, showing a straight line', r_by: 'Route OSRM, OpenStreetMap', r_me: 'You', r_venue: 'No location, starting from the venue', r_arr: 'Almost there' },
-  ja: { tab: '予約', mine: 'わたしの予約', h_none: 'まだ席を確保していません。リストから屋外席を選んで「席を確保」を押してください。', h_ppl: '人数', h_arr: '到着', h_cxu: '{t}までキャンセルできます', min: '{n}分', km: '{n}km', sort: '並べ替え', s_act: 'にぎわい順', s_walk: '近い順', s_free: '空き順', ty: '色で選ぶ', ty_all: 'すべて', none: 'そのタイプの屋外席はありません', promo: '広告', promo_by: '{s}の広告', w: ['20分後', '30分後', '1時間後'], cx_rule: '到着10分前にお知らせします。キャンセルは到着15分前まで。', held: '確保済み', at: '{t}着', cx: 'キャンセル', cx_late: 'キャンセル期限切れ', cx_done: '確保を取り消しました', go: '道案内', alert: '{s}まであと10分。{p}の席を確保しています。', r_to: '{s}まで徒歩', r_m: '{n}m', r_end: '案内終了', r_line: '経路が取れず直線で表示しています', r_by: '経路 OSRM、OpenStreetMap', r_me: '現在地', r_venue: '位置が取れないため会場から出発します', r_arr: 'もうすぐです' },
-  'zh-CN': { tab: '预订', mine: '我的预订', h_none: '还没有预留座位。请在列表中选择夜桌，然后点“预留座位”。', h_ppl: '人数', h_arr: '到达', h_cxu: '{t}前可以取消', min: '{n}分钟', km: '{n}公里', sort: '排序', s_act: '最热闹', s_walk: '最近', s_free: '空桌最多', ty: '按颜色选', ty_all: '全部', none: '没有这种类型的夜桌', promo: '推广', promo_by: '{s}的推广', w: ['20分钟后', '30分钟后', '1小时后'], cx_rule: '到达前10分钟提醒你。到达前15分钟内不能取消。', held: '已预留', at: '{t}到达', cx: '取消', cx_late: '已过取消时间', cx_done: '已取消预留', go: '导航', alert: '还有10分钟到{s}。已为{p}预留座位。', r_to: '步行到{s}', r_m: '{n}米', r_end: '结束导航', r_line: '未取得路线，显示直线', r_by: '路线 OSRM、OpenStreetMap', r_me: '我的位置', r_venue: '无法取得位置，从会场出发', r_arr: '快到了' },
-  'zh-TW': { tab: '預訂', mine: '我的預訂', h_none: '還沒有預留座位。請在列表中選擇夜桌，然後點「預留座位」。', h_ppl: '人數', h_arr: '到達', h_cxu: '{t}前可以取消', min: '{n}分鐘', km: '{n}公里', sort: '排序', s_act: '最熱鬧', s_walk: '最近', s_free: '空桌最多', ty: '按顏色選', ty_all: '全部', none: '沒有這種類型的夜桌', promo: '推廣', promo_by: '{s}的推廣', w: ['20分鐘後', '30分鐘後', '1小時後'], cx_rule: '到達前10分鐘提醒你。到達前15分鐘內不能取消。', held: '已預留', at: '{t}到達', cx: '取消', cx_late: '已過取消時間', cx_done: '已取消預留', go: '導航', alert: '還有10分鐘到{s}。已為{p}預留座位。', r_to: '步行到{s}', r_m: '{n}公尺', r_end: '結束導航', r_line: '未取得路線，顯示直線', r_by: '路線 OSRM、OpenStreetMap', r_me: '我的位置', r_venue: '無法取得位置，從會場出發', r_arr: '快到了' },
+  ko: { tab: '예약', mine: '내 예약', h_none: '아직 잡은 자리가 없어요. 목록에서 야장을 고르고 자리 잡기를 눌러 주세요.', h_ppl: '인원', h_arr: '도착', h_cxu: '{t}까지 취소할 수 있어요', min: '{n}분', km: '{n}km', sort: '정렬', s_act: '활기순', s_walk: '가까운 순', s_free: '여유순', ty: '성향 색으로 고르기', ty_all: '모두', none: '고른 성향의 야장이 없어요', promo: '홍보', promo_by: '{s} 홍보', w: ['20분 뒤', '30분 뒤', '1시간 뒤'], cx_rule: '도착 10분 전에 알려 드려요. 취소는 도착 15분 전까지 돼요.', held: '예약됨', at: '{t} 도착', cx: '취소', cx_done: '예약을 취소했어요', go: '길 안내', alert: '{s} 도착 10분 전이에요. {p} 자리를 잡아 두었어요.', r_to: '{s}까지 걸어서', r_m: '{n}m', r_end: '안내 끝', r_line: '경로를 못 받아 직선으로 보여요', r_by: '경로 OSRM, OpenStreetMap', r_me: '내 위치', r_venue: '위치를 못 받아 대회장에서 출발해요', r_arr: '거의 다 왔어요' },
+  en: { tab: 'Bookings', mine: 'My booking', h_none: 'No table held yet. Pick a spot in the list and tap Hold a table.', h_ppl: 'People', h_arr: 'Arrive', h_cxu: 'You can cancel until {t}', min: '{n} min', km: '{n} km', sort: 'Sort', s_act: 'Liveliest', s_walk: 'Nearest', s_free: 'Most free', ty: 'Pick by colour', ty_all: 'All', none: 'No spot of that type', promo: 'Ad', promo_by: 'Ad by {s}', w: ['In 20 min', 'In 30 min', 'In 1 hour'], cx_rule: 'We’ll remind you 10 min before. You can cancel until 15 min before.', held: 'Held', at: 'arrive {t}', cx: 'Cancel', cx_done: 'Hold cancelled', go: 'Directions', alert: '10 min to {s}. Your table for {p} is held.', r_to: 'Walk to {s}', r_m: '{n} m', r_end: 'End', r_line: 'No route found, showing a straight line', r_by: 'Route OSRM, OpenStreetMap', r_me: 'You', r_venue: 'No location, starting from the venue', r_arr: 'Almost there' },
+  ja: { tab: '予約', mine: 'わたしの予約', h_none: 'まだ席を確保していません。リストから屋外席を選んで「席を確保」を押してください。', h_ppl: '人数', h_arr: '到着', h_cxu: '{t}までキャンセルできます', min: '{n}分', km: '{n}km', sort: '並べ替え', s_act: 'にぎわい順', s_walk: '近い順', s_free: '空き順', ty: '色で選ぶ', ty_all: 'すべて', none: 'そのタイプの屋外席はありません', promo: '広告', promo_by: '{s}の広告', w: ['20分後', '30分後', '1時間後'], cx_rule: '到着10分前にお知らせします。キャンセルは到着15分前まで。', held: '確保済み', at: '{t}着', cx: 'キャンセル', cx_done: '確保を取り消しました', go: '道案内', alert: '{s}まであと10分。{p}の席を確保しています。', r_to: '{s}まで徒歩', r_m: '{n}m', r_end: '案内終了', r_line: '経路が取れず直線で表示しています', r_by: '経路 OSRM、OpenStreetMap', r_me: '現在地', r_venue: '位置が取れないため会場から出発します', r_arr: 'もうすぐです' },
+  'zh-CN': { tab: '预订', mine: '我的预订', h_none: '还没有预留座位。请在列表中选择夜桌，然后点“预留座位”。', h_ppl: '人数', h_arr: '到达', h_cxu: '{t}前可以取消', min: '{n}分钟', km: '{n}公里', sort: '排序', s_act: '最热闹', s_walk: '最近', s_free: '空桌最多', ty: '按颜色选', ty_all: '全部', none: '没有这种类型的夜桌', promo: '推广', promo_by: '{s}的推广', w: ['20分钟后', '30分钟后', '1小时后'], cx_rule: '到达前10分钟提醒你。到达前15分钟内不能取消。', held: '已预留', at: '{t}到达', cx: '取消', cx_done: '已取消预留', go: '导航', alert: '还有10分钟到{s}。已为{p}预留座位。', r_to: '步行到{s}', r_m: '{n}米', r_end: '结束导航', r_line: '未取得路线，显示直线', r_by: '路线 OSRM、OpenStreetMap', r_me: '我的位置', r_venue: '无法取得位置，从会场出发', r_arr: '快到了' },
+  'zh-TW': { tab: '預訂', mine: '我的預訂', h_none: '還沒有預留座位。請在列表中選擇夜桌，然後點「預留座位」。', h_ppl: '人數', h_arr: '到達', h_cxu: '{t}前可以取消', min: '{n}分鐘', km: '{n}公里', sort: '排序', s_act: '最熱鬧', s_walk: '最近', s_free: '空桌最多', ty: '按顏色選', ty_all: '全部', none: '沒有這種類型的夜桌', promo: '推廣', promo_by: '{s}的推廣', w: ['20分鐘後', '30分鐘後', '1小時後'], cx_rule: '到達前10分鐘提醒你。到達前15分鐘內不能取消。', held: '已預留', at: '{t}到達', cx: '取消', cx_done: '已取消預留', go: '導航', alert: '還有10分鐘到{s}。已為{p}預留座位。', r_to: '步行到{s}', r_m: '{n}公尺', r_end: '結束導航', r_line: '未取得路線，顯示直線', r_by: '路線 OSRM、OpenStreetMap', r_me: '我的位置', r_venue: '無法取得位置，從會場出發', r_arr: '快到了' },
 };
 const N = (k, v) => { let t = (NEW[st.lang] || NEW.en)[k] ?? NEW.en[k]; if (Array.isArray(t)) return t; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 const SV = {
@@ -909,6 +909,9 @@ const HOLD_MIN = [20, 30, 60], HOLD_RULE = { alert: 10, cancel: 15, keep: 30 };
 const hold = { id: null, p: 1, w: 0, done: false };
 const hmTime = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
 function myHold() { try { const h = JSON.parse(ls.get('hold') || 'null'); return h && Date.now() < h.arrive + HOLD_RULE.keep * 60e3 ? h : null; } catch { return null; } }
+// 약속을 지켜 달라는 경고 (12/19 은수). 예약할 때, 예약한 뒤, 내 예약에 보인다
+const KEEP_T = { ko: '예약은 약속이에요. 가게가 자리를 비워 두니, 못 오게 되면 도착 15분 전까지 꼭 취소해 주세요.', en: 'A booking is a promise. The shop keeps a table empty for you, so please cancel at least 15 min before if you can’t come.', ja: '予約は約束です。お店は席を空けて待つので、来られないときは到着15分前までに必ずキャンセルしてください。', 'zh-CN': '预订就是约定。店家会为您空出座位，如果不能来，请务必在到达前15分钟取消。', 'zh-TW': '預訂就是約定。店家會為您空出座位，如果不能來，請務必在到達前15分鐘取消。' };
+const keepWarn = () => `<p class="hold-warn">${esc(KEEP_T[st.lang] || KEEP_T.en)}</p>`;
 function holdHtml() {
   const x = st.now?.alleys.find((y) => y.id === hold.id), a = st.map?.alleys.find((y) => y.id === hold.id);
   if (!x || !a) return '';
@@ -917,10 +920,10 @@ function holdHtml() {
   return `<div class="intro-card hold-card" role="dialog" aria-modal="true" aria-labelledby="holdT">
     <div class="hold-top"><div class="hold-h"><small>${esc(E('h_go'))}</small><h2 id="holdT">${esc(nameOf(a))}</h2></div><span class="ngs s-${x.seat || 'none'}">${esc(seatTxt(x))}</span></div>
     <p class="hold-demo">${esc(E('h_demo'))}</p>
-    ${hold.done && h ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[h.p], w: N('at', { t: hmTime(h.arrive) }) }))}</span></p><p class="hold-sub">${esc(N('cx_rule'))}</p>
+    ${hold.done && h ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[h.p], w: N('at', { t: hmTime(h.arrive) }) }))}</span></p><p class="hold-sub">${esc(N('cx_rule'))}</p>${keepWarn()}
     <button type="button" class="intro-go hold-go" data-hroute>${esc(N('go'))}</button>`
     : `<p class="intro-l">${esc(E('h_n'))}</p>${pick('p', P, hold.p)}<p class="intro-l">${esc(E('h_when'))}</p>${pick('w', W, hold.w)}
-    <p class="hold-sub">${esc(N('cx_rule'))}</p>
+    <p class="hold-sub">${esc(N('cx_rule'))}</p>${keepWarn()}
     <button type="button" class="intro-go" data-hgo>${esc(E('h_go'))}</button>`}
     <button type="button" class="hold-x" data-hx>${esc(E('h_close'))}</button>
   </div>`;
@@ -953,7 +956,7 @@ function mineHtml() {
   return `<div class="intro-card hold-card" role="dialog" aria-modal="true" aria-labelledby="mineT">
     <div class="hold-h"><small>${esc(N('mine'))}</small><h2 id="mineT">${esc(a ? nameOf(a) : h.name)}</h2></div>
     <dl class="mine num"><div><dt>${esc(N('h_ppl'))}</dt><dd>${esc(E('h_p')[h.p])}</dd></div><div><dt>${esc(N('h_arr'))}</dt><dd>${esc(hmTime(h.arrive))}</dd></div></dl>
-    <p class="hold-sub">${esc(can ? N('h_cxu', { t: hmTime(cut) }) : N('cx_late'))}</p>
+    ${can ? `<p class="hold-sub">${esc(N('h_cxu', { t: hmTime(cut) }))}</p>` : ''}${keepWarn()}
     <p class="hold-demo">${esc(E('h_demo'))}</p>
     <button type="button" class="intro-go" data-mgo>${esc(N('go'))}</button>
     ${can ? `<button type="button" class="hold-x mine-cx" data-mcx>${esc(N('cx'))}</button>` : ''}
@@ -974,7 +977,7 @@ function openMine() {
 }
 // 도착 10분 전 알림: 브라우저 알림을 허락했으면 알림으로, 아니면 화면 안 안내로. 기기 안에서만 울린다 (서버 푸시 없음)
 function askNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch { /* 없는 브라우저 */ } }
-let holdTimer = 0;
+let holdTimer = 0, cutTimer = 0;
 function armHold() {
   clearTimeout(holdTimer);
   const h = myHold(); if (!h || h.alerted) return;
@@ -990,11 +993,14 @@ function armHold() {
 }
 function holdPill() {
   let el = $('#holdPill'); const h = myHold();
+  // 취소 마감과 예약 끝 시각에 다시 그려서, 취소 단추와 지난 예약이 저절로 사라진다
+  clearTimeout(cutTimer);
+  if (h) { const cut = h.arrive - HOLD_RULE.cancel * 60e3; cutTimer = setTimeout(() => { holdPill(); chips(); if ($('#mineT')) $('#hold').innerHTML = mineHtml(); }, (Date.now() < cut ? cut : h.arrive + HOLD_RULE.keep * 60e3) - Date.now() + 50); }
   if (!h || st.route) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'holdPill'; el.className = 'holdpill chrome'; $('#app').appendChild(el); }
   const a = st.map?.alleys.find((y) => y.id === h.id), canCx = Date.now() < h.arrive - HOLD_RULE.cancel * 60e3;
   el.innerHTML = `<span class="hp-ok">${ICON.ok}</span><span class="hp-t"><b>${esc(N('held'))}, ${esc(a ? nameOf(a) : h.name)}</b><small class="num">${esc(E('h_p')[h.p])}, ${esc(N('at', { t: hmTime(h.arrive) }))}</small></span>
-    <button type="button" data-hpgo>${esc(N('go'))}</button>${canCx ? `<button type="button" data-hpcx>${esc(N('cx'))}</button>` : `<span class="hp-late">${esc(N('cx_late'))}</span>`}`;
+    <button type="button" data-hpgo>${esc(N('go'))}</button>${canCx ? `<button type="button" data-hpcx>${esc(N('cx'))}</button>` : ''}`;
 }
 document.addEventListener('click', (e) => {
   const p = e.target.closest('#holdPill'); if (!p) return;

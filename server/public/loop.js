@@ -34,6 +34,6 @@ export function loopHtml(l, { mark = '', delta = null } = {}) {
     <div class="lp"><h3>이번 주 기록</h3><b class="num">테이블 QR ${l.sittings}회, 가게 확인 ${l.visits}건</b><span class="num"><em${hl('neighbor')}>소음 신고 ${l.noisy}건</em></span></div>
     <div class="lp"><h3>점수</h3>${score}</div>
     <div class="lp"><h3>다음 주 배정</h3>${next}${note}</div>
-    <p class="lrule num">${R.good}점 이상이면 테이블 +${R.tables}개와 마감 +${R.minutes}분, ${R.keep}점 미만이면 그만큼 줄어요. 손님 ${R.w.guest} + 이웃 ${R.w.neighbor} + 약속 ${R.w.promise}점.</p>
+    <p class="lrule num">점수 = 손님 ${R.w.guest} + 이웃 ${R.w.neighbor} + 약속 ${R.w.promise}</p>
   </section></div>`;
 }

@@ -47,7 +47,7 @@ export const AXT = {
   ko: { s: '소리', c: '어울림', g: '손님', loud: '시끌벅적', quiet: '조용', group: '여럿이 함께', solo: '혼자도 편함', local: '동네 사람', tourist: '여행 온 사람',
     sh: { loud: '시', quiet: '조', group: '단', solo: '혼', local: '로', tourist: '관' }, bar: { loud: '시끌', quiet: '조용', group: '단체', solo: '혼자', local: '로컬', tourist: '관광' },
     q: '{a}, 어땠어요?', sub: '하나씩 고르면 끝. 글은 안 써도 돼요.', mine: '내 평가: {t}', same: '이 골목 {n}명 중 {p}%와 같아요', of: '{a}의 캐릭터', suf: '',
-    by: '손님 평가 {n}개로 정해짐', rule: '한쪽이 50% 이상이면 그 글자. 평가가 쌓이면 바뀔 수 있어요.', grid: '8가지 골목 유형', wait: '세 축 평가 {n}개. {m}개가 더 모이면 유형이 나와요.', foot: '평가는 이 골목 캐릭터와 다음 주 배정(손님 40점)에 들어가요' },
+    by: '손님 평가 {n}개로 정해짐', rule: '한쪽이 50% 이상이면 그 글자. 평가가 쌓이면 바뀔 수 있어요.', grid: '야장 성향 유형 8종', wait: '세 축 평가 {n}개. {m}개가 더 모이면 유형이 나와요.', foot: '평가는 이 골목 캐릭터와 다음 주 배정(손님 40점)에 들어가요' },
   en: { s: 'Sound', c: 'Company', g: 'Crowd', loud: 'Lively', quiet: 'Quiet', group: 'Better in a group', solo: 'Fine alone', local: 'Locals', tourist: 'Travellers',
     sh: { loud: 'Lively', quiet: 'Quiet', group: 'Group', solo: 'Solo', local: 'Local', tourist: 'Visitor' }, bar: { loud: 'Lively', quiet: 'Quiet', group: 'Group', solo: 'Solo', local: 'Local', tourist: 'Visitor' },
     q: 'How was {a}?', sub: 'Just pick one in each row. No writing needed.', mine: 'Your rating: {t}', same: 'Same as {p}% of {n} guests here', of: 'Character of {a}', suf: '',

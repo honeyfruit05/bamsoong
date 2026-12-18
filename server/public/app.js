@@ -200,7 +200,7 @@ function declutterAlleys() {
   const ms = [...marks.entries()].filter(([k]) => k.startsWith('a:')).map(([, m]) => m).sort((a, b) => ((b.el.dataset.alley === st.nowSel) - (a.el.dataset.alley === st.nowSel)) || (ROLE.includes(b.role) - ROLE.includes(a.role)) || a.d - b.d);
   const W = innerWidth, pins = [];
   // 지도 위에 떠 있는 단추(대회장으로, 칩 줄)도 이름표가 피해 갈 자리다
-  const kept = ['#recenter', '#chips'].map((q2) => $(q2)).filter((el) => el && el.offsetParent).map((el) => el.getBoundingClientRect());
+  const kept = ['#recenter', '#chips', '#modes'].map((q2) => $(q2)).filter((el) => el && el.offsetParent).map((el) => el.getBoundingClientRect());
   const over = (r, k, g = 4) => r.left < k.right + g && r.right > k.left - g && r.top < k.bottom + g && r.bottom > k.top - g;
   for (const m of ms) {
     const pin = m.el.firstChild; if (!pin) continue;
@@ -440,23 +440,23 @@ const UI2 = {
   ko: { on: '운영 중', until: '{t} 종료', pre: '운영 전', starts: '{t} 시작', done: '오늘 운영 끝', route: '길찾기', home: '귀가', share: '공유', guide: '안내',
     cp: '밤테이블 주문 번호', valid: '오늘 {t}까지', left: '마감까지 {d}', hm: '{h}시간 {m}분', mm: '{m}분', stamps: '도장 {n}', copied: '주소를 복사했어요', rideOn: '{s} 막차 안내를 켰어요', rideOff: '귀가 안내를 껐어요',
     lively: '북적이는 곳', calm: '조용한 곳', nomood: '아직 평가가 충분히 모인 골목이 없어요',
-    all: '전체', near: '성수', dalbit: '달빛야장', prop: '제안 골목', recenter: '대회장으로', tag: { demo: '본선 대회장', pilot: '시범 골목', dalbit: '서울 달빛야장', proposed: '밤테이블 제안' } },
+    all: '전체', near: '성수', dalbit: '달빛야장', prop: '제안 골목', recenter: '내 위치로', tag: { demo: '본선 대회장', pilot: '시범 골목', dalbit: '서울 달빛야장', proposed: '밤테이블 제안' } },
   en: { on: 'Open now', until: 'until {t}', pre: 'Not open yet', starts: 'opens {t}', done: 'Closed for tonight', route: 'Directions', home: 'Get home', share: 'Share', guide: 'Guide',
     cp: 'Bam Table order number', valid: 'Valid today until {t}', left: '{d} left', hm: '{h}h {m}m', mm: '{m} min', stamps: '{n} stamps', copied: 'Link copied', rideOn: 'Last-train alerts on for {s}', rideOff: 'Getting-home alerts off',
     lively: 'Lively', calm: 'Quiet', nomood: 'No alley has enough ratings yet',
-    all: 'All', near: 'Seongsu', dalbit: 'Moonlight', prop: 'Our picks', recenter: 'Back to the venue', tag: { demo: 'Final venue', pilot: 'Pilot alley', dalbit: 'Seoul Moonlight Outdoor Dining', proposed: 'Bam Table pick' } },
+    all: 'All', near: 'Seongsu', dalbit: 'Moonlight', prop: 'Our picks', recenter: 'My location', tag: { demo: 'Final venue', pilot: 'Pilot alley', dalbit: 'Seoul Moonlight Outdoor Dining', proposed: 'Bam Table pick' } },
   ja: { on: '営業中', until: '{t}まで', pre: '営業前', starts: '{t}から', done: '本日の営業終了', route: '道案内', home: '帰り道', share: '共有', guide: '案内',
     cp: 'パムテーブル注文番号', valid: '本日{t}まで有効', left: '終了まで{d}', hm: '{h}時間{m}分', mm: '{m}分', stamps: 'スタンプ{n}', copied: 'リンクをコピーしました', rideOn: '{s}の終電案内をオンにしました', rideOff: '帰り道の案内をオフにしました',
     lively: 'にぎやか', calm: '静か', nomood: '評価が十分に集まった路地はまだありません',
-    all: 'すべて', near: '聖水', dalbit: '月明かり', prop: '提案の路地', recenter: '会場へ戻る', tag: { demo: '本選会場', pilot: '試行路地', dalbit: 'ソウル月明かり屋外席', proposed: 'パムテーブル提案' } },
+    all: 'すべて', near: '聖水', dalbit: '月明かり', prop: '提案の路地', recenter: '現在地へ', tag: { demo: '本選会場', pilot: '試行路地', dalbit: 'ソウル月明かり屋外席', proposed: 'パムテーブル提案' } },
   'zh-CN': { on: '营业中', until: '至{t}', pre: '尚未开始', starts: '{t}开始', done: '今日已结束', route: '路线', home: '回家', share: '分享', guide: '说明',
     cp: '夜桌点餐号码', valid: '今天{t}前有效', left: '距结束{d}', hm: '{h}小时{m}分', mm: '{m}分钟', stamps: '印章{n}', copied: '已复制链接', rideOn: '已开启{s}末班车提示', rideOff: '已关闭回家提示',
     lively: '热闹', calm: '安静', nomood: '还没有评价足够的小巷',
-    all: '全部', near: '圣水', dalbit: '月光露天座', prop: '提议小巷', recenter: '回到会场', tag: { demo: '决赛会场', pilot: '试点小巷', dalbit: '首尔月光露天餐座', proposed: '夜桌提议' } },
+    all: '全部', near: '圣水', dalbit: '月光露天座', prop: '提议小巷', recenter: '我的位置', tag: { demo: '决赛会场', pilot: '试点小巷', dalbit: '首尔月光露天餐座', proposed: '夜桌提议' } },
   'zh-TW': { on: '營業中', until: '至{t}', pre: '尚未開始', starts: '{t}開始', done: '今日已結束', route: '路線', home: '回家', share: '分享', guide: '說明',
     cp: '夜桌點餐號碼', valid: '今天{t}前有效', left: '距結束{d}', hm: '{h}小時{m}分', mm: '{m}分鐘', stamps: '印章{n}', copied: '已複製連結', rideOn: '已開啟{s}末班車提示', rideOff: '已關閉回家提示',
     lively: '熱鬧', calm: '安靜', nomood: '還沒有評價足夠的巷弄',
-    all: '全部', near: '聖水', dalbit: '月光露天座', prop: '提議巷弄', recenter: '回到會場', tag: { demo: '決賽會場', pilot: '試行巷弄', dalbit: '首爾月光露天餐座', proposed: '夜桌提議' } }
+    all: '全部', near: '聖水', dalbit: '月光露天座', prop: '提議巷弄', recenter: '我的位置', tag: { demo: '決賽會場', pilot: '試行巷弄', dalbit: '首爾月光露天餐座', proposed: '夜桌提議' } }
 };
 const U = (k, v) => { let t = (UI2[st.lang] || UI2.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 const tagOf = (role) => (UI2[st.lang] || UI2.en).tag[role] || '';
@@ -506,8 +506,11 @@ function chips() {
     });
     $('.topbar').after(el);
     const f = document.createElement('button'); f.id = 'recenter'; f.className = 'fab chrome'; f.type = 'button'; f.innerHTML = IC.target;
-    f.addEventListener('click', () => { st.focus = 'near'; chips(); syncMap(); fitAll('near'); });
+    f.addEventListener('click', goMe);
     $('#app').appendChild(f);
+    // 데모판 테스트용: 다른 화면으로 바로 넘어가기
+    const d = document.createElement('details'); d.id = 'modes'; d.innerHTML = '<summary>테스트</summary><nav><a href="/s/">사장님 화면</a><a href="/s/apply/">사장님 참여 신청</a><a href="/ops/">서울시 관제탑</a><a href="/?t=DEMO.7">7번 테이블에 앉기</a></nav>';
+    $('#app').appendChild(d);
   }
   const cur = st.focus || 'near';
   el.innerHTML = ['all', 'near', 'dalbit'].map((k) => `<button type="button" data-chip="${k}" aria-pressed="${k === cur}">${k === 'dalbit' ? ROLE_ICON.dalbit : ''}${esc(U(k))}</button>`).join('')
@@ -1006,10 +1009,25 @@ let me = null, meMk = null, meWatch = null;
 function watchMe() {
   if (meWatch !== null || !('geolocation' in navigator) || !BM) return;
   meWatch = navigator.geolocation.watchPosition((p) => {
-    me = [p.coords.longitude, p.coords.latitude];
-    if (!meMk) { const el = document.createElement('div'); el.className = 'me-dot'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', N('r_me')); meMk = new Marker({ element: el }).setLngLat(me).addTo(MAP); } else meMk.setLngLat(me);
+    showMe(p);
     if (st.route) routeTick();
   }, () => { meWatch = -1; }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+function showMe(p) {
+    me = [p.coords.longitude, p.coords.latitude];
+    if (!meMk) { const el = document.createElement('div'); el.className = 'me-dot'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', N('r_me')); meMk = new Marker({ element: el }).setLngLat(me).addTo(MAP); } else meMk.setLngLat(me);
+}
+// 위치 단추: 내 위치를 지도에서 보이는 칸의 가운데로. 위치를 못 받거나 지도(서울) 밖이면 이유를 알리고 대회장을 보여 준다
+const ME_T = { ko: ['위치를 받지 못해 대회장을 보여 드려요. 브라우저의 위치 권한을 확인해 주세요.', '서울 밖에 있어 대회장을 보여 드려요.'], en: ['Could not get your location, so here is the venue. Check location permission.', 'You are outside Seoul, so here is the venue.'], ja: ['現在地を取得できないため会場を表示します。位置情報の許可を確認してください。', 'ソウルの外にいるため会場を表示します。'], 'zh-CN': ['无法获取位置，已显示会场。请检查定位权限。', '您在首尔以外，已显示会场。'], 'zh-TW': ['無法取得位置，已顯示會場。請檢查定位權限。', '您在首爾以外，已顯示會場。'] };
+function goMe() {
+  if (!BM) return;
+  const no = (i) => { toast((ME_T[st.lang] || ME_T.en)[i]); if (st.route) return; st.focus = 'near'; chips(); syncMap(); fitAll('near'); };
+  if (!('geolocation' in navigator)) return no(0);
+  navigator.geolocation.getCurrentPosition((p) => {
+    const b = MAP.getMaxBounds();
+    if (b && !b.contains([p.coords.longitude, p.coords.latitude])) return no(1);
+    showMe(p); BM.ease(...me, Math.max(MAP.getZoom(), 16), pad());
+  }, () => no(0), { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 });
 }
 const meters = (a, b) => Math.round(Math.hypot((a[1] - b[1]) * 111000, (a[0] - b[0]) * 88200));
 async function startRoute(id) {

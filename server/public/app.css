@@ -838,3 +838,13 @@ li.ng .ngs b { font-weight: 700; font-size: 14px; }
   .app[data-view] .sheet.closed.min.min.min { max-height: calc(44px + var(--safe-b)) !important; }
   .app[data-view='home']:has(.sheet.min) .fab:not(#north), .app[data-view='home']:has(.sheet.min) .tourbtn { bottom: calc(56px + var(--safe-b)) !important; }
 }
+/* 데모판 테스트용 화면 전환 (12/19) */
+#modes { position: absolute; z-index: 5; left: calc(12px + var(--safe-l)); top: calc(112px + var(--safe-t)); font-size: 12px; }
+#modes summary { list-style: none; cursor: pointer; display: inline-block; padding: 7px 10px; border-radius: 10px; background: var(--mat-2); border: var(--hair); color: var(--ink-2); }
+#modes summary::-webkit-details-marker { display: none; }
+#modes nav { margin-top: 6px; border-radius: 12px; background: var(--sheet); border: 1px solid var(--line-2); overflow: hidden; }
+#modes a { display: block; padding: 12px 14px; font-size: 14px; color: var(--ink); text-decoration: none; }
+#modes a + a { border-top: 1px solid var(--line); }
+.app:has(#routeBar) #modes { display: none; }
+.app:has(#routeBar) #recenter { display: grid; bottom: calc(56px + var(--safe-b)); }
+@media (min-width: 720px) { #modes { left: auto; right: 20px; top: 110px; } .app:has(#routeBar) #recenter { bottom: 20px; } }

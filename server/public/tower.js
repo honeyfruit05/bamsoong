@@ -101,10 +101,10 @@ export function towerHtml(t, sel = 'all') {
       <section class="tw-pn"><h3>야장 캐릭터 <small>손님 세 축 평가로 자동</small></h3>${chars(t, sel)}</section>
     </div>
     <div class="tw-mid">
-      ${big('손님 · 지금 앉은 테이블', occ, '/ ' + tab, A.map((a) => bar(short(a.name), a.tables ? a.occupied / a.tables : 0, '#FFD9A0', `${a.occupied}/${a.tables}`, dim(a))).join(''), `최근 ${t.recent_min}분 테이블 QR`)}
-      ${big('가게 · 손님 번호 확인', pc(conf, ton) ?? '–', ton ? '%' : '', bar('확인', ton ? conf / ton : 0, '#8FD9A8', conf) + bar('못 받음', ton ? (ton - conf) / ton : 0, '#77706A', ton - conf), '오늘 밤 앉은 팀 기준')}
-      ${big('주민 · 조용해요', pc(q, q + nz) ?? '–', q + nz ? '%' : '', bar('조용해요', q + nz ? q / (q + nz) : 0, '#8FD9A8', q) + bar('시끄러워요', q + nz ? nz / (q + nz) : 0, '#FF9A3C', nz), '이번 주 주민 QR')}
-      ${big('서울시 · 다음 주 테이블', tab, `→ ${nt}`, A.map((a) => bar(short(a.name), a.tables ? Math.min(1, a.next_tables / Math.max(a.tables, a.next_tables)) : 0, '#FFD9A0', `${a.tables}→<span class="${a.next_tables > a.tables ? 'up' : a.next_tables < a.tables ? 'dn' : ''}">${a.next_tables}</span>`, dim(a))).join(''), A.some((a) => a.hold) ? '보류 골목은 지금 추세로 본 예상' : '')}
+      ${big('손님이 지금 앉은 테이블', occ, '/ ' + tab, A.map((a) => bar(short(a.name), a.tables ? a.occupied / a.tables : 0, '#FFD9A0', `${a.occupied}/${a.tables}`, dim(a))).join(''), `최근 ${t.recent_min}분 테이블 QR`)}
+      ${big('가게의 손님 번호 확인', pc(conf, ton) ?? '–', ton ? '%' : '', bar('확인', ton ? conf / ton : 0, '#8FD9A8', conf) + bar('못 받음', ton ? (ton - conf) / ton : 0, '#77706A', ton - conf), '오늘 밤 앉은 팀 기준')}
+      ${big('주민 조용해요', pc(q, q + nz) ?? '–', q + nz ? '%' : '', bar('조용해요', q + nz ? q / (q + nz) : 0, '#8FD9A8', q) + bar('시끄러워요', q + nz ? nz / (q + nz) : 0, '#FF9A3C', nz), '이번 주 주민 QR')}
+      ${big('서울시 다음 주 테이블', tab, `→ ${nt}`, A.map((a) => bar(short(a.name), a.tables ? Math.min(1, a.next_tables / Math.max(a.tables, a.next_tables)) : 0, '#FFD9A0', `${a.tables}→<span class="${a.next_tables > a.tables ? 'up' : a.next_tables < a.tables ? 'dn' : ''}">${a.next_tables}</span>`, dim(a))).join(''), A.some((a) => a.hold) ? '보류 골목은 지금 추세로 본 예상' : '')}
     </div>
     <div class="tw-right">
       <section class="tw-pn"><h3>활기 <small>18:00 부터, 손님 화면과 같은 계산</small></h3>${lines(t, sel)}

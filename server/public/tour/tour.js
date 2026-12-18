@@ -94,7 +94,7 @@ const VIEW = {
     const two = (k, unit, get) => row(k, T(unit, { n: f1(get(b)) }), T(unit, { n: f1(get(a)) }));
     return `<p class="tres ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(d ? T(d > 0 ? 'up' : 'down', { n: f1(Math.abs(d)) }) : T('same'))}</p>
     <table class="tcmp"><thead><tr><td></td><th scope="col">${esc(T('was'))}</th><th scope="col">${esc(T('now'))}</th></tr></thead><tbody>
-      ${two('r_sit', 'cnt', (l) => l.sittings)}${two('r_visit', 'cnt', (l) => l.visits)}${two('r_rate', 'cnt', (l) => l.rating?.n || 0)}${two('r_quiet', 'cnt', (l) => l.quiet)}${two('r_noisy', 'cnt', (l) => l.noisy)}
+      ${two('r_sit', 'cnt', (l) => l.sittings)}${two('r_visit', 'cnt', (l) => l.visits)}${two('r_rate', 'cnt', (l) => l.rating?.n || 0)}${two('r_noisy', 'cnt', (l) => l.noisy)}
       ${two('r_score', 'pts', (l) => l.trend.score)}${two('r_tables', 'tb', (l) => l.trend.tables)}${row('r_close', b.trend.close_at, a.trend.close_at)}
     </tbody></table>
     ${charHtml(a, lang, true)}

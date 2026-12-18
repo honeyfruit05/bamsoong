@@ -84,3 +84,4 @@
 .jf2 .plans button small { font-size: 12px; color: var(--ink-2); line-height: 1.45; margin-top: 4px; }
 .jf2 .plans button[aria-checked="true"] { border-color: var(--lamp); background: rgba(255,217,160,.06); }
 .jf2 .plans button[aria-checked="true"] b { color: var(--lamp); }
+.plans small .pi { display: block; margin-top: 5px; }

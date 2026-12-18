@@ -11,7 +11,7 @@ const I18N = {
     tables: '{n} tables', hours: '{a} to {b}', shops: '{n} promise shops', shops1: '1 promise shop', tables1: '1 table', menuN1: '1 item', notyet1: '1 other shop in this alley has not joined yet.', walk: '{n} min walk', scan: 'At a table, scan the QR to see every menu in this alley on one screen.',
     table: 'Table {n}', show: 'Show this number when you order', promised: 'Every shop here promised', p_card: 'Foreign cards', p_menu_en: 'English menu', p_solo: 'Single portions', p_price: 'Prices shown',
     solo: 'for one', nomenu: 'Menu not listed yet. Ask at the counter.', visited: 'Ordered here', report: 'Promise not kept?', reported: 'Thanks. The district team will check it.', which: 'Which promise?',
-    notyet: '{n} other shops in this alley have not joined yet.', empty: 'No shop in this alley has joined yet.', back: 'Back', here: 'You are here', last: 'Last train {t}', leave: 'Leave by {t}',
+    notyet: '{n} other shops in this alley have not joined yet.', seatorder: 'Shops with more free seats come first.', empty: 'No shop in this alley has joined yet.', back: 'Back', here: 'You are here', last: 'Last train {t}', leave: 'Leave by {t}',
     demo: 'Seoul night economy hackathon venue', home: 'Getting back',
     tableAt: '{z}, table {n}', round2: 'Alley round two: {n} shops from one seat', menuN: '{n} items', from: 'from {p}', open: 'Menu', close: 'Hide', bus: 'Night bus {r}', every: 'Every {n} min until {t}', stops: 'Stops near you', after: 'After the last train'
   },
@@ -20,7 +20,7 @@ const I18N = {
     tables: '테이블 {n}개', hours: '{a}~{b}', shops: '약속 가게 {n}곳', walk: '걸어서 {n}분', scan: '테이블의 QR을 찍으면 이 골목 메뉴가 한 화면에 나와요.',
     table: '{n}번 테이블', show: '주문할 때 이 번호를 보여 주세요', promised: '이 골목 가게들의 약속', p_card: '해외카드 결제', p_menu_en: '영어 메뉴', p_solo: '1인 주문', p_price: '가격 공개',
     solo: '1인분', nomenu: '메뉴를 아직 올리지 않았어요. 가게에서 물어보세요.', visited: '주문함', report: '약속을 안 지켰나요?', reported: '고마워요. 구청 담당자가 확인해요.', which: '어떤 약속인가요?',
-    notyet: '이 골목의 다른 가게 {n}곳은 아직 약속 전이에요.', empty: '이 골목은 아직 약속 가게가 없어요.', back: '뒤로', here: '지금 여기', last: '막차 {t}', leave: '{t}까지 출발',
+    notyet: '이 골목의 다른 가게 {n}곳은 아직 약속 전이에요.', seatorder: '자리 여유가 많은 가게부터 보여요.', empty: '이 골목은 아직 약속 가게가 없어요.', back: '뒤로', here: '지금 여기', last: '막차 {t}', leave: '{t}까지 출발',
     demo: '서울 야간경제 해커톤 본선 대회장', home: '귀가 안내',
     tableAt: '{z} {n}번 테이블', round2: '골목 2차: 한 자리에서 가게 {n}곳', menuN: '메뉴 {n}개', from: '{p}부터', open: '메뉴', close: '접기', bus: '심야버스 {r}', every: '{n}분 간격, {t}까지', stops: '가까운 정류장', after: '막차가 끊겼어요'
   },
@@ -29,7 +29,7 @@ const I18N = {
     tables: 'テーブル{n}卓', hours: '{a}〜{b}', shops: '約束店{n}軒', walk: '徒歩{n}分', scan: 'テーブルのQRを読み取ると、この路地のメニューが一画面で見られます。',
     table: '{n}番テーブル', show: '注文のときにこの番号を見せてください', promised: 'この路地の店の約束', p_card: '海外カード可', p_menu_en: '英語メニュー', p_solo: '1人前OK', p_price: '価格表示',
     solo: '1人前', nomenu: 'メニュー未登録です。お店でお尋ねください。', visited: '注文済み', report: '約束が守られていませんか？', reported: 'ありがとうございます。区の担当者が確認します。', which: 'どの約束ですか？',
-    notyet: 'この路地の他の{n}軒はまだ参加していません。', empty: 'この路地にはまだ約束店がありません。', back: '戻る', here: '現在地', last: '終電 {t}', leave: '{t}までに出発',
+    notyet: 'この路地の他の{n}軒はまだ参加していません。', seatorder: '空席が多い店から表示しています。', empty: 'この路地にはまだ約束店がありません。', back: '戻る', here: '現在地', last: '終電 {t}', leave: '{t}までに出発',
     demo: 'ソウル夜間経済ハッカソン本選会場', home: '帰り道',
     tableAt: '{z} {n}番テーブル', round2: '路地の2軒目: 1つの席から{n}軒', menuN: 'メニュー{n}品', from: '{p}から', open: 'メニュー', close: '閉じる', bus: '深夜バス {r}', every: '{t}まで{n}分おき', stops: '近くの停留所', after: '終電が終わりました'
   },
@@ -38,7 +38,7 @@ const I18N = {
     tables: '{n}张桌', hours: '{a}至{b}', shops: '{n}家承诺店', walk: '步行{n}分钟', scan: '扫描餐桌上的二维码，一屏看完这条巷子的菜单。',
     table: '{n}号桌', show: '点餐时出示这个号码', promised: '这里每家店都承诺', p_card: '可刷境外卡', p_menu_en: '英文菜单', p_solo: '可点单人份', p_price: '明码标价',
     solo: '单人份', nomenu: '还没上传菜单，请到店里询问。', visited: '已点', report: '没有遵守承诺？', reported: '谢谢，区政府工作人员会核实。', which: '哪一项承诺？',
-    notyet: '这条巷子还有{n}家店尚未加入。', empty: '这条巷子还没有承诺店。', back: '返回', here: '你在这里', last: '末班车 {t}', leave: '{t}前出发',
+    notyet: '这条巷子还有{n}家店尚未加入。', seatorder: '空位较多的店排在前面。', empty: '这条巷子还没有承诺店。', back: '返回', here: '你在这里', last: '末班车 {t}', leave: '{t}前出发',
     demo: '首尔夜间经济黑客松决赛会场', home: '回程',
     tableAt: '{z} {n}号桌', round2: '巷子第二摊：一个座位点了{n}家', menuN: '{n}道菜', from: '{p}起', open: '看菜单', close: '收起', bus: '夜间公交 {r}', every: '每{n}分钟一班，至{t}', stops: '附近车站', after: '末班车已过'
   },
@@ -47,7 +47,7 @@ const I18N = {
     tables: '{n}張桌', hours: '{a}至{b}', shops: '{n}家承諾店', walk: '步行{n}分鐘', scan: '掃描餐桌上的QR碼，一頁看完這條巷弄的菜單。',
     table: '{n}號桌', show: '點餐時出示這個號碼', promised: '這裡每家店都承諾', p_card: '可刷境外卡', p_menu_en: '英文菜單', p_solo: '可點單人份', p_price: '明碼標價',
     solo: '單人份', nomenu: '還沒上傳菜單，請到店裡詢問。', visited: '已點', report: '沒有遵守承諾？', reported: '謝謝，區公所人員會核實。', which: '哪一項承諾？',
-    notyet: '這條巷弄還有{n}家店尚未加入。', empty: '這條巷弄還沒有承諾店。', back: '返回', here: '你在這裡', last: '末班車 {t}', leave: '{t}前出發',
+    notyet: '這條巷弄還有{n}家店尚未加入。', seatorder: '空位較多的店排在前面。', empty: '這條巷弄還沒有承諾店。', back: '返回', here: '你在這裡', last: '末班車 {t}', leave: '{t}前出發',
     demo: '首爾夜間經濟黑客松決賽會場', home: '回程',
     tableAt: '{z} {n}號桌', round2: '巷弄第二攤：一個座位點了{n}家', menuN: '{n}道菜', from: '{p}起', open: '看菜單', close: '收起', bus: '夜間公車 {r}', every: '每{n}分鐘一班，至{t}', stops: '附近站牌', after: '末班車已過'
   }
@@ -639,7 +639,7 @@ function viewTable() {
       <div class="cp-stub"><div class="cp-seals">${stub}</div><span class="num">${esc(U('stamps', { n: done.length }))}</span></div>
     </div>${done.length >= 2 ? `<p class="round2">${esc(T('round2', { n: done.length }))}</p>` : ''}` : '';
   const promised = `<p class="promised"><span>${esc(T('promised'))}</span>${GUEST_P.map((k) => `<em>${ICON.ok}${esc(T('p_' + k))}</em>`).join('')}</p>`;
-  const shops = m.shops.length ? `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p><a class="go wide" href="/tour/?lang=${st.lang}">${esc(E('tour'))}</a>`;
+  const shops = m.shops.length ? (m.shops.some((x) => x.seat) ? `<p class="seatorder">${esc(T('seatorder'))}</p>` : '') + `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p><a class="go wide" href="/tour/?lang=${st.lang}">${esc(E('tour'))}</a>`;
   return `<div class="grab"></div>
   <div class="head place">${back}<div class="pt"><h2>${esc(nameOf(a))}</h2>${st.lang === 'ko' ? '' : `<span class="roman">${esc(shortName(a.name))}</span>`}<span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
   <p class="pstat num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
@@ -823,7 +823,7 @@ async function sitDown() {
       // 가게가 방금 번호를 확인했다: 도장이 찍히는 순간을 보여 준다
       const was = new Set((st.menu?.shops || []).filter((x) => x.visited).map((x) => x.id));
       const fresh = m.shops.filter((x) => x.visited && !was.has(x.id));
-      st.menu = m; st.fresh = new Set(fresh.map((x) => x.id)); render();
+      const selId = st.menu?.shops[st.sel]?.id; st.menu = m; st.sel = selId ? m.shops.findIndex((x) => x.id === selId) : st.sel; st.fresh = new Set(fresh.map((x) => x.id)); render();
       if (fresh.length) { toast(E('stamped', { s: fresh[0].name })); try { navigator.vibrate?.(60); } catch { /* */ } setTimeout(() => { st.fresh = new Set(); }, 1600); }
     } } catch { /* 다음에 */ } } });
 }

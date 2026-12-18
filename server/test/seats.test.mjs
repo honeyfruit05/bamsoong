@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { seatNow, SEAT } from '../src/bamtable.js';
+import { seatNow, SEAT, seatRank } from '../src/bamtable.js';
 
 // 계산만
 const T0 = new Date('2026-12-18T12:00:00Z'), ago = (m) => new Date(T0.getTime() - m * 60000).toISOString();
@@ -56,6 +56,14 @@ assert.equal((await seatOf('S90301')).seat, 'stale');
 await call('POST', '/api/bshop/S90301/seats', { state: 'full' }, 'test-pin');
 assert.equal((await seatOf('S90301')).seat, 'full', '다시 누르면 새로 센다');
 assert.equal((await seatOf('S90301')).seat_kind, 'semi');
+
+// 손님 테이블 메뉴는 잔여석이 많은 순서로 보인다: 여유 → 보통 → 임박 → 모름 → 만석
+const order = async () => (await call('GET', '/api/menu?alley=DEMO')).json.shops.map((x) => x.id).filter((id) => id.startsWith('S903'));
+assert.deepEqual(await order(), ['S90302', 'S90301'], '만석은 모름보다 뒤');
+await call('POST', '/api/bshop/S90302/seats', { state: 'some' }, 'test-pin2');
+await call('POST', '/api/bshop/S90301/seats', { state: 'free' }, 'test-pin');
+assert.deepEqual(await order(), ['S90301', 'S90302'], '여유가 보통보다 앞');
+assert.deepEqual(['full', null, 'stale', 'few', 'some', 'free'].sort((x, y) => seatRank(x) - seatRank(y)), ['free', 'some', 'few', null, 'stale', 'full']);
 
 // 표가 없는 배포본: 가게 화면과 테이블 메뉴는 열리고 좌석 값만 비어 있다
 const old = make(false);

@@ -5,6 +5,7 @@ import { loopHtml, loopFrom, timelineHtml } from '/loop.js';
 import { VIBE, charHtml } from '/rate.js';
 import { introOnce, openIntro, INTRO } from '/intro.js';
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
+import { dataHtml } from '/datapanel.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,33 +73,54 @@ function render() {
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
     <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
+  const st2 = (k) => d.alleys.reduce((t, x) => t + (k(x) || 0), 0), jc = st.joins?.count;
   $('#panel').innerHTML = `
-    <div class="headrow"><div><h1>골목 성적표</h1><p class="sub num">${esc(d.week)} 주 (월요일부터 지금까지)${d.venue.started ? `, 대회장 골목은 ${esc(kst(d.venue.since, true))}부터` : ''}</p></div><button type="button" class="btn sm ghost" data-help style="margin-right:6px">안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></div>
-    ${totals(d)}
-    ${relations(a, d)}
-    <ol class="alist">${d.alleys.map((x) => alleyRow(x)).join('')}</ol>
-    ${detail(a)}
-    ${joins()}
-    ${a.venue ? venue(a, d.venue) : ''}
-    ${dalbit()}
-    ${compare(d)}
-    ${liveSec()}
-    ${foreign(d, a)}
-    ${qr(a)}
-    ${rules(d.rules)}
-    <section class="sec"><h2>주간 마감</h2>
-      <p class="sub" style="margin:-6px 0 10px">이번 주 성적표를 저장하고 다음 주 테이블 수와 마감 시각을 적용해요. 3주 연속 기준에 못 미친 가게는 약속 배지가 멈춰요. 6시간 안에 두 번은 마감되지 않아요.</p>
+    <header class="hdr"><b class="ttl">밤테이블</b><span class="sub2">골목 성적표</span><span class="wk num">${esc(d.week)}</span><span class="lvd num"><i></i>${esc(kst(d.at))}</span><span class="sp"></span><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></header>
+    <div class="kp tiles">
+      ${kt(st2((x) => x.guest.sittings), '테이블 QR', '회')}${kt(st2((x) => x.guest.visits), '가게 확인', '건')}${kt(st2((x) => x.neighbor.quiet + x.neighbor.noisy), '주민 평가', '명')}
+      ${kt(st2((x) => (x.role === 'reference' ? 0 : x.tables)), '운영 테이블', '개')}${kt(st2((x) => x.members), '약속 가게', '곳')}${kt(jc ? jc.pending + jc.approved : '–', '가게 신청 대기', '건')}
+    </div>
+    <section class="pn atbl"><h3>골목 <small>눌러서 고르기</small></h3>${alleyTable(d)}</section>
+    <section class="pn rel4"><h3>네 관계 <small>${esc(a.name)}${a.role === 'demo' ? ', 시연 기록' : ''}</small></h3>${rel4(a, d)}</section>
+    <div class="xw">${st.data && st.data.alley.id === a.id ? dataHtml(st.data) : ''}</div>
+    <div class="jn">${joins()}</div>
+    <section class="pn adm"><h3>운영</h3>
       <form class="pickf" data-form="close"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm">이번 주 마감</button></form>
-      ${st.msg ? `<p class="${st.msgOk ? 'ok' : 'err'}" style="margin-top:8px">${esc(st.msg)}</p>` : ''}
+      <form class="pickf" data-form="venue"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm ghost">대회장 지금부터 세기</button></form>
+      ${st.msg ? `<p class="${st.msgOk ? 'ok' : 'err'}">${esc(st.msg)}</p>` : ''}
+      <p class="note">마감: 점수대로 다음 주 테이블과 마감 시각 적용, 6시간 안 두 번은 안 됨</p>
     </section>
-    <section class="sec"><h2>대회장 기록 시작</h2>
-      <p class="sub" style="margin:-6px 0 10px">지금부터 대회장 골목을 새로 세요. 그 전 기록(팀 시험)은 성적표에서 빠지고, 시험 삼아 한 마감 결과와 테이블 수는 처음으로 돌아가요. 기록은 지워지지 않아요. 따로 누르지 않으면 12/18 15:00부터 셉니다.</p>
-      <form class="pickf" data-form="venue"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm ghost">지금부터 세기</button></form>
-    </section>
-    <p class="foot">${d.sources.map((s) => `${esc(s.name)}, ${esc(s.period)}: ${esc(s.use)}`).join('<br>')}<br>앱 기록(테이블 QR, 가게 확인, 주민 평가): 실시간</p>`;
+    <details class="more"><summary>근거, 비교, 규칙</summary>
+      ${a.venue ? venue(a, d.venue) : ''}${dalbit()}${compare(d)}${liveSec()}${foreign(d, a)}${qr(a)}${rules(d.rules)}
+      <p class="foot">${d.sources.map((x) => `${esc(x.name)}, ${esc(x.period)}: ${esc(x.use)}`).join('<br>')}</p>
+    </details>`;
   syncMap();
 }
 
+// 관제판 조각: 수치 칸, 골목 표, 네 관계
+const kt = (v, label, unit) => `<div class="tile"><b class="num">${v}</b><span>${label}</span><small>${unit}</small></div>`;
+const GCOL = { good: '#8FD9A8', keep: '#FFD9A0', low: '#E8846B', hold: '#77706A' };
+const arrow = (from, to) => `${esc(from)}<i>→</i><b class="${to < from ? 'dn' : to > from ? 'up' : ''}">${esc(to)}</b>`;
+function alleyTable(d) {
+  return `<table class="at num"><thead><tr><th>골목</th><th>점수</th><th>테이블</th><th>마감</th><th>QR</th><th>조용</th></tr></thead><tbody>
+    ${d.alleys.map((x) => { const tr = x.trend, sc = x.score ?? tr.score, g = x.score == null ? 'hold' : x.grade, nx = x.grade === 'hold' ? tr : x.next, q = x.neighbor.quiet + x.neighbor.noisy;
+      return `<tr data-a="${x.id}" class="${x.id === st.sel ? 'on' : ''}"><td><b>${esc(x.name)}</b>${x.role === 'demo' ? '<em>시연</em>' : x.role === 'reference' ? '<em>기준</em>' : ''}${x.rating ? `<span class="chx">${x.rating.character.length ? esc(x.rating.character.map((t) => VIBE.ko[t.k]).join(' · ')) : `캐릭터 평가 ${x.rating.n}/${x.rating.n + x.rating.need}`}</span>` : ''}</td>
+        <td><span class="gbar"><i style="width:${sc ?? 0}%;background:${GCOL[g]}"></i></span><b>${sc == null ? '–' : Math.round(sc)}</b>${x.score == null ? '<small>보류</small>' : ''}</td>
+        <td>${arrow(x.tables, nx.tables)}</td><td>${arrow(x.close_at, nx.close_at)}</td><td>${x.guest.sittings}</td><td>${q ? pct(x.neighbor.quiet / q) : '–'}</td></tr>`; }).join('')}
+  </tbody></table>`;
+}
+// 네 관계: 관계마다 큰 숫자 하나와 막대 하나. 기록이 없으면 –
+function rel4(a, d) {
+  const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, p = a.promise, q = n.quiet + n.noisy;
+  const bar = (f, col = 'var(--lamp)') => `<span class="rb"><i style="width:${f == null ? 0 : Math.max(0, Math.min(1, f)) * 100}%;background:${col}"></i></span>`;
+  const box = (who, big, unit, cap, f, col, more) => `<div class="r4"><span class="who">${who}</span><b class="num">${big}<small>${unit}</small></b><span class="cap">${cap}</span>${bar(f, col)}${more ? `<span class="more num">${more}</span>` : ''}</div>`;
+  return `<div class="r4g">
+    ${box('공급자 ↔ 공급자', w.from, '팀', '넘김으로 앉음', sp.rate, '#FF9A3C', `카페거리 붐빔 ${sp.rate == null ? '–' : pct(sp.rate)}${a.next.spill ? `, 테이블 +${a.next.spill}` : ''}`)}
+    ${box('공급자 ↔ 수요자', g.multi == null ? '–' : Math.round(g.multi * 100), g.multi == null ? '' : '%', '2곳 이상 이용', g.multi, '#8FD9A8', `쏠림 지니 ${g.gini == null ? '–' : g.gini.toFixed(2)}`)}
+    ${box('공급자 ↔ 정부', a.score ?? (a.trend.score == null ? '–' : Math.round(a.trend.score)), '점', a.score == null ? '추세, 판정 보류' : GRADE[a.grade], (a.score ?? a.trend.score ?? 0) / 100, GCOL[a.score == null ? 'hold' : a.grade], `테이블 ${a.tables}→${(a.grade === 'hold' ? a.trend : a.next).tables}`)}
+    ${box('수요자 ↔ 정부', p.compliance == null ? '–' : Math.round(p.compliance * 100), p.compliance == null ? '' : '%', '약속 이행', p.compliance, '#9EC5FF', `신고 ${p.reports}, 조용 ${q ? pct(n.quiet / q) : '–'}`)}
+  </div>`;
+}
 // 판정 전에도 쌓이고 있는 기록을 먼저 보여 준다
 // 방금 바뀐 점수: 6초 동안 증감을 보여 준다
 function trackDelta(d) {
@@ -109,12 +131,6 @@ function trackDelta(d) {
   }
 }
 const deltaOf = (a) => { const x = st.delta[a.id]; return x && Date.now() - x.t < 6000 ? x.v : null; };
-function liveLine(x) {
-  const g = x.guest, n = x.neighbor, R = st.d.rules;
-  const need = x.grade === 'hold' && g.sittings < R.min_data.sittings ? ` <i>판정까지 QR ${R.min_data.sittings - g.sittings}회</i>` : '';
-  return `테이블 QR <b>${g.sittings}</b>회, 가게 확인 <b>${g.visits}</b>건, 조용해요 <b>${n.quiet}</b> 시끄러워요 <b>${n.noisy}</b>${need}`;
-}
-// 네 관계: 고른 골목의 이번 주 기록을 한 줄씩. 기록이 없으면 없다고 쓴다
 function relations(a, d) {
   const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, votes = n.quiet + n.noisy, none = '기록 없음', dT = a.next.tables - a.tables;
   const li = (who, what, facts) => `<div><dt>${who}<small>${what}</small></dt><dd>${facts.map((f) => `<span>${f}</span>`).join('')}</dd></div>`;
@@ -125,66 +141,10 @@ function relations(a, d) {
     ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 조용해요 <b>${votes ? `${pct(n.quiet / votes)} (${votes}명)` : none}</b>`])}
   </dl></section>`;
 }
-function totals(d) {
-  const s = (f) => d.alleys.reduce((t, a) => t + (f(a) || 0), 0);
-  return `<dl class="tot num"><div><dt>테이블 QR</dt><dd>${s((a) => a.guest.sittings)}회</dd></div><div><dt>가게 확인</dt><dd>${s((a) => a.guest.visits)}건</dd></div><div><dt>주민 평가</dt><dd>${s((a) => a.neighbor.quiet + a.neighbor.noisy)}명</dd></div><div><dt>운영 테이블</dt><dd>${s((a) => (a.role === 'reference' ? 0 : a.tables))}개</dd></div></dl>`;
-}
-function alleyRow(x) {
-  const tDiff = x.next.tables - x.tables, cDiff = x.next.change;
-  const tr = x.trend;
-  const nx = x.grade === 'hold'
-    ? (tr.score == null ? `약속 가게가 생기면 점수가 나와요. 테이블 ${x.tables}개, ${x.open_at}~${x.close_at}` : `지금 추세 ${tr.score.toFixed(1)}점: 다음 주 테이블 ${x.tables} → <b class="${tr.tables < x.tables ? 'down' : ''}">${tr.tables}</b>, 마감 ${x.close_at} → <b class="${tr.tables < x.tables ? 'down' : ''}">${tr.close_at}</b>`)
-    : `다음 주 테이블 ${x.tables} → <b class="${tDiff < 0 ? 'down' : ''}">${x.next.tables}</b>, 마감 ${x.close_at} → <b class="${cDiff < 0 ? 'down' : ''}">${x.next.close_at}</b>`;
-  const spill = x.next.spill ? `, 카페거리 넘침 +${x.next.spill}` : '';
-  return `<li data-a="${x.id}" class="${x.id === st.sel ? 'on' : ''}"><span><span class="an">${esc(x.name)}</span><span class="role">${esc(ROLE[x.role] || '')}</span></span>
-    <span class="sc num ${x.score == null ? 'hold' : ''}">${x.score == null ? GRADE.hold : `${x.score}점<span class="grade ${x.grade}">${GRADE[x.grade]}</span>`}</span>
-    <span class="lv num">${liveLine(x)}</span>
-    <span class="nx num">${x.grade === 'hold' && x.next.spill ? `다음 주 테이블 ${x.tables} → <b>${x.next.tables}</b> (카페거리 넘침), ${x.open_at}~${x.close_at}` : nx + spill}</span></li>`;
-}
-
 function row(label, val, target, frac) {
   return `<div><dt>${label}</dt><dd class="v">${frac != null ? ring(frac) : ''}<span>${val}</span></dd><dd class="t">${target}</dd></div>`;
 }
 
-function detail(a) {
-  const g = a.guest, n = a.neighbor, p = a.promise, R = st.d.rules;
-  const sd = n.sdot;
-  return `<section class="sec"><h2>${esc(a.name)} <span class="num">${a.score == null ? GRADE.hold : a.score + ' / 100'}</span></h2>
-    ${st.AL?.streets?.[a.id] ? `<p class="sub num" style="margin:-6px 0 10px">${esc(st.AL.streets[a.id].road)} ${st.AL.streets[a.id].m}m 구간 (우리 제안)</p>` : ''}
-    ${loopHtml(loopFrom(a, R), { delta: deltaOf(a) })}
-    ${charHtml({ rating: a.rating, quiet: n.quiet, noisy: n.noisy }, 'ko', a.role === 'demo')}
-    ${a.rating.tags.length ? `<h3 class="h3">손님이 고른 골목 분위기</h3><dl class="rows num">${a.rating.tags.map((t) => row(VIBE.ko[t.k], `${t.n}건`, `평가 ${a.rating.n}건 중`, t.n / a.rating.n)).join('')}</dl>` : ''}
-    ${timelineHtml(a.timeline)}
-    <div class="parts">
-      <div class="part"><h3>손님 <b class="num">${ring(g.score == null ? null : g.score / R.weights.guest, 18, 3)}${g.score == null ? '-' : g.score} / ${R.weights.guest}</b></h3><dl class="rows num">
-        ${row('테이블 QR 이용', `${g.sittings}회`, `목표 주 ${R.target_sittings}회`, g.sittings / R.target_sittings)}
-        ${row('들어온 길', `직접 ${a.ways.direct}, 넘김 ${a.ways.from}, 체험 ${a.ways.tour}`, '팀', null)}
-        ${a.ways.shops.length ? row('손님을 넘긴 가게', a.ways.shops.map((s) => `${esc(s.name)} ${s.n}`).join(', '), '팀', null) : ''}
-        ${row('가게 확인', `${g.visits}건`, '', null)}
-        ${row('가게별 쏠림 (지니)', g.gini == null ? '-' : g.gini.toFixed(2), `${R.gini_ok} 이하`, g.gini == null ? null : 1 - g.gini)}
-        ${row('골목 2차 (가게 2곳 이상)', pct(g.multi), `${R.multi_ok * 100}% 이상`, g.multi == null ? null : g.multi / R.multi_ok)}
-        ${row('골목에 다시 오고 싶다', a.rating.n ? `${pct(a.rating.again)} (평가 ${a.rating.n}건)` : '-', `평가 ${R.min_data.ratings}건부터 반영`, a.rating.again)}
-        ${row('체류 (중앙값)', g.stay_min == null ? '-' : g.stay_min + '분', '2주차 실측 후', null)}
-        ${row('외국어 화면 비율', pct(g.foreign), '', null)}
-      </dl></div>
-      <div class="part"><h3>이웃 <b class="num">${ring(n.score / R.weights.neighbor, 18, 3)}${n.score} / ${R.weights.neighbor}</b></h3><dl class="rows num">
-        ${row('주민 조용해요', n.quiet_rate == null ? `${n.quiet + n.noisy}명` : `${pct(n.quiet_rate)} (${n.quiet}/${n.quiet + n.noisy})`, `${R.quiet_ok * 100}% 이상`, n.quiet_rate == null ? null : n.quiet_rate / R.quiet_ok)}
-        ${row(`${esc(a.dong)} S-DoT 22~01시`, sd ? `평균 ${sd.mean}dB` : '-', `${R.noise_line}dB 주의선`, null)}
-        ${row('50dB 넘은 시간 비율', sd ? pct(sd.over50) : '-', '늘지 않을 것', sd ? 1 - sd.over50 / 0.2 : null)}
-        ${row('옥외영업 민원', '자치구 연동 예정', '', null)}
-      </dl></div>
-      <div class="part"><h3>약속 <b class="num">${ring(p.score == null ? null : p.score / R.weights.promise, 18, 3)}${p.score == null ? '-' : p.score} / ${R.weights.promise}</b></h3><dl class="rows num">
-        ${row('약속 이행률', pct(p.compliance), '90% 이상', p.compliance)}
-        ${row('손님 위반 신고', `${p.reports}건`, '', null)}
-        ${row('약속 가게', `${a.members}곳`, '', null)}
-      </dl>
-      ${a.shops.length ? `<ul class="list">${a.shops.map((s) => `<li><div><div class="nm">${esc(s.name)}</div><div class="k num">약속 ${s.kept}/${s.of}, 확인 손님 ${s.visits}명${s.good + s.bad ? `, 좋았어요 ${s.good}, 아쉬웠어요 ${s.bad}` : ''}${s.reports ? `, 신고 ${s.reports}건` : ''}${s.badge === 'paused' ? ', 배지 정지' : ''}</div></div></li>`).join('')}</ul>` : ''}</div>
-    </div>
-    <p class="why">${a.grade === 'hold' ? esc(a.why.join(', ') || '판정 기준 전') + '. 데이터가 모일 때까지 테이블 수와 시간은 그대로예요.' : `${GRADE[a.grade]}: 다음 주 테이블 ${a.next.tables}개, ${a.open_at}~${a.next.close_at}`}</p>
-  </section>`;
-}
-
-// 본선 대회장: 참가자가 손님(라운지·커넥트홀 테이블)과 주민(3층 개발장)이 되어 만든 기록
 function venue(a, v) {
   const c = v.closed;
   const res = c ? `<p class="rxout"><span>${esc(kst(c.closed_at, true))} 마감: 테이블 ${c.prev_tables} → <b>${c.tables}</b>, 마감 시각 ${esc(c.prev_close)} → <b>${esc(c.close_at)}</b></span><span class="d num">마감 때 기록: 테이블 QR ${c.sittings}회, 가게 확인 ${c.visits}건, 조용해요 ${c.quiet}, 시끄러워요 ${c.noisy}, ${c.score == null ? '판정 보류' : c.score + '점, ' + GRADE[c.grade]}</span></p>` : '';
@@ -322,10 +282,9 @@ function joins() {
       : r.status === 'approved' ? '<button class="btn sm" name="act" value="checked">현장 확인 완료</button><button class="btn sm ghost" name="act" value="reject">반려</button>' : '';
     return b ? `<form class="pickf" data-form="join" data-id="${esc(r.id)}" style="margin-top:8px"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰">${b}</form>` : '';
   };
-  return `<section class="sec"><h2>가게 참여 신청</h2>
-    <p class="sub" style="margin:-6px 0 10px">등록은 무료예요. 승인 전 신청은 손님 화면에 나오지 않아요. 실제 가게는 본인 확인 뒤 처리하고, 이번 시연에서는 (예시) 가게만 현장 확인까지 가요. 현장 확인을 마쳐야 약속이 적용되고 배지가 켜져요.</p>
-    <p class="num" style="font-size:14px">검토 대기 ${c.pending}곳, 현장 확인 대기 ${c.approved}곳, 배지 켜짐 ${c.checked}곳, 본인 확인 대기 ${c.held}곳</p>
-    <p class="sub num" style="margin-top:4px">유료 도움 관심: ${Object.entries(j.wants).map(([k, n]) => `${esc(H[k].ko)} ${n}곳`).join(', ')}</p>
+  return `<section class="sec"><h2>가게 참여 신청 <a class="sub" href="/s/apply/" style="font-size:12.5px;margin-left:6px">신청 화면</a></h2>
+    <div class="jt num">${[[c.pending, '검토 대기'], [c.approved, '현장 확인 대기'], [c.checked, '배지 켜짐'], [c.held, '본인 확인 대기']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+    <p class="sub num" style="margin-top:8px">유료 도움 관심: ${Object.entries(j.wants).map(([k, n]) => `${esc(H[k].ko)} ${n}`).join(', ')}. 승인 전 신청은 손님 화면에 안 나와요.</p>
     ${j.rows.length ? `<ol class="jlist" style="list-style:none;margin-top:10px">${j.rows.map((r) => `<li style="padding:10px 0;border-top:1px solid var(--line)">
       <div><b>${esc(r.name)}</b> <span class="sub">${esc(JST[r.status] || r.status)}</span></div>
       <div class="sub num">${esc(r.alley || '')}, 약속 ${r.kept}/7${r.wants.length ? ', 관심: ' + r.wants.map((w) => esc(H[w]?.ko || w)).join(', ') : ''}, ${esc(kst(r.at, true))}</div>
@@ -340,6 +299,7 @@ async function load() {
   try {
     st.d = await api('/api/scorecard');
     if (!SCREEN) st.joins = await api('/api/joins').catch(() => st.joins || null);
+    if (!SCREEN) st.data = await api('/api/data?alley=' + encodeURIComponent(st.sel)).catch(() => st.data || null);
     trackDelta(st.d);
     if (SCREEN) st.feed = (await api(`/api/feed?alley=${encodeURIComponent(st.sel)}&n=12`)).rows;
     else if (!st.liveAt || Date.now() - st.liveAt > 60000) {

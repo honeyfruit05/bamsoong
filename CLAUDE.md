@@ -50,7 +50,7 @@
 | 팀 영업시간·분위기 입력 | `public/ops/hours.js` | `/api/hours/todo`, `/api/ops/hours`, `/api/ops/vibes` | `handle` 안 |
 | 세 화면 공통 고리와 안내창 | `public/loop.js`, `public/intro.js` | | |
 
-`server/src/index.js`의 `/api/guest/*`와 `/api/ops/summary·queue·picks·area·simulate·field`, `public/ops/nightmap.js`는 지금 어느 화면에서도 부르지 않는 예전 코드다. 지시가 있을 때만 정리한다.
+예전 밤빛지도 코드(`/api/guest/*`, `/api/shop/*`, `/api/ops/summary·queue·picks·area·simulate·field·llm/eval·transit/check`, `public/ops/nightmap.js`, `src/extras.js`, `src/estimate.js`)는 12/18 밤에 지웠다. `src/index.js`는 `bamtable.js`로 넘기기만 한다.
 
 ## 실행
 ```

@@ -57,7 +57,7 @@ assert.equal((await call('POST', '/api/bshop/S99901/menu', { ko: '시험' })).st
 assert.equal((await call('POST', '/api/bshop/S99901/home', {})).status, 401);
 assert.equal((await call('GET', '/api/bshop/S99901/home', null, { 'x-shop-pin': 'wrong' })).status, 401);
 assert.equal((await call('POST', '/api/confirm', { shop: 'S99901', code: sit.json.code }, { 'x-shop-pin': 'wrong' })).status, 401);
-assert.equal((await call('GET', '/api/shop/S99901/info')).status, 401);   // 예전 가게 API도 그대로 막혀 있다
+assert.equal((await call('GET', '/api/shop/S99901/info')).status, 404);   // 예전 가게 API는 정리됐다
 assert.equal(await count("SELECT COUNT(*) n FROM promises WHERE shop_id='S99901' AND v='yes'"), p0);
 assert.equal(await count("SELECT COUNT(*) n FROM menu_items WHERE shop_id='S99901'"), m0);
 // 주간 마감은 계속 운영 토큰이 있어야 한다

@@ -28,7 +28,6 @@ if (process.env.FAKE_AI) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff': 'font/woff', '.woff2': 'font/woff2', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 http.createServer(async (req, res) => {
   // 로컬 확인 전용: 가게 PIN 화면 대신 쿠폰을 바로 확인 처리 (배포 코드에는 없다)
-  if (req.url.startsWith('/__dev/redeem/')) { const id = req.url.split('/').pop(); const c = await DB.prepare('SELECT c.shop_id, c.code, s.shop_pin FROM coupons c JOIN shops s ON s.id=c.shop_id WHERE c.id=?').bind(id).first(); const r = await worker.fetch(new Request('http://x/api/shop/' + c.shop_id + '/redeem', { method: 'POST', headers: { 'content-type': 'application/json', 'x-shop-pin': c.shop_pin }, body: JSON.stringify({ code: c.code }) }), env); res.writeHead(r.status); return res.end(await r.text()); }
   if (req.url.startsWith('/__dev/pin/')) { const c = await DB.prepare('SELECT shop_pin FROM shops WHERE id=?').bind(req.url.split('/').pop()).first(); res.writeHead(200); return res.end(c.shop_pin); }
   const u = new URL(req.url, 'http://x');
   if (u.pathname.startsWith('/api/')) {

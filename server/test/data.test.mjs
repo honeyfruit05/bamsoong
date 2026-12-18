@@ -16,10 +16,18 @@ const call = async (method, path, body, pin) => {
   return { status: res.status, json: await res.json() };
 };
 // 손님 기록: 세 팀이 앉고(한 팀은 일본어), 가게 확인 4번(포차 3, 바 1)
-const codes = [];
-for (const [i, lang] of [[1, 'ko'], [2, 'ja'], [3, 'en']]) codes.push((await call('POST', '/api/visit', { alley: 'DEMO', table: i, g: 'a'.repeat(15) + i, lang })).json.code);
+const codes = [], sits = [];
+for (const [i, lang] of [[1, 'ko'], [2, 'ja'], [3, 'en']]) { const v = (await call('POST', '/api/visit', { alley: 'DEMO', table: i, g: 'a'.repeat(15) + i, lang })).json; codes.push(v.code); sits.push(v.sitting); }
 for (const [shop, pin, c] of [['S90401', 'pin-a', codes[0]], ['S90401', 'pin-a', codes[1]], ['S90401', 'pin-a', codes[2]], ['S90402', 'pin-b', codes[0]]]) assert.equal((await call('POST', '/api/confirm', { shop, code: c }, pin)).status, 200);
 
+// 야장 캐릭터: 평가 2건이면 아직 없고, 3건째에 가장 많이 고른 꼬리표가 붙는다
+const rate = (i, vibes) => call('POST', '/api/rate', { sitting: sits[i], again: true, vibes });
+await rate(0, ['cozy', 'local']); await rate(1, ['cozy']);
+let rt = (await call('GET', '/api/data?alley=DEMO')).json.rating;
+assert.equal(rt.n, 2); assert.equal(rt.need, 1); assert.deepEqual(rt.character, []);
+await rate(2, ['cozy', 'local']);
+rt = (await call('GET', '/api/data?alley=DEMO')).json.rating;
+assert.deepEqual(rt.character, ['cozy', 'local']); assert.deepEqual(rt.tags.map((t) => [t.k, t.n]), [['cozy', 3], ['local', 2]]); assert.equal(rt.again, 1);
 const pub = await call('GET', '/api/data?alley=DEMO');
 assert.equal(pub.status, 200);
 assert.equal(pub.json.guest.sittings, 3); assert.equal(pub.json.guest.visits, 4);

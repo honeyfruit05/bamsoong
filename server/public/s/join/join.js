@@ -11,6 +11,8 @@ async function api(p, body) {
   if (!r.ok) { const e = new Error(j.error || '오류 ' + r.status); e.status = r.status; throw e; }
   return j;
 }
+// 같은 파일이 두 화면을 그린다: /s/join/ 은 골목 데이터만, /s/apply/ 는 참여 신청만
+const APPLY = location.pathname.startsWith('/s/apply');
 const STEP = [['pending', '신청'], ['review', '담당자 검토'], ['approved', '현장 확인'], ['checked', '약속 배지']];
 function mine() {
   const m = st.mine;
@@ -33,7 +35,7 @@ function form() {
         : `<input type="search" id="q" placeholder="가게 이름" aria-label="가게 이름으로 찾기" value="${esc(st.q)}">
            <ul class="found">${st.found.map((s) => `<li><button type="button" data-shop="${esc(s.id)}" data-name="${esc(s.name)}">${esc(s.name)}<small>${esc([s.zone, s.floor].filter(Boolean).join(', '))}</small></button></li>`).join('')}</ul>
            ${st.q && !st.found.length ? '<p class="foot" style="margin-top:6px">찾는 가게가 없어요. 성수 인허가 자료에 있는 가게만 나와요.</p>' : ''}`}
-      <h3>원하는 골목</h3>
+      <h3>참여할 달빛야장</h3>
       <div class="chips">${I.alleys.map((a, i) => `<label><input type="radio" name="alley" value="${esc(a.id)}"${i === 0 ? ' checked' : ''}>${esc(a.name)}</label>`).join('')}</div>
       <h3>일곱 가지 약속 <span class="foot" style="font-weight:400">${kept}/7</span></h3>
       <ul class="plist">${P('guest')}${P('neighbor')}</ul>
@@ -52,20 +54,25 @@ function form() {
 function render() {
   const I = st.info;
   if (!I) { $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 사장님</p><h1>골목 테이블, 우리 가게도</h1><p>${st.msg ? esc(st.msg) : '불러오는 중'}</p>`; return; }
+  const offers = `<section class="pn offers"><h3>무료 <small>유료 도움은 시범 뒤 요금 결정</small></h3>
+      <p class="chipsr"><span>약속 배지</span><span>손님 확인</span><span>넘김 주소</span><span>잔여석 추천 반영</span>${Object.values(I.helps).map((h) => `<span class="paid">${esc(h.ko)}</span>`).join('')}</p>
+    </section>`;
+  const foot = `<p class="foot">이미 참여 중이면 <a class="backlink" href="/s/">가게 화면</a>, 둘러보기만 하려면 <a class="backlink" href="/s/?demo=1">예시 가게 화면</a></p>`;
+  if (APPLY) {
+    $('#main').innerHTML = `
+    <p class="kicker jtop"><span><b>밤테이블</b> 가게 참여 신청</span><a class="backlink" href="/s/join/">골목 데이터</a></p>
+    ${mine()}${offers}${form()}${foot}`;
+    return;
+  }
   $('#main').innerHTML = `
-    <p class="kicker"><b>밤테이블</b> 공급자 플랫폼</p>
-    ${mine()}
+    <p class="kicker jtop"><span><b>밤테이블</b> 공급자 플랫폼</span><a class="backlink" href="/s/apply/">참여 신청</a></p>
     <div class="dalleys" role="group" aria-label="골목">${I.alleys.map((a) => `<button type="button" data-dalley="${esc(a.id)}" aria-pressed="${a.id === st.dsel}">${esc(a.name)}</button>`).join('')}</div>
     ${st.data ? dataHtml(st.data) : '<p class="empty">불러오는 중</p>'}
     <section class="pn lockp"><h3>가입 가게만 <small>우리 가게 숫자</small></h3>
       <div class="tiles locked">${['우리 가게 이용', '골목 안 몫', '이용 순위', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님'].map((t) => `<div class="tile"><b class="num">🔒</b><span>${t}</span></div>`).join('')}</div>
-      <p class="jacts"><a class="btn" href="#jf">무료 가입</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
+      <p class="jacts"><a class="btn" href="/s/apply/">무료 가입</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
     </section>
-    <section class="pn offers"><h3>무료 <small>유료 도움은 시범 뒤 요금 결정</small></h3>
-      <p class="chipsr"><span>약속 배지</span><span>손님 확인</span><span>넘김 주소</span><span>잔여석 추천 반영</span>${Object.values(I.helps).map((h) => `<span class="paid">${esc(h.ko)}</span>`).join('')}</p>
-    </section>
-    ${form()}
-    <p class="foot">이미 참여 중이면 <a class="backlink" href="/s/">가게 화면</a>, 둘러보기만 하려면 <a class="backlink" href="/s/?demo=1">예시 가게 화면</a></p>`;
+    ${foot}`;
 }
 let qTimer;
 document.addEventListener('input', (e) => {
@@ -120,6 +127,6 @@ async function loadMine() {
 (async () => {
   render();
   try { st.info = await api('/api/join/info'); } catch (e) { st.msg = '불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; return render(); }
-  await loadMine();
+  if (APPLY) return loadMine();
   if (st.info.alleys[0]) loadData(st.info.alleys[0].id);
 })();

@@ -40,9 +40,11 @@ assert.equal(after.rating.n, before.rating.n + 1);
 assert.deepEqual(after.rating.tags, [{ k: 'cozy', n: 1 }]);
 assert.notEqual(after.trend.score, before.trend.score);
 
-// 다른 가게는 PIN 없이 아무것도 열리지 않는다 (같은 골목의 예시 가게와 실제 성수 가게)
+// 실제 가게는 PIN 없이 아무것도 열리지 않는다. 시연용 가상 가게(S99)는 보기만 열리고 메뉴와 약속은 못 바꾼다 (12/19)
 const real = (await DB.prepare("SELECT id FROM shops WHERE id NOT LIKE 'S999%' LIMIT 1").first()).id;
-for (const id of ['S99902', real]) {
+assert.equal((await call('GET', '/api/bshop/S99902/home')).status, 200);
+for (const w of ['pledge', 'menu']) assert.equal((await call('POST', `/api/bshop/S99902/${w}`, {})).status, 401);
+for (const id of [real]) {
   assert.equal((await call('GET', `/api/bshop/${id}/home`)).status, 401);
   assert.equal((await call('POST', '/api/confirm', { shop: id, code: sit.json.code })).status, 401);
 }

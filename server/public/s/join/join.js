@@ -19,9 +19,10 @@ function mine() {
   const m = st.mine;
   if (!m) return '';
   const at = { pending: 1, approved: 2, checked: 4 }[m.status] ?? 1;
-  const note = { pending: '담당자가 약속과 메뉴를 보고 있어요.', approved: '승인됐어요. 담당자가 가게에 들러 약속을 확인하면 배지가 켜져요.', checked: '현장 확인을 마쳤어요. 약속 가게 배지가 켜지고 손님 테이블 화면에 메뉴가 올라가요.', held: '실제 가게 신청은 사장님 본인인지 확인한 뒤 처리해요. 이번 시연에서는 여기서 멈춰요.', rejected: '이번 신청은 반려됐어요. 약속을 고쳐 다시 낼 수 있어요.' }[m.status];
+  const note = { pending: '담당자가 보고 있어요. 승인되면 이 화면이 가게 관리 화면으로 바로 바뀌어요.', approved: '승인됐어요. 이제 가게 관리 화면을 쓸 수 있어요. 담당자가 가게에 들러 약속을 확인하면 배지가 켜져요.', checked: '현장 확인을 마쳤어요. 약속 가게 배지가 켜지고 손님 테이블 화면에 메뉴가 올라가요.', held: '실제 가게 신청은 사장님 본인인지 확인한 뒤 처리해요. 이번 시연에서는 여기서 멈춰요.', rejected: '이번 신청은 반려됐어요. 약속을 고쳐 다시 낼 수 있어요.' }[m.status];
   const steps = m.status === 'held' || m.status === 'rejected' ? '' : `<ol class="steps">${STEP.map(([, t], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><i>${i < at ? '✓' : i + 1}</i>${t}</li>`).join('')}</ol>`;
   return `<section class="sec"><h2>내 신청 <small>${esc(m.name)}${m.alley ? ', ' + esc(m.alley) : ''}</small></h2>${steps}<p class="foot" style="margin-top:6px">${esc(note)}</p>
+    ${m.status === 'approved' || m.status === 'checked' ? '<p><a class="btn" href="/s/?mine=1" style="display:inline-flex;align-items:center;text-decoration:none">가게 관리 화면 열기</a></p>' : ''}
     <p><button class="btn sm ghost" type="button" id="refresh">상태 다시 보기</button> ${m.status === 'rejected' || m.status === 'checked' ? '<button class="btn sm ghost" type="button" id="again">새로 신청하기</button>' : ''}</p></section>`;
 }
 // 참여 신청 (시안 6): 가게, 들어갈 달빛야장, 내놓을 테이블, 야장 마감, 참여하면 하는 일. 메뉴와 약속은 승인 뒤 가게 화면에서
@@ -46,7 +47,7 @@ function form() {
       <div class="plans" role="radiogroup" aria-label="요금제">${Object.entries(I.plans || {}).map(([k, x]) => `<button type="button" role="radio" data-plan="${k}" aria-checked="${k === (st.plan || 'basic')}"><b>${esc(x.ko)}</b><span class="num">${esc(x.label || '')}</span><small>${x.has.map((h) => `<span class="pi">${esc(h)}</span>`).join('')}</small></button>`).join('')}</div>
       <p class="lb">참여하면 하는 일</p>
       <ul class="agr">${I.agree.map((k) => `<li><label><input type="checkbox" data-ag="${k}"${st.agree.has(k) ? ' checked' : ''}><span>${esc(AGREE[k])}</span></label></li>`).join('')}</ul>
-      <p class="pinnote">신청하면 가게 PIN은 문자 대신 현장에서 전달돼요. 결제는 담당자 확인 뒤 따로 안내해요</p>
+      <p class="pinnote">승인되면 이 기기에서 가게 관리 화면이 바로 열려요. 결제는 담당자 확인 뒤 따로 안내해요</p>
       <button class="btn go"${st.busy ? ' disabled' : ''}>신청하기</button>
       ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
     </form>`;
@@ -135,7 +136,7 @@ document.addEventListener('submit', async (e) => {
   if (st.agree.size < st.info.agree.length) { st.ok = false; st.msg = '참여하면 하는 일 세 가지에 모두 동의해 주세요'; return rerender(); }
   const body = { shop: st.shop.id, alley: st.alley, tables: st.tables, close: $('#close').value, agree: [...st.agree], plan: st.plan || 'basic' };
   st.busy = true; rerender();
-  try { const r = await api('/api/join', body); ls.set('join', r.id); st.editing = false; st.msg = ''; st.busy = false; await loadMine(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  try { const r = await api('/api/join', body); ls.set('join', r.id); ls.set('joinkey', r.key || null); st.editing = false; st.msg = ''; st.busy = false; await loadMine(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   catch (err) { st.busy = false; st.ok = false; st.msg = err.message; rerender(); }
 });
 async function loadMine() {
@@ -143,6 +144,14 @@ async function loadMine() {
   st.mine = id ? await api('/api/join/' + encodeURIComponent(id)).catch((e) => { if (e.status === 404) ls.set('join', null); return null; }) : null;
   render();
 }
+// 검토를 기다리는 동안 4초마다 보고, 승인되는 순간 가게 관리 화면으로 넘어간다
+setInterval(async () => {
+  if (!APPLY || document.hidden || st.mine?.status !== 'pending') return;
+  const m = await api('/api/join/' + encodeURIComponent(ls.get('join'))).catch(() => null);
+  if (!m || m.status === 'pending') return;
+  if (m.status === 'approved' || m.status === 'checked') { location.href = '/s/?mine=1'; return; }
+  st.mine = m; render();
+}, 4000);
 (async () => {
   render();
   try { st.info = await api('/api/join/info'); } catch (e) { st.msg = '불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; return render(); }

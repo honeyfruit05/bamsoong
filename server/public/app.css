@@ -819,3 +819,22 @@ li.ng .ngs b { font-weight: 700; font-size: 14px; }
 .mine dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--ink); }
 .hold-x.mine-cx { color: #FFB347; }
 .ngdemo { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); margin-left: 4px; color: var(--ink-2); }
+
+/* 폰 아래 창: 손잡이는 늘 위에 붙고, 접힘·반·전체 세 높이를 끌어서 오간다 (12/19) */
+@media (max-width: 719px) {
+  .sheet { scroll-padding-top: 30px; }
+  .sheet .grab { position: sticky; top: -8px; z-index: 3; width: auto; height: 26px; margin: -8px calc(-18px - var(--safe-r)) 4px calc(-18px - var(--safe-l)); border-radius: 18px 18px 0 0; background: var(--sheet); touch-action: none; }
+  .sheet .grab::before { inset: 0; }
+  .sheet .grab::after { content: ''; position: absolute; left: 50%; top: 10px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgba(255, 255, 255, 0.34); }
+  .sheet .hrow, .sheet .head { touch-action: none; }
+  .app[data-view='home'] .sheet:has(.ngd) { max-height: 56vh; max-height: 56dvh; }
+  .app[data-view] .sheet.full:not(.closed) { max-height: calc(100vh - 116px - var(--safe-t)); max-height: calc(100dvh - 116px - var(--safe-t)); }
+}
+.satline { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--lamp-ink); }
+#north { display: grid; top: calc(156px + var(--safe-t)); bottom: auto; }
+#north[hidden] { display: none; }
+.app:has(#routeBar) #north { top: calc(250px + var(--safe-t)); }
+@media (max-width: 719px) {
+  .app[data-view] .sheet.closed.min.min.min { max-height: calc(44px + var(--safe-b)) !important; }
+  .app[data-view='home']:has(.sheet.min) .fab:not(#north), .app[data-view='home']:has(.sheet.min) .tourbtn { bottom: calc(56px + var(--safe-b)) !important; }
+}

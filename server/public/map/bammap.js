@@ -205,10 +205,9 @@ export function createBamMap(container, { L, lang = 'en', dim = 0.85, center = [
     minZoom: 9, maxZoom: 19,
     maxBounds: [[126.30, 37.05], [127.70, 38.05]],   // 서울 전역과 여유 (화면 밖으로 지도가 끊기지 않게)
     pixelRatio: Math.min(devicePixelRatio || 1, 2),
-    attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: false, pitchWithRotate: false, touchPitch: false,
     fadeDuration: reduce ? 0 : 150, refreshExpiredTiles: false
   });
-  map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: true }), attrib);
   let lastAlleys = '', curDim = dim, curLang = lang, picked = null;
@@ -272,7 +271,7 @@ export function createBamMap(container, { L, lang = 'en', dim = 0.85, center = [
       picked = i;
       if (i != null && map.getSource('lights')) map.setFeatureState({ source: 'lights', id: i }, { sel: true });
     },
-    ease(lng, lat, zoom, padding) { map.easeTo({ center: [lng, lat], zoom, padding, duration: reduce ? 0 : 700 }); }
+    ease(lng, lat, zoom, padding) { const p = padding; map.easeTo({ center: [lng, lat], zoom, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2], duration: reduce ? 0 : 700 });   /* padding으로 주면 지도에 남아 다음 fit이 어긋난다 */ }
   };
   return api;
 }

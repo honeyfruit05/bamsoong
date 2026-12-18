@@ -865,8 +865,20 @@ export const PLANS = {
 export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '값은 고정이에요. 가게마다 한 달 상한을 두고, 같은 기기에서 다시 누른 건 세지 않을 예정이에요.' };
 const JOIN_ID = /^J[0-9a-f]{12}$/;
 const JOIN_MAX_PENDING = 300;
-const isExample = (name) => String(name || '').includes('(예시)');
+// 예시 가게: 번호가 S99로 시작하는 가상 가게(이름에는 표시하지 않는다) 또는 이름에 '(예시)'
+const isExample = (id, name) => /^S99\d{3}$/.test(String(id || '')) || String(name || '').includes('(예시)');
 const cut = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+// 승인된 신청을 낸 기기는 PIN 없이 그 가게 화면을 연다 (12/19 은수). 신청 번호는 목록에 보이므로, 신청한 기기에만 주는 열쇠를 함께 본다
+async function joinKey(env, id) {
+  if (!env.OPS_TOKEN) return null;
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`join:${id}:${env.OPS_TOKEN}`));
+  return [...new Uint8Array(h)].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function joinAuth(env, shopId, head) {
+  const [id, key] = String(head || '').split('.');
+  if (!JOIN_ID.test(id) || !key || key !== await joinKey(env, id)) return false;
+  return !!(await env.DB.prepare("SELECT 1 FROM join_requests WHERE id=? AND shop_id=? AND status IN ('approved','checked')").bind(id, shopId).first());
+}
 async function joinInfo(env) {
   const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'pilot' THEN 0 ELSE 1 END, id").all()).results;
   const alleys = [];
@@ -877,7 +889,7 @@ async function joinShops(env, q) {
   q = cut(q, 20);
   if (!q) return J({ rows: [] });
   const like = '%' + q.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
-  const rows = (await env.DB.prepare("SELECT id, name, zone, floor FROM shops WHERE name LIKE ? ESCAPE '\\' AND exists_state != 'closed' ORDER BY CASE WHEN name LIKE '%(예시)%' THEN 0 ELSE 1 END, length(name), name LIMIT 8").bind(like).all()).results;
+  const rows = (await env.DB.prepare("SELECT id, name, zone, floor FROM shops WHERE name LIKE ? ESCAPE '\\' AND exists_state != 'closed' ORDER BY CASE WHEN id LIKE 'S99%' OR name LIKE '%(예시)%' THEN 0 ELSE 1 END, length(name), name LIMIT 8").bind(like).all()).results;
   return J({ rows });
 }
 export const JOIN_TABLES = [1, 10], JOIN_CLOSE = ['21:00', '21:30', '22:00', '22:30', '23:00', '23:30', '00:00', '00:30', '01:00'], JOIN_AGREE = ['confirm', 'seats', 'score'];
@@ -916,18 +928,18 @@ async function joinApply(env, body) {
   const old = await env.DB.prepare("SELECT id FROM join_requests WHERE shop_id=? AND status='pending'").bind(shopId).first();
   if (old) {
     await env.DB.prepare('UPDATE join_requests SET alley_id=?, promises=?, menu=?, hours=?, line=?, wants=?, at=? WHERE id=?').bind(...vals, old.id).run();
-    return J({ id: old.id, status: 'pending', example: isExample(shop.name), again: true });
+    return J({ id: old.id, key: await joinKey(env, old.id), status: 'pending', example: isExample(shop.id, shop.name), again: true });
   }
   const n = await env.DB.prepare("SELECT COUNT(*) n FROM join_requests WHERE status='pending'").first();
   if (n.n >= JOIN_MAX_PENDING) return J({ error: '검토를 기다리는 신청이 많이 밀려 있어요. 잠시 뒤에 다시 내 주세요' }, 429);
   const id = rid('J');
   await env.DB.prepare('INSERT INTO join_requests (id, shop_id, alley_id, promises, menu, hours, line, wants, at, status) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(id, shopId, ...vals, 'pending').run();
-  return J({ id, status: 'pending', example: isExample(shop.name) });
+  return J({ id, key: await joinKey(env, id), status: 'pending', example: isExample(shop.id, shop.name) });
 }
 async function joinStatus(env, id) {
   if (!JOIN_ID.test(String(id || ''))) return J({ error: '신청을 찾지 못했어요' }, 404);
-  const r = await env.DB.prepare('SELECT j.id, j.status, j.at, j.decided_at, s.name, a.name alley FROM join_requests j JOIN shops s ON s.id=j.shop_id LEFT JOIN alleys a ON a.id=j.alley_id WHERE j.id=?').bind(id).first();
-  return r ? J({ ...r, example: isExample(r.name) }) : J({ error: '신청을 찾지 못했어요' }, 404);
+  const r = await env.DB.prepare('SELECT j.id, j.shop_id, j.status, j.at, j.decided_at, s.name, a.name alley FROM join_requests j JOIN shops s ON s.id=j.shop_id LEFT JOIN alleys a ON a.id=j.alley_id WHERE j.id=?').bind(id).first();
+  return r ? J({ ...r, example: isExample(r.shop_id, r.name) }) : J({ error: '신청을 찾지 못했어요' }, 404);
 }
 // 성적표용 목록. 실제 가게 신청은 본인 확인 전이라 이름과 약속 수, 유료 도움 관심만 보이고 적어 낸 글은 내려 주지 않는다
 async function joinList(env) {
@@ -936,7 +948,7 @@ async function joinList(env) {
   const count = { pending: 0, approved: 0, held: 0, checked: 0, rejected: 0 }, wants = Object.fromEntries(Object.keys(HELPS).map((k) => [k, 0]));
   for (const r of all) { count[r.status] = (count[r.status] || 0) + 1; for (const w of JSON.parse(r.wants || '[]')) if (w in wants) wants[w]++; }
   return J({ count, wants, helps: HELPS, rows: rows.map((r) => {
-    const ex = isExample(r.name), p = JSON.parse(r.promises || '{}');
+    const ex = isExample(r.shop_id, r.name), p = JSON.parse(r.promises || '{}');
     const base = { id: r.id, shop: r.shop_id, name: r.name, alley: r.alley, status: r.status, at: r.at, decided_at: r.decided_at, example: ex, kept: PKEYS.filter((k) => p[k] === 'yes').length, wants: JSON.parse(r.wants || '[]') };
     return ex ? { ...base, menu: JSON.parse(r.menu || '[]'), hours: r.hours, line: r.line } : base;
   }) });
@@ -945,7 +957,7 @@ async function joinList(env) {
 async function joinDecide(env, body) {
   const r = JOIN_ID.test(String(body.id || '')) ? await env.DB.prepare('SELECT j.*, s.name FROM join_requests j JOIN shops s ON s.id=j.shop_id WHERE j.id=?').bind(body.id).first() : null;
   if (!r) return J({ error: '신청을 찾지 못했어요' }, 404);
-  const ex = isExample(r.name);
+  const ex = isExample(r.shop_id, r.name);
   let to = null;
   if (body.act === 'approve' && r.status === 'pending') to = ex ? 'approved' : 'held';
   if (body.act === 'reject' && ['pending', 'approved', 'held'].includes(r.status)) to = 'rejected';
@@ -953,6 +965,8 @@ async function joinDecide(env, body) {
   if (!to) return J({ error: '지금 상태에서는 할 수 없어요' }, 409);
   await env.DB.prepare('UPDATE join_requests SET status=?, decided_at=? WHERE id=?').bind(to, now(), r.id).run();
   let member = null;
+  // 관리 화면이 바로 쓸 수 있게, 어느 야장에도 없던 예시 가게는 신청한 야장에 넣는다 (배지는 현장 확인 뒤)
+  if (to === 'approved' && r.alley_id) await env.DB.prepare('INSERT INTO alley_shops (alley_id, shop_id) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM alley_shops WHERE shop_id=?2)').bind(r.alley_id, r.shop_id).run();
   if (to === 'checked') {
     const inAlley = await env.DB.prepare('SELECT 1 FROM alley_shops WHERE shop_id=?').bind(r.shop_id).first();
     if (inAlley) member = (await (await pledge(env, r.shop_id, JSON.parse(r.promises || '{}'))).json()).member;
@@ -1138,8 +1152,8 @@ async function ask(env, body) {
 
 // 3분 체험(/tour/)에서 PIN 없이 여는 가상 가게 한 곳. 첫 화면 보기, 골목 데이터 보기(읽기만), 손님 번호 확인만 열고, 약속과 메뉴는 PIN이 있어야 한다.
 // PIN을 보냈다면 이 가게도 평소처럼 확인한다 (틀린 PIN은 401)
-const TOUR_SHOP = 'S99901';
-const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'data' && M === 'GET') || (what === 'confirm' && M === 'POST') || (what === 'promo' && M === 'POST'));
+// 12/19 은수: 시연 단계라 가상 가게(S99로 시작)는 PIN 없이 연다. 메뉴와 약속 바꾸기는 모두가 보는 화면이라 그대로 PIN이 있어야 한다. 실제 가게는 늘 PIN
+const tourOpen = (shopId, pin, what, M) => typeof shopId === 'string' && /^S99\d{3}$/.test(shopId) && !pin && ((what === 'home' && M === 'GET') || (what === 'data' && M === 'GET') || (what === 'confirm' && M === 'POST') || (what === 'promo' && M === 'POST') || (what === 'seats' && M === 'POST'));
 
 export async function handle(env, request, url, body, { shopAuth }) {
   const p = url.pathname, M = request.method;
@@ -1204,7 +1218,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (m) {
     const shopId = m[1] || body.shop;
     const pin = request.headers.get('x-shop-pin');
-    const au = tourOpen(shopId, pin, m[2] || 'confirm', M) || await shopAuth(env, shopId, pin);
+    const au = await joinAuth(env, shopId, request.headers.get('x-shop-key')) || tourOpen(shopId, pin, m[2] || 'confirm', M) || await shopAuth(env, shopId, pin);
     if (au === 'locked') return J({ error: 'PIN을 여러 번 틀려서 잠시 막았어요. 15분 뒤에 다시 넣어 주세요' }, 429);
     if (au !== true) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
     if (p === '/api/confirm' && M === 'POST') return confirm(env, shopId, body);

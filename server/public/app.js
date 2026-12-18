@@ -97,6 +97,15 @@ if (THEME === 'night') { document.documentElement.dataset.theme = 'night'; usePa
 let BM = null;
 try { BM = createBamMap($('#map'), { lang: st.lang, dim: st.view === 'home' ? 0.85 : 0.4 }); } catch { $('#map').classList.add('nomap'); }
 const MAP = BM && BM.map;
+// 지도를 돌리면(두 손가락, PC는 오른쪽 단추로 끌기) 나오고, 누르면 다시 북쪽이 위로 온다
+if (MAP) {
+  const n = document.createElement('button'); n.id = 'north'; n.className = 'fab'; n.type = 'button'; n.hidden = true;
+  n.setAttribute('aria-label', { ko: '북쪽을 위로', en: 'North up', ja: '北を上に', 'zh-CN': '北朝上', 'zh-TW': '北朝上' }[st.lang] || 'North up');
+  n.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2l4 9H7z" fill="#FF6B5E"/><path d="M11 20l4-9H7z" fill="currentColor"/></svg>';
+  n.addEventListener('click', () => MAP.easeTo({ bearing: 0, duration: 300 }));
+  $('#app').appendChild(n);
+  MAP.on('rotate', () => { const b = MAP.getBearing(); n.hidden = Math.abs(b) < 1; n.firstChild.style.transform = `rotate(${-b}deg)`; });
+}
 // 지도가 보이는 칸 (위쪽 줄과 아래 시트를 뺀 곳)
 function pad(extra = 0) {
   const desk = innerWidth >= 720;
@@ -156,8 +165,9 @@ function syncMap() {
   // 대회장 골목 이름이 '지금 여기' 바로 옆이면 '지금 여기' 글자는 빼고, 골목 이름은 점 위로 올린다
   const nearIds = new Set(st.view === 'home' && st.map ? st.map.alleys.filter((a) => metersTo([a.lng, a.lat], L.venue) < 120).map((a) => a.id) : []);
   if (st.view !== 'home') mark('you', L.venue, '<span class="me"></span>', 'you');
-  if (st.view === 'home' && st.map) {
-    for (const a of st.map.alleys.filter(inMood)) {
+  const table = st.view === 'table';
+  if ((st.view === 'home' || table) && st.map) {
+    for (const a of st.map.alleys.filter((x) => table ? x.id === st.alley : inMood(x))) {
       // 야장 세 곳(대회장, 성수 시범)은 별빛: 번짐 = 활기, 글자 = 남은 테이블. 만석은 어둡게 하지 않고 '만석'이라고 쓴다
       const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw;   // 지도의 모든 야장(대회장, 성수 시범, 달빛야장, 제안 골목)이 빛으로
       const left = star ? seatTxt(nw) : null;
@@ -165,7 +175,7 @@ function syncMap() {
       const cty = star ? nw.char?.type || null : null;
       const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
       const sub = [a.role === 'demo' ? T('here') : null, ch, a.role === 'demo' || a.role === 'pilot' ? left : null, nw?.demo && a.role !== 'demo' && a.role !== 'pilot' ? RATE[st.lang].demo : null].filter(Boolean).join(', ');   // 시연 밝기를 쓴 먼 야장은 '시연 기록'
-      const m = mark('a:' + a.id, lightAt(a), `<span class="apin num${star ? ' light' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${Math.max(0.15, nw.act)};--t:${cty ? TCOL[cty] : '#FFD9A0'}"` : ''}>${star ? '' : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isLit(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => ((a.role === 'demo' || a.role === 'pilot') && st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id) ? openNow(a.id) : openAlley(a.id)));   // 표시가 처음 만들어질 때의 값이 아니라 누를 때의 값으로 정한다
+      const m = mark('a:' + a.id, lightAt(a), `<span class="apin num${star ? ' light' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${Math.max(0.15, nw.act)};--t:${cty ? TCOL[cty] : '#FFD9A0'}"` : ''}>${star ? '' : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isLit(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}${table ? ' mini' : ''}`, () => st.view === 'table' ? null : ((a.role === 'demo' || a.role === 'pilot') && st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id) ? openNow(a.id) : openAlley(a.id)));   // 표시가 처음 만들어질 때의 값이 아니라 누를 때의 값으로 정한다
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
   }
@@ -187,7 +197,7 @@ function declutterAlleys() {
   const bottom = $('#sheet').getBoundingClientRect().top;
   // 지금 보고 있는 묶음(서울 달빛야장, 제안 골목)의 이름표가 먼저 자리를 잡는다
   const ROLE = { all: ['demo', 'dalbit', 'proposed', 'pilot'], near: ['demo', 'pilot'], dalbit: ['dalbit'], prop: ['proposed'] }[st.focus || 'near'] || ['demo', 'pilot'];
-  const ms = [...marks.entries()].filter(([k]) => k.startsWith('a:')).map(([, m]) => m).sort((a, b) => (ROLE.includes(b.role) - ROLE.includes(a.role)) || a.d - b.d);
+  const ms = [...marks.entries()].filter(([k]) => k.startsWith('a:')).map(([, m]) => m).sort((a, b) => ((b.el.dataset.alley === st.nowSel) - (a.el.dataset.alley === st.nowSel)) || (ROLE.includes(b.role) - ROLE.includes(a.role)) || a.d - b.d);
   const W = innerWidth, pins = [];
   // 지도 위에 떠 있는 단추(대회장으로, 칩 줄)도 이름표가 피해 갈 자리다
   const kept = ['#recenter', '#chips'].map((q2) => $(q2)).filter((el) => el && el.offsetParent).map((el) => el.getBoundingClientRect());
@@ -226,7 +236,7 @@ function declutter() {
   }
 }
 MAP?.on('moveend', declutter);
-MAP?.on('dragstart', () => { if (st.view === 'home' && st.sheetOpen) { st.sheetOpen = false; sheet.classList.add('closed'); sheet.scrollTop = 0; } });
+MAP?.on('dragstart', () => { if (st.view === 'home' && st.sheetOpen) setSheet(0); });
 // 골목 칸을 눌러도 그 골목이 열린다 (집 화면)
 MAP?.on('click', (e) => {
   if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;   // 이름표, 카드를 누른 것은 지도 누르기가 아니다
@@ -561,7 +571,7 @@ function viewGuide() {
 }
 
 function render() {
-  if (st.sheetFor !== st.view) { st.sheetFor = st.view; st.sheetOpen = st.view !== 'home'; }
+  if (st.sheetFor !== st.view) { sheet.scrollTop = 0; st.sheetFor = st.view; st.sheetOpen = st.view !== 'home'; st.sheetFull = st.sheetMin = false; }
   if (card && (card.view !== st.view || card.lang !== st.lang)) closeLight();
   $('#app').dataset.view = st.view;
   document.documentElement.lang = st.lang; $('#qIn').placeholder = E('q_ph'); $('#qIn').setAttribute('aria-label', E('q_ph'));
@@ -569,8 +579,7 @@ function render() {
   chips();
   sheet.innerHTML = st.view === 'table' ? viewTable() : st.view === 'guide' ? viewGuide() : st.view === 'ride' ? viewRide() : viewHome();
   legend();
-  sheet.classList.toggle('closed', !st.sheetOpen);
-  if (!st.sheetOpen) sheet.scrollTop = 0;
+  setSheet(st.sheetOpen ? (st.sheetFull ? 2 : 1) : st.sheetMin ? -1 : 0);
   homePill(); holdPill();
   syncMap();
 }
@@ -672,7 +681,7 @@ const TITLE_I = (() => { const m = parseInt(q.get('m'), 10); return m >= 1 && m 
 const ngTitle = () => (TITLES[st.lang] || TITLES.en)[TITLE_I];
 // 지도의 빛을 누르면: 목록을 펼치고 그 야장을 연다 (캐릭터와 자세한 숫자가 있는 창)
 function openNow(id) {
-  st.nowSel = id; st.sheetOpen = true; sheet.classList.remove('closed'); render();
+  st.nowSel = id; setSheet(st.sheetFull ? 2 : 1); render(); focusLight(id);
   const li = sheet.querySelector(`li.ng[data-ng="${CSS.escape(id)}"]`); if (li) li.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 // 야장 캐릭터: 가만히 있을 때 살짝 숨 쉬고, 누르면 뛰어오른다. 성수 두 곳과 대회장은 시연 평가로 정해진 유형이라 '시연 기록'
@@ -741,6 +750,9 @@ async function sendRate() {
   } catch { toast(RATE[st.lang].err); }
   st.rateBusy = false; render();
 }
+// 앉은 직후: 앉았다는 말과 주문 번호, 바로 밑에 메뉴
+const SIT_T = { ko: '자리에 앉았어요. 아래에서 메뉴를 골라 주문하세요.', en: 'You are seated. Pick a menu below to order.', ja: '着席しました。下のメニューから注文できます。', 'zh-CN': '已入座。请在下方选菜下单。', 'zh-TW': '已入座。請在下方選菜點餐。' };
+const EX_T = { ko: '시연용으로 만든 가상 가게예요.', en: 'These are made-up shops for the demo.', ja: 'デモ用の架空のお店です。', 'zh-CN': '以下为演示用的虚构店铺。', 'zh-TW': '以下為示範用的虛構店家。' };
 function viewTable() {
   const m = st.menu;
   const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
@@ -761,17 +773,18 @@ function viewTable() {
       <div class="cp-stub"><div class="cp-seals">${stub}</div><span class="num">${esc(U('stamps', { n: done.length }))}</span></div>
     </div>${done.length >= 2 ? `<p class="round2">${esc(T('round2', { n: done.length }))}</p>` : ''}` : '';
   const promised = `<p class="promised"><span>${esc(T('promised'))}</span>${GUEST_P.map((k) => `<em>${ICON.ok}${esc(T('p_' + k))}</em>`).join('')}</p>`;
-  const shops = m.shops.length ? (m.shops.some((x) => x.seat) ? `<p class="seatorder">${esc(T('seatorder'))}</p>` : '') + `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p>`;
+  const shops = m.shops.length ? (m.shops.some((x) => /^S99/.test(x.id)) ? `<p class="hint">${esc(EX_T[st.lang] || EX_T.en)}</p>` : '') + (m.shops.some((x) => x.seat) ? `<p class="seatorder">${esc(T('seatorder'))}</p>` : '') + `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p>`;
   return `<div class="grab"></div>
   <div class="head place">${back}<div class="pt"><h2>${esc(nameOf(a))}</h2>${st.lang === 'ko' ? '' : `<span class="roman">${esc(shortName(a.name))}</span>`}<span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
   <p class="pstat num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
+  ${st.sitting ? `<p class="satline" role="status">${esc(SIT_T[st.lang] || SIT_T.en)}</p>${ticket}${rating(m, done)}${shops}` : ''}
   <div class="acts">
     <button class="act" type="button" data-route="${esc(a.id)}">${IC.route}<span>${esc(U('route'))}</span></button>
     ${sat() ? `<button class="act" type="button" data-act="home">${IC.home}<span>${esc(U('home'))}</span></button>` : ''}
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${ticket}${seatLine(a.id)}${rating(m, done)}${typeHtml(m.loop?.rating?.an ? m.loop.rating : st.now?.alleys.find((x) => x.id === a.id)?.char, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot' || !!st.now?.alleys.find((x) => x.id === a.id)?.char?.type) || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
+  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${seatLine(a.id)}${typeHtml(m.loop?.rating?.an ? m.loop.rating : st.now?.alleys.find((x) => x.id === a.id)?.char, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot' || !!st.now?.alleys.find((x) => x.id === a.id)?.char?.type) || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${st.sitting ? '' : shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }
@@ -1009,7 +1022,7 @@ async function startRoute(id) {
   let r = null;
   try { r = (await j(`/api/route?flng=${start[0]}&flat=${start[1]}&tlng=${to[0]}&tlat=${to[1]}`)).route; } catch { r = null; }
   st.route = { id, to, coords: r?.coords || [start, to], m: r?.m ?? meters(start, to), s: r?.s ?? null, line: !r, venue: !from };
-  st.sheetOpen = false; sheet.classList.add('closed'); holdPill();
+  setSheet(-1); holdPill();
   drawRoute(); routeTick();
   setTimeout(() => { if (!st.route) return; MAP.stop(); MAP.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); BM.fit(st.route.coords, { ...pad(40), top: innerWidth >= 720 ? 170 : 240, left: (innerWidth >= 720 ? 480 : 0) + 40, right: 60 }); }, 400);   // 시트가 접힌 뒤 재야 지도 칸이 맞다. 앞선 ease가 남긴 지도 여백을 비워야 맞추기가 실패하지 않는다
 }
@@ -1068,10 +1081,51 @@ function showIntro() {
 }
 
 // ---------------- 동작 ----------------
+// 아래 창의 높이: -1 손잡이만(지도가 다 보이게), 0 접힘, 1 반, 2 전체
+function setSheet(lv) {
+  st.sheetOpen = lv > 0; st.sheetFull = lv === 2; st.sheetMin = lv < 0;
+  sheet.classList.toggle('closed', lv < 1); sheet.classList.toggle('min', lv < 0); sheet.classList.toggle('full', lv === 2);
+  if (lv < 1) sheet.scrollTop = 0;
+}
+// 누른 빛을 창 위에 남은 지도 가운데로. 창은 아직 펼쳐지는 중이라 재지 않고, app.css에 적힌 다 펼친 높이(56%, 야장 62%)로 셈한다
+function focusLight(id) {
+  const a = st.map?.alleys.find((x) => x.id === id) || st.menu?.alley; if (!a || !BM) return;
+  const p = pad(); if (innerWidth < 720) p.bottom = innerHeight * (st.view === 'table' ? 0.62 : 0.56) + 8;
+  setTimeout(() => { if (st.route || (st.view === 'table' ? st.alley : st.nowSel) !== id) return; BM.ease(...lightAt(a), Math.max(MAP.getZoom(), 16), p); }, 60);
+}
+// 폰에서 창을 끌어올리고 끌어내린다. 손잡이와 제목 줄은 언제나, 내용은 더 스크롤할 것이 없는 방향일 때만 창을 움직인다
+sheet.addEventListener('touchstart', (e) => {
+  if (innerWidth >= 720 || e.touches.length > 1) return;
+  const el = e.target, x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, h0 = sheet.getBoundingClientRect().height;
+  const lv = !st.sheetOpen ? (st.sheetMin ? -1 : 0) : st.sheetFull ? 2 : 1, head = !!el.closest('.grab, .hrow, .head');
+  let mode = null, up = 0;
+  const move = (ev) => {
+    const t = ev.touches[0], dx = t.clientX - x0; up = y0 - t.clientY;
+    if (!mode) {
+      if (!dx && !up) return;
+      mode = Math.abs(up) > Math.abs(dx) && (head || (up > 0 ? lv < 2 : sheet.scrollTop <= 0)) ? 'drag' : 'scroll';
+      if (mode === 'drag') { sheet.classList.remove('closed', 'min'); sheet.style.transition = 'none'; }
+    }
+    if (mode !== 'drag') return;
+    if (ev.cancelable) ev.preventDefault();
+    sheet.style.setProperty('max-height', Math.max(44, Math.min(innerHeight - 116, h0 + up)) + 'px', 'important');
+  };
+  const end = (ev) => {
+    el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
+    if (mode !== 'drag') return;
+    void sheet.offsetHeight; sheet.style.transition = ''; sheet.style.removeProperty('max-height');
+    // 끈 방향에 있는 높이 가운데 손을 뗀 곳에서 가장 가까운 것. 조금(40px)만 움직였으면 제자리
+    const H = { '-1': 44, 0: st.view === 'home' ? 176 : 80, 1: innerHeight * 0.55, 2: innerHeight - 116 }, now = h0 + up;
+    const to = [-1, 0, 1, 2].filter((k) => up > 0 ? k > lv : k < lv).sort((a, b) => Math.abs(H[a] - now) - Math.abs(H[b] - now))[0];
+    setSheet(ev.type === 'touchcancel' || Math.abs(up) < 40 || to == null ? lv : to);
+  };
+  // 끄는 중에 목록이 새로 그려져도 놓치지 않게, 누른 요소에 직접 단다
+  el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}, { passive: false });
 sheet.addEventListener('click', async (e) => {
   // 손잡이, 제목 줄을 누르면 목록을 펼치고 접는다. 접혀 있을 때는 어디를 눌러도 펼친다 (단추 빼고)
   const fold = e.target.closest('.grab, .hrow h1, .head h2');
-  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
+  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button')))) return setSheet(st.sheetOpen ? 0 : 1);
   if (e.target.closest('a')) return;   // 길찾기 같은 링크는 그대로 연다
   const b = e.target.closest('button, li.alley-row, li.shop-row, li.ng');
   if (!b) return;
@@ -1097,7 +1151,7 @@ sheet.addEventListener('click', async (e) => {
   if (b.dataset.go === 'home') return back();
   if (b.dataset.alley) return openAlley(b.dataset.alley);
   if (b.dataset.hop) { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); return; }
-  if (b.dataset.ng) { st.nowSel = st.nowSel === b.dataset.ng ? null : b.dataset.ng; const x = st.map?.alleys.find((y) => y.id === b.dataset.ng); render(); if (x && BM && st.nowSel) BM.ease(x.lng, x.lat, Math.max(MAP.getZoom(), 16), pad(40)); return; }
+  if (b.dataset.ng) { if (st.nowSel !== b.dataset.ng) return openNow(b.dataset.ng); st.nowSel = null; return render(); }
   if (b.dataset.rt) { if (b.dataset.rt === 'send') return sendRate(); rateTap(st.rate, b.dataset.rt); return render(); }
   if (b.dataset.repopen) { st.reportFor = b.dataset.repopen; return render(); }
   if (b.dataset.toggle) { const id = b.dataset.toggle; st.open.has(id) ? st.open.delete(id) : st.open.add(id); st.sel = st.menu.shops.findIndex((x) => x.id === id); return render(); }
@@ -1120,6 +1174,7 @@ async function loadMenu() {
   if (st.menu) fitTable();
 }
 function fitTable() {
+  if (innerWidth < 720) return focusLight(st.alley);   // 폰은 창 위 지도가 좁아 빛을 가운데에 둔다
   const pts = [[st.menu.alley.lng, st.menu.alley.lat], ...st.menu.shops.map((s) => [s.lng, s.lat]), ...(AL?.streets?.[st.alley]?.line || [])];
   requestAnimationFrame(() => fit(pts));
 }
@@ -1136,6 +1191,7 @@ async function sitDown() {
     st.sitting = s.sitting; st.code = s.code;
   } catch (err) { st.msg = String(err.message || err); }
   await loadMenu();
+  const first = st.sitting && st.menu?.shops.find((s) => s.menu.length); if (first) { st.open.add(first.id); render(); }
   every(3000, async () => { if (st.view === 'table' && st.sitting) { const before = JSON.stringify(st.menu?.shops.map((x) => x.visited)); try { const m = await j(`/api/menu?alley=${st.alley}&sitting=${st.sitting}`); if (JSON.stringify(m.shops.map((x) => x.visited)) !== before) {
       // 가게가 방금 번호를 확인했다: 도장이 찍히는 순간을 보여 준다
       const was = new Set((st.menu?.shops || []).filter((x) => x.visited).map((x) => x.id));
@@ -1172,7 +1228,7 @@ qRes.addEventListener('click', (e) => {
   const b = e.target.closest('[data-qa]'); if (!b) return;
   const a = st.map.alleys.find((x) => x.id === b.dataset.qa); qRes.hidden = true; qIn.value = ''; qIn.blur();
   if (!a) return;
-  if (st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id)) { openNow(a.id); if (BM) BM.ease(...lightAt(a), Math.max(MAP.getZoom(), 16), pad(40)); }
+  if (st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id)) openNow(a.id);
   else openAlley(a.id);
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.qbox, #qRes')) qRes.hidden = true; });

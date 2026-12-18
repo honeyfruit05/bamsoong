@@ -62,6 +62,12 @@ assert.equal((await DB.prepare("SELECT COUNT(*) n FROM badges WHERE shop_id='S90
 assert.equal((await ops({ id: a.id, act: 'approve' })).json.status, 'approved');
 assert.equal((await DB.prepare("SELECT COUNT(*) n FROM badges WHERE shop_id='S90201'").first()).n, 0, '승인만으로 배지가 켜지지 않는다');
 assert.equal((await call('GET', '/api/join/' + a.id)).json.status, 'approved');
+// 승인된 신청을 낸 기기만 PIN 없이 그 가게를 연다. 열쇠가 없거나 다른 가게면 막힌다
+const K = { 'x-shop-key': `${a2.id}.${a2.key}` }, home = (id, h) => call('GET', `/api/bshop/${id}/home`, null, h);
+assert.match(a2.key, /^[0-9a-f]{32}$/); assert.ok(!JSON.stringify((await call('GET', '/api/joins')).json).includes(a2.key));
+assert.equal((await home('S90201', K)).status, 200);
+assert.equal((await home('S90202', K)).status, 401);
+for (const h of [{}, { 'x-shop-key': a2.id }, { 'x-shop-key': a2.id + '.' }, { 'x-shop-key': a2.id + '.null' }]) assert.equal((await home('S90201', h)).status, 401);
 const c = (await ops({ id: a.id, act: 'checked' })).json;
 assert.equal(c.status, 'checked'); assert.equal(c.member, true);
 assert.equal((await DB.prepare("SELECT state FROM badges WHERE shop_id='S90201'").first()).state, 'on');
@@ -70,6 +76,7 @@ assert.equal((await ops({ id: a.id, act: 'approve' })).status, 409, '두 번 승
 // 실제 가게: 승인은 held, 현장 확인 불가, 배지 없음
 assert.equal((await ops({ id: b.id, act: 'approve' })).json.status, 'held');
 assert.equal((await ops({ id: b.id, act: 'checked' })).status, 409);
+assert.equal((await home('S90202', { 'x-shop-key': `${b.id}.${b.key}` })).status, 401, '실제 가게는 승인을 눌러도 열리지 않는다');
 assert.equal((await DB.prepare("SELECT COUNT(*) n FROM badges WHERE shop_id='S90202'").first()).n, 0);
 assert.equal((await ops({ id: b.id, act: 'reject' })).json.status, 'rejected');
 

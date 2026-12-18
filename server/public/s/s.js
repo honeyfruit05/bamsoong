@@ -6,19 +6,19 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ss = { get: (k) => { try { return sessionStorage.getItem('bt_' + k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem('bt_' + k) : sessionStorage.setItem('bt_' + k, v); } catch { /* */ } } };
 const st = { open: {}, tower: null, shop: ss.get('shop'), pin: ss.get('pin'), demo: ss.get('demo') === '1', d: null, msg: '', ok: true, draft: {}, rm: null };
-// 시연 안내(/demo/)에서 오면 예시 가게(S99901)를 PIN 없이 연다. 서버도 이 가게의 첫 화면 보기와 손님 번호 확인만 PIN 없이 허락한다
-const DEMO_SHOP = 'S99901';
-if (new URLSearchParams(location.search).get('demo') === '1') { st.shop = DEMO_SHOP; st.pin = null; st.demo = true; ss.set('shop', DEMO_SHOP); ss.set('pin', null); ss.set('demo', '1'); history.replaceState(null, '', location.pathname); }
-const why = (err) => (st.demo && err.status === 401 ? '예시 가게에서는 바꾼 것이 저장되지 않아요. 실제 가게는 가게 번호와 PIN으로 들어와요.' : err.message);
+// 시연용 가상 가게(S99로 시작)는 PIN 없이 연다. ?demo=1은 밤숭이네, ?demo=가게 번호는 그 가게. 메뉴와 약속 바꾸기만 서버가 막는다
+const demoQ = new URLSearchParams(location.search).get('demo'), DEMO_SHOP = /^S99\d{3}$/.test(demoQ) ? demoQ : 'S99901';
+if (demoQ === '1' || demoQ === DEMO_SHOP) { st.shop = DEMO_SHOP; st.pin = null; st.demo = true; ss.set('shop', DEMO_SHOP); ss.set('pin', null); ss.set('demo', '1'); history.replaceState(null, '', location.pathname); }
+const why = (err) => (st.demo && err.status === 401 ? '시연 가게에서는 메뉴와 약속을 바꿀 수 없어요.' : err.message);
 async function api(p, body) {
-  const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-shop-pin': st.pin || '' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-shop-pin': st.pin || '', ...(st.key ? { 'x-shop-key': st.key } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || '오류 ' + r.status); e.status = r.status; throw e; }
   return j;
 }
 async function load() {
   try { st.d = await api(`/api/bshop/${st.shop}/home`); st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); }
-  catch (e) { st.data = null; if (e.status === 401 || e.status === 429) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
+  catch (e) { st.data = null; if (e.status === 401 || e.status === 429) { st.shop = st.pin = st.key = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
   render();
   if (st.d) { [st.data, st.tower] = await Promise.all([api(`/api/bshop/${st.shop}/data`).catch(() => null), api('/api/tower').catch(() => st.tower)]); render(); }
 }
@@ -56,10 +56,14 @@ function promoTab(d) {
     <p class="foot" style="margin-top:6px">서울시 공식 앱에 실리는 가게예요. 결제는 담당자 확인 뒤 따로 안내해요</p>`;
 }
 function render() {
+  if (st.shop && !st.d && (st.demo || st.key)) { $('#main').innerHTML = '<p class="kicker"><b>밤테이블</b> 가게</p><p role="status">가게 관리 화면을 여는 중</p>'; return; }
   if (!st.shop || !st.d) {
     $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 가게</p><h1>가게 확인</h1>
       <p>테이블 QR을 거쳐 온 손님의 번호를 확인하고, 약속과 메뉴를 관리해요.</p>
-      <form class="field" id="login"><input name="shopid" placeholder="가게 번호 (예: S99901)" autocomplete="off" aria-label="가게 번호"><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" aria-label="PIN"><button class="btn">들어가기</button></form>
+      <h2 class="kicker">시연 가게는 누르면 바로 열려요</h2>
+      ${(st.pick || []).map((g) => `<p class="foot" style="margin:10px 0 6px">${esc(g.name)}</p><p style="display:flex;flex-wrap:wrap;gap:8px;margin:0">${g.shops.map((s) => `<a class="btn sm ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="/s/?demo=${esc(s.id)}">${esc(s.name)}</a>`).join('')}</p>`).join('') || '<p><a class="btn" href="/s/?demo=1">밤숭이네</a></p>'}
+      <p style="margin-top:22px">실제 참여 가게는 팀에게 받은 가게 번호와 비밀번호로 들어와요.</p>
+      <form class="field" id="login"><input name="shopid" placeholder="가게 번호 (S와 숫자 5개)" autocomplete="off" aria-label="가게 번호, S와 숫자 5개"><input name="pin" type="password" inputmode="numeric" placeholder="비밀번호 (숫자)" autocomplete="off" aria-label="비밀번호, 숫자"><button class="btn ghost">들어가기</button></form>
       ${st.msg ? `<p class="msg no">${esc(st.msg)}</p>` : ''}
       <p class="foot">아직 참여 가게가 아니라면 <a class="backlink" href="/s/apply/">참여 신청</a></p>
       <p class="foot"><a class="backlink" href="/">손님 지도로 돌아가기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
@@ -99,7 +103,7 @@ function render() {
   }[tab];
   $('#main').innerHTML = `
     <header class="mn-hd"><p class="kicker"><b>밤테이블</b> 사장님${d.alley ? ', ' + esc(d.alley.name) : ''}</p><h1>${esc(d.shop.name)}</h1></header>
-    ${st.demo ? '<p class="foot" style="margin:0 0 6px">예시 가게, 손님 번호 확인만 돼요. 남는 기록은 시연 기록이에요. <a class="backlink" href="/demo/">시연 안내</a></p>' : ''}
+    ${st.key ? '<p class="foot" style="margin:0 0 6px">참여가 승인돼서 바로 들어왔어요. 메뉴와 약속을 여기서 정하면 돼요.</p>' : st.demo ? '<p class="foot" style="margin:0 0 6px">시연용 가상 가게라 비밀번호 없이 열려요. 메뉴와 약속은 바꿀 수 없어요. <a class="backlink" href="/demo/">시연 안내</a></p>' : ''}
     ${mini}
     <section class="sec mn-now">
       ${seats(d.seats)}
@@ -152,10 +156,27 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-rmx]')) { st.rm = null; return render(); }
   const rmok = e.target.closest('[data-rmok]');
   if (rmok) { st.rm = null; st.where = 'manage'; try { await api(`/api/bshop/${st.shop}/menu`, { remove: rmok.dataset.rmok }); st.msg = ''; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
-  if (e.target.id === 'out') { st.shop = st.pin = st.d = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); render(); }
+  if (e.target.id === 'out') { st.shop = st.pin = st.key = st.d = null; st.demo = false; ss.set('out', '1'); ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); render(); loadPick(); }
 });
 document.addEventListener('toggle', (e) => { const k = e.target.dataset?.keep; if (k) st.open[k] = e.target.open; }, true);
-if (st.shop && (st.pin || st.demo)) load(); else render();
+// 첫 화면의 시연 가게 단추 (세 구역)
+async function loadPick() {
+  st.pick = (await Promise.all(['DEMO', 'A3110131', 'A3130070'].map((a) => api('/api/menu?alley=' + a).catch(() => null)))).filter(Boolean)
+    .map((m) => ({ name: m.alley.name, shops: m.shops.filter((s) => /^S99\d{3}$/.test(s.id)).map((s) => ({ id: s.id, name: s.name })) })).filter((g) => g.shops.length);
+  if (!st.d && !document.activeElement?.matches('input')) render();
+}
+// 참여 신청을 낸 기기: 승인됐으면 그 가게로 바로 들어간다 (/s/apply/가 남긴 신청 번호와 열쇠)
+async function fromJoin() {
+  const g = (k) => { try { return localStorage.getItem('bt_' + k); } catch { return null; } }, id = g('join');
+  const mine = new URLSearchParams(location.search).has('mine');
+  if (mine) { ss.set('out', null); history.replaceState(null, '', location.pathname); }
+  if (!id || demoQ || (!mine && (st.shop || ss.get('out')))) return false;
+  const m = await api('/api/join/' + encodeURIComponent(id)).catch(() => null);
+  if (!m || !['approved', 'checked'].includes(m.status)) return false;
+  st.shop = m.shop_id; st.pin = null; st.key = g('joinkey') ? `${id}.${g('joinkey')}` : null; st.demo = /^S99\d{3}$/.test(m.shop_id);
+  return true;
+}
+fromJoin().then((ok) => { if (ok || (st.shop && (st.pin || st.demo))) { render(); load(); } else { render(); loadPick(); } });
 introOnce('shop', INTRO.shop);
 // 들어온 주문이 보이게 20초마다 가게 정보만 다시 받는다 (입력 중이면 쉬고, 화면이 꺼져 있으면 쉰다)
 setInterval(async () => {

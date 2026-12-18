@@ -161,7 +161,7 @@ function syncMap() {
       // 야장 세 곳(대회장, 성수 시범)은 별빛: 번짐 = 활기, 글자 = 남은 테이블. 만석은 어둡게 하지 않고 '만석'이라고 쓴다
       const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw;   // 지도의 모든 야장(대회장, 성수 시범, 달빛야장, 제안 골목)이 빛으로
       const left = star ? seatTxt(nw) : null;
-      // 야장은 빛으로만: 색 = 골목 유형(골bti)의 색, 번짐 = 활기. 캐릭터는 빛을 누르면 펼쳐지는 창 안에 있다
+      // 야장은 빛으로만: 색 = 야장 성향 유형의 색, 번짐 = 활기. 캐릭터는 빛을 누르면 펼쳐지는 창 안에 있다
       const cty = star ? nw.char?.type || null : null;
       const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
       const sub = [a.role === 'demo' ? T('here') : null, ch, a.role === 'demo' || a.role === 'pilot' ? left : null, nw?.demo && a.role !== 'demo' && a.role !== 'pilot' ? RATE[st.lang].demo : null].filter(Boolean).join(' · ');   // 시연 밝기를 쓴 먼 야장은 '시연 기록'

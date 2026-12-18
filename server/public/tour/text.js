@@ -12,7 +12,7 @@ export const I18N = {
     was: '체험 전', now: '지금', r_sit: '테이블 QR', r_visit: '가게 확인', r_rate: '골목 평가', r_quiet: '조용해요', r_noisy: '시끄러워요', r_score: '골목 점수', r_tables: '다음 주 테이블', r_close: '다음 주 마감', pts: '{n}점', cnt: '{n}건', tb: '{n}개',
     rule: '손님 {g}점, 이웃 {b}점, 약속 {p}점을 더해요. {a}점 이상이면 다음 주 테이블 {t}개와 마감 {m}분이 늘고, {k}점 미만이면 그만큼 줄어요.', base: '지금 테이블은 {n}개, 마감은 {c}예요. 배정은 주간 마감 때 바뀌어요.', need: '테이블 QR이 {n}건 더 쌓여야 배정이 정해져요. 지금 숫자는 추세예요.', others: '대회장 참가자들이 함께 만드는 시연 기록이라, 그사이 다른 사람이 남긴 기록도 들어 있어요.',
     sum: '손님이 앉고, 가게가 확인하고, 손님과 주민이 골목을 평가하면, 그 점수가 다음 주 테이블 수와 마감 시각을 정해요.', ops: '담당자 성적표 열기', opsn: '성동구와 서울시 담당자가 보는 화면이에요. 한국어로만 나와요.', map: '손님 지도 보기', again: '처음부터 다시 보기', same3: '같은 기기는 3시간 동안 같은 자리로 세요. 손님 평가는 앉은 자리마다 한 번, 주민 평가는 하루 한 번만 세요.',
-    err: '연결이 잘 안 돼요. 다시 눌러 주세요.', expired: '번호가 만료됐어요. 테이블에 다시 앉아 주세요.', wrong: '이 번호의 손님이 없어요. 받은 번호 {c}을 넣어 주세요.', wait: '불러오는 중이에요.', retry: '다시 불러오기'
+    err: '연결이 잘 안 돼요. 다시 눌러 주세요.', expired: '번호가 만료됐어요. 테이블에 다시 앉아 주세요.', wrong: '이 번호의 손님이 없어요. 받은 번호 {c}을 넣어 주세요.', busy: '처리 중', wait: '불러오는 중이에요.', retry: '다시 불러오기'
   },
   en: {
     doc: '3-minute tour | Bam Table', kick: '3-minute tour', quit: 'Back to the map', lang: 'Language', mode: 'This is a tour. The shop is an example and the records are for demonstration.',
@@ -25,7 +25,7 @@ export const I18N = {
     was: 'Before', now: 'Now', r_sit: 'Table QR scans', r_visit: 'Shop checks', r_rate: 'Alley ratings', r_quiet: 'Quiet votes', r_noisy: 'Noisy votes', r_score: 'Alley score', r_tables: 'Tables next week', r_close: 'Closing next week', pts: '{n}', cnt: '{n}', tb: '{n}',
     rule: 'Guests {g}, neighbours {b} and promises {p} points are added up. At {a} or more, next week gets {t} more tables and {m} more minutes. Below {k}, it loses the same.', base: 'Right now there are {n} tables, closing at {c}. The change applies at the weekly close.', need: 'Table scans still needed before this is decided: {n}. The numbers show the current trend.', others: 'People at the venue make these demo records together, so anything others did in the meantime is included.',
     sum: 'Guests sit, shops check, guests and residents rate the alley, and that score sets next week’s tables and closing time.', ops: 'Open the officials’ scorecard', opsn: 'This is the screen for district and city staff. It is in Korean only.', map: 'See the guest map', again: 'Go through it again', same3: 'One device counts as one seat for 3 hours. Guests rate once per seat, and residents vote once a day.',
-    err: 'The connection failed. Please try again.', expired: 'That number has expired. Please take a table again.', wrong: 'No guest has that number. Please enter yours, {c}.', wait: 'Loading.', retry: 'Load again'
+    err: 'The connection failed. Please try again.', expired: 'That number has expired. Please take a table again.', wrong: 'No guest has that number. Please enter yours, {c}.', busy: 'Working on it', wait: 'Loading.', retry: 'Load again'
   },
   ja: {
     doc: '3分体験 | Bam Table', kick: '3分体験', quit: '地図に戻る', lang: '言語', mode: '体験中です。店は見本、記録は実演用です。',
@@ -38,7 +38,7 @@ export const I18N = {
     was: '体験前', now: '今', r_sit: 'テーブルQR', r_visit: 'お店の確認', r_rate: '路地の評価', r_quiet: '静か', r_noisy: 'うるさい', r_score: '路地の点数', r_tables: '来週のテーブル', r_close: '来週の閉店', pts: '{n}点', cnt: '{n}件', tb: '{n}卓',
     rule: 'お客さん{g}点、近隣{b}点、約束{p}点を足します。{a}点以上なら来週はテーブルが{t}卓増えて閉店が{m}分延び、{k}点未満なら同じだけ減ります。', base: '今のテーブルは{n}卓、閉店は{c}です。配分は週の締めで変わります。', need: 'テーブルQRがあと{n}件たまると配分が決まります。今の数字は見込みです。', others: '会場の参加者が一緒に作る実演記録なので、その間にほかの人が残した記録も入っています。',
     sum: 'お客さんが座り、お店が確認し、お客さんと住民が路地を評価すると、その点数が来週のテーブル数と閉店時刻を決めます。', ops: '担当者の成績表を開く', opsn: '区と市の担当者が見る画面です。韓国語のみです。', map: 'お客さんの地図を見る', again: '最初からもう一度見る', same3: '同じ端末は3時間同じ席と数えます。お客さんの評価は席ごとに1回、住民の評価は1日1回です。',
-    err: '接続できませんでした。もう一度押してください。', expired: '番号の期限が切れました。もう一度席に着いてください。', wrong: 'この番号のお客さんはいません。もらった番号{c}を入れてください。', wait: '読み込み中です。', retry: 'もう一度読み込む'
+    err: '接続できませんでした。もう一度押してください。', expired: '番号の期限が切れました。もう一度席に着いてください。', wrong: 'この番号のお客さんはいません。もらった番号{c}を入れてください。', busy: '処理しています', wait: '読み込み中です。', retry: 'もう一度読み込む'
   },
   'zh-CN': {
     doc: '3分钟体验 | Bam Table', kick: '3分钟体验', quit: '返回地图', lang: '语言', mode: '体验中。店铺为示例，记录为演示记录。',
@@ -51,7 +51,7 @@ export const I18N = {
     was: '体验前', now: '现在', r_sit: '餐桌扫码', r_visit: '店家确认', r_rate: '小巷评价', r_quiet: '安静', r_noisy: '吵闹', r_score: '小巷分数', r_tables: '下周餐桌', r_close: '下周打烊', pts: '{n}分', cnt: '{n}次', tb: '{n}张',
     rule: '客人{g}分、邻里{b}分、承诺{p}分相加。达到{a}分，下周增加{t}张餐桌、延长{m}分钟；低于{k}分则同等减少。', base: '现在有{n}张餐桌，{c}打烊。每周结算时才会调整。', need: '还需要{n}次餐桌扫码才能确定分配。现在的数字是趋势。', others: '这是会场参与者共同留下的演示记录，也包含这段时间其他人的记录。',
     sum: '客人入座，店家确认，客人和居民评价小巷，这个分数决定下周的餐桌数量和打烊时间。', ops: '打开负责人的成绩单', opsn: '这是区政府和首尔市负责人看的页面，仅有韩语。', map: '看客人地图', again: '从头再看一遍', same3: '同一设备3小时内算同一座位。客人每个座位评价一次，居民每天评价一次。',
-    err: '连接失败，请再按一次。', expired: '号码已过期，请重新入座。', wrong: '没有这个号码的客人。请输入您的号码{c}。', wait: '正在加载。', retry: '重新加载'
+    err: '连接失败，请再按一次。', expired: '号码已过期，请重新入座。', wrong: '没有这个号码的客人。请输入您的号码{c}。', busy: '正在处理', wait: '正在加载。', retry: '重新加载'
   },
   'zh-TW': {
     doc: '3分鐘體驗 | Bam Table', kick: '3分鐘體驗', quit: '返回地圖', lang: '語言', mode: '體驗中。店家為範例，紀錄為示範紀錄。',
@@ -64,6 +64,6 @@ export const I18N = {
     was: '體驗前', now: '現在', r_sit: '餐桌掃碼', r_visit: '店家確認', r_rate: '小巷評價', r_quiet: '安靜', r_noisy: '吵鬧', r_score: '小巷分數', r_tables: '下週餐桌', r_close: '下週打烊', pts: '{n}分', cnt: '{n}次', tb: '{n}張',
     rule: '客人{g}分、鄰里{b}分、承諾{p}分相加。達到{a}分，下週增加{t}張餐桌、延長{m}分鐘；低於{k}分則同等減少。', base: '現在有{n}張餐桌，{c}打烊。每週結算時才會調整。', need: '還需要{n}次餐桌掃碼才能確定分配。現在的數字是趨勢。', others: '這是會場參與者共同留下的示範紀錄，也包含這段時間其他人的紀錄。',
     sum: '客人入座，店家確認，客人和居民評價小巷，這個分數決定下週的餐桌數量和打烊時間。', ops: '打開承辦人員的成績單', opsn: '這是區公所和首爾市承辦人員看的頁面，僅有韓語。', map: '看客人地圖', again: '從頭再看一遍', same3: '同一裝置3小時內算同一座位。客人每個座位評價一次，居民每天評價一次。',
-    err: '連線失敗，請再按一次。', expired: '號碼已過期，請重新入座。', wrong: '沒有這個號碼的客人。請輸入您的號碼{c}。', wait: '載入中。', retry: '重新載入'
+    err: '連線失敗，請再按一次。', expired: '號碼已過期，請重新入座。', wrong: '沒有這個號碼的客人。請輸入您的號碼{c}。', busy: '處理中', wait: '載入中。', retry: '重新載入'
   }
 };

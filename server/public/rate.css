@@ -5,7 +5,7 @@
 .rtb { display: flex; flex-wrap: wrap; gap: 6px; }
 .rtb.two button { flex: 1; }
 .rtb button { min-height: 40px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.3; cursor: pointer; }
-.rtb button[aria-pressed='true'] { border-color: var(--lamp); background: rgba(255, 217, 160, 0.14); color: var(--lamp); }
+.rtb button[aria-pressed='true'] { border-color: var(--ink); background: rgba(243, 244, 245, 0.14); color: var(--ink); }
 .rtb button:disabled { opacity: 0.45; }
 .rts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .rts > span { font-family: var(--name, var(--sign, inherit)); font-size: 17px; color: var(--ink); overflow-wrap: anywhere; min-width: 0; }
@@ -13,7 +13,7 @@
 .rtgo:disabled { opacity: 0.45; }
 .rated { margin: 10px 0; font-size: 13.5px; color: #8FD9A8; }
 .chr { gap: 4px; }
-.chr em { font-style: normal; font-size: 12px; color: var(--lamp); border: 1px dashed rgba(255, 217, 160, 0.45); border-radius: 6px; padding: 0 6px; }
-.chr b { font-family: var(--name, var(--sign, inherit)); font-weight: 400; font-size: 20px; line-height: 1.3; color: var(--lamp); }
+.chr em { font-style: normal; font-size: 12px; color: var(--ink); border: 1px dashed rgba(243, 244, 245, 0.45); border-radius: 6px; padding: 0 6px; }
+.chr b { font-family: var(--name, var(--sign, inherit)); font-weight: 400; font-size: 20px; line-height: 1.3; color: var(--ink); }
 .chr b.wait { font-family: inherit; font-size: 15px; color: var(--ink); }
 .chr small { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }

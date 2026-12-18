@@ -7,8 +7,8 @@ const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh
 // 사람이 쓴 5개 언어 문구 (기계 번역을 쓰지 않는다)
 const I18N = {
   en: {
-    title: "Tonight's alley tables", sub: 'Sit at an alley table and order from the promise shops around it. Tables go only to alleys that keep their promises.',
-    tables: '{n} tables', hours: '{a} to {b}', shops: '{n} promise shops', shops1: '1 promise shop', walk: '{n} min walk', scan: 'At a table, scan the QR to see every menu in this alley on one screen.',
+    loading: 'Loading', title: "Tonight's alley tables", sub: 'Sit at an alley table and order from the promise shops around it. Tables go only to alleys that keep their promises.',
+    tables: '{n} tables', hours: '{a} to {b}', shops: '{n} promise shops', shops1: '1 promise shop', tables1: '1 table', menuN1: '1 item', notyet1: '1 other shop in this alley has not joined yet.', walk: '{n} min walk', scan: 'At a table, scan the QR to see every menu in this alley on one screen.',
     table: 'Table {n}', show: 'Show this number when you order', promised: 'Every shop here promised', p_card: 'Foreign cards', p_menu_en: 'English menu', p_solo: 'Single portions', p_price: 'Prices shown',
     solo: 'for one', nomenu: 'Menu not listed yet. Ask at the counter.', visited: 'Ordered here', report: 'Promise not kept?', reported: 'Thanks. The district team will check it.', which: 'Which promise?',
     notyet: '{n} other shops in this alley have not joined yet.', empty: 'No shop in this alley has joined yet.', back: 'Back', here: 'You are here', last: 'Last train {t}', leave: 'Leave by {t}',
@@ -16,7 +16,7 @@ const I18N = {
     tableAt: '{z}, table {n}', round2: 'Alley round two: {n} shops from one seat', menuN: '{n} items', from: 'from {p}', open: 'Menu', close: 'Hide', bus: 'Night bus {r}', every: 'Every {n} min until {t}', stops: 'Stops near you', after: 'After the last train'
   },
   ko: {
-    title: '오늘 밤 열린 골목 야장', sub: '골목 야장 자리에 앉아 주변 약속 가게에서 주문하세요. 자리는 약속을 지킨 골목에만 나와요.',
+    loading: '불러오는 중', title: '오늘 밤 열린 골목 야장', sub: '골목 야장 자리에 앉아 주변 약속 가게에서 주문하세요. 자리는 약속을 지킨 골목에만 나와요.',
     tables: '테이블 {n}개', hours: '{a}~{b}', shops: '약속 가게 {n}곳', walk: '걸어서 {n}분', scan: '테이블의 QR을 찍으면 이 골목 메뉴가 한 화면에 나와요.',
     table: '{n}번 테이블', show: '주문할 때 이 번호를 보여 주세요', promised: '이 골목 가게들의 약속', p_card: '해외카드 결제', p_menu_en: '영어 메뉴', p_solo: '1인 주문', p_price: '가격 공개',
     solo: '1인분', nomenu: '메뉴를 아직 올리지 않았어요. 가게에서 물어보세요.', visited: '주문함', report: '약속을 안 지켰나요?', reported: '고마워요. 구청 담당자가 확인해요.', which: '어떤 약속인가요?',
@@ -25,7 +25,7 @@ const I18N = {
     tableAt: '{z} {n}번 테이블', round2: '골목 2차: 한 자리에서 가게 {n}곳', menuN: '메뉴 {n}개', from: '{p}부터', open: '메뉴', close: '접기', bus: '심야버스 {r}', every: '{n}분 간격, {t}까지', stops: '가까운 정류장', after: '막차가 끊겼어요'
   },
   ja: {
-    title: '今夜の路地テーブル', sub: '路地のテーブル席に座り、周りの約束店で注文できます。席は約束を守った路地にだけ出ます。',
+    loading: '読み込み中', title: '今夜の路地テーブル', sub: '路地のテーブル席に座り、周りの約束店で注文できます。席は約束を守った路地にだけ出ます。',
     tables: 'テーブル{n}卓', hours: '{a}〜{b}', shops: '約束店{n}軒', walk: '徒歩{n}分', scan: 'テーブルのQRを読み取ると、この路地のメニューが一画面で見られます。',
     table: '{n}番テーブル', show: '注文のときにこの番号を見せてください', promised: 'この路地の店の約束', p_card: '海外カード可', p_menu_en: '英語メニュー', p_solo: '1人前OK', p_price: '価格表示',
     solo: '1人前', nomenu: 'メニュー未登録です。お店でお尋ねください。', visited: '注文済み', report: '約束が守られていませんか？', reported: 'ありがとうございます。区の担当者が確認します。', which: 'どの約束ですか？',
@@ -34,7 +34,7 @@ const I18N = {
     tableAt: '{z} {n}番テーブル', round2: '路地の2軒目: 1つの席から{n}軒', menuN: 'メニュー{n}品', from: '{p}から', open: 'メニュー', close: '閉じる', bus: '深夜バス {r}', every: '{t}まで{n}分おき', stops: '近くの停留所', after: '終電が終わりました'
   },
   'zh-CN': {
-    title: '今晚的巷子夜桌', sub: '坐在巷子的夜桌，向周围的承诺店点餐。只有守约的巷子才有座位。',
+    loading: '正在加载', title: '今晚的巷子夜桌', sub: '坐在巷子的夜桌，向周围的承诺店点餐。只有守约的巷子才有座位。',
     tables: '{n}张桌', hours: '{a}至{b}', shops: '{n}家承诺店', walk: '步行{n}分钟', scan: '扫描餐桌上的二维码，一屏看完这条巷子的菜单。',
     table: '{n}号桌', show: '点餐时出示这个号码', promised: '这里每家店都承诺', p_card: '可刷境外卡', p_menu_en: '英文菜单', p_solo: '可点单人份', p_price: '明码标价',
     solo: '单人份', nomenu: '还没上传菜单，请到店里询问。', visited: '已点', report: '没有遵守承诺？', reported: '谢谢，区政府工作人员会核实。', which: '哪一项承诺？',
@@ -43,7 +43,7 @@ const I18N = {
     tableAt: '{z} {n}号桌', round2: '巷子第二摊：一个座位点了{n}家', menuN: '{n}道菜', from: '{p}起', open: '看菜单', close: '收起', bus: '夜间公交 {r}', every: '每{n}分钟一班，至{t}', stops: '附近车站', after: '末班车已过'
   },
   'zh-TW': {
-    title: '今晚的巷弄夜桌', sub: '坐在巷弄的夜桌，向周圍的承諾店點餐。只有守約的巷弄才有座位。',
+    loading: '載入中', title: '今晚的巷弄夜桌', sub: '坐在巷弄的夜桌，向周圍的承諾店點餐。只有守約的巷弄才有座位。',
     tables: '{n}張桌', hours: '{a}至{b}', shops: '{n}家承諾店', walk: '步行{n}分鐘', scan: '掃描餐桌上的QR碼，一頁看完這條巷弄的菜單。',
     table: '{n}號桌', show: '點餐時出示這個號碼', promised: '這裡每家店都承諾', p_card: '可刷境外卡', p_menu_en: '英文菜單', p_solo: '可點單人份', p_price: '明碼標價',
     solo: '單人份', nomenu: '還沒上傳菜單，請到店裡詢問。', visited: '已點', report: '沒有遵守承諾？', reported: '謝謝，區公所人員會核實。', which: '哪一項承諾？',
@@ -73,7 +73,9 @@ const GID = (() => { let g = ls.get('gid'); if (!/^[0-9a-f]{16}$/.test(g || ''))
 const recall = (k) => { const [v, t] = (ls.get(k) || '').split('@'); return v && Date.now() - t < 6 * 3600e3 ? v : null; };
 const tParam = (q.get('t') || '').match(/^([A-Z0-9]+)\.(\d{1,2})$/);
 const st = { rate: newRate(), rateBusy: false, ask: { q: '', busy: false, res: null, err: false }, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
-const T = (k, v = {}) => String((I18N[st.lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
+// 하나일 때 말이 달라지는 언어(영어)는 열쇠 뒤에 1을 붙인 문구를 쓴다
+const one = (D, k, v) => (v?.n === 1 ? D[k + '1'] : null) ?? D[k];
+const T = (k, v = {}) => String(one(I18N[st.lang] || I18N.en, k, v) ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
 const SEP = () => (st.lang === 'ja' ? '、' : st.lang.startsWith('zh') ? '，' : st.lang === 'ko' ? ', ' : ', ');
 
 async function j(path, body) {
@@ -137,10 +139,11 @@ function syncMap() {
   BM.setLang(st.lang);
   if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
-    // 서울 달빛야장은 달빛 은색 실선, 밤테이블 제안은 등불색 점선, 성수는 등불색 채움
-    if (a.role === 'dalbit') return { fc: '#A9B9E6', lc: '#C9D4F2', fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
-    if (a.role === 'proposed') return { fc: '#FFC478', lc: '#FFD9A0', fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
-    return { fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.55 : 0.18, dash: a.role === 'demo' ? 'long' : null };
+    // 열린 골목만 블룸레드로 켠다. 제안 골목은 점선, 닫힌 골목은 보조 글자 색
+    const c = isOpen(a) ? '#EF3340' : '#A39E99';
+    if (a.role === 'dalbit') return { fc: c, lc: c, sc: c, fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
+    if (a.role === 'proposed') return { fc: c, lc: c, fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
+    return { fc: c, lc: c, sc: c, fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.85 : 0.25, dash: a.role === 'demo' ? 'long' : null };
   }));
   if (!L) return;
   // 대회장 골목 이름이 '지금 여기' 바로 옆이면 '지금 여기' 글자는 빼고, 골목 이름은 점 위로 올린다
@@ -148,13 +151,13 @@ function syncMap() {
   if (st.view !== 'home') mark('you', L.venue, '<span class="me"></span>', 'you');
   if (st.view === 'home' && st.map) {
     for (const a of st.map.alleys.filter(inMood)) {
-      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}">${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(shortName(a.name))}${a.role === 'demo' ? `<small>${esc(T('here'))}</small>` : ''}</span>`, 'alley r-' + a.role, () => openAlley(a.id));
+      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}">${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${a.role === 'demo' ? `<small>${esc(T('here'))}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}`, () => openAlley(a.id));
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
   }
   if (st.view === 'table' && st.menu) {
     st.menu.shops.forEach((s, i) => {
-      const m = mark('s:' + s.id, [s.lng, s.lat], `<span class="dot"></span><span class="tag">${esc(s.name)}</span>`, `shop${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}`, () => pickShop(i));
+      const m = mark('s:' + s.id, [s.lng, s.lat], `<span class="dot"></span><span class="tag">${esc(s.name)}</span>`, `shop${isOpen(st.menu.alley) ? ' lit' : ''}${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}`, () => pickShop(i));
       m.i = i;
     });
   }
@@ -367,7 +370,7 @@ const GUIDE = {
     ['약속 가게', '해외카드 결제, 영어 메뉴, 1인 주문, 가격 공개를 약속한 가게만 나와요. 약속을 안 지켰다면 가게 칸의 신고 버튼으로 알려 주세요. 구청 담당자가 확인해요.'],
     ['테이블 자리', '서울시가 고른 서울 달빛야장 6곳과 밤테이블이 제안하는 골목에 테이블이 놓여요. 제안 골목은 저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 역 앞 골목이에요. 17~21시 외식 매출이 서울 골목상권 상위 1/3이고 21시 이후 매출 비중이 중간보다 낮은 곳을, 달빛야장이 없는 구에서 한 곳씩 골랐어요. 자료: 서울시 상권분석서비스 추정매출 2025.'],
     ['테이블 수', '자리는 약속을 지킨 골목에만 나와요. 손님 이용, 이웃 주민 평가, 가게 약속을 매주 점수로 매겨 잘 지킨 골목은 테이블이 늘고, 못 지킨 골목은 줄어요.'],
-    ['불빛', '지도의 불빛 하나하나가 음식점 자리예요. 색은 업종이에요. 팀이 영업시간을 직접 확인한 가게는 지금 영업 중이면 밝게, 영업이 끝났으면 꺼진 듯 어둡게 보여요. 아직 확인하지 못한 가게는 흐린 불빛이고, 누르면 영업 정보 없음이라고 나와요. 약속 가게면 바로 메뉴로 갈 수 있어요. 자료: 서울시 음식점 인허가 정보, 소상공인 상가(상권)정보.'],
+    ['불빛', '지도의 불빛 하나하나가 음식점 자리예요. 팀이 영업시간을 직접 확인한 가게는 지금 영업 중이면 밝게, 영업이 끝났으면 꺼진 듯 어둡게 보여요. 아직 확인하지 못한 가게는 흐린 불빛이고, 누르면 영업 정보 없음이라고 나와요. 약속 가게면 바로 메뉴로 갈 수 있어요. 자료: 서울시 음식점 인허가 정보, 소상공인 상가(상권)정보.'],
     ['귀가', '위쪽 줄에 가까운 역의 막차와 출발할 시각이 나와요. 막차가 끊기면 심야버스를 알려 줘요.'],
     ['개인 정보', '이름, 연락처, 위치는 받지 않아요.']] },
   en: { btn: 'How it works', title: 'How Bam Table works', s: [
@@ -376,7 +379,7 @@ const GUIDE = {
     ['Promise shops', 'Only shops that promise foreign cards, an English menu, single portions and shown prices are listed. If a shop breaks a promise, tell us with the report button on its row. The district team checks every report.'],
     ['Where the tables are', 'Tables go to the six Seoul Moonlight Outdoor Dining streets chosen by the city and to alleys proposed by Bam Table. Proposed alleys sit by subway exits and are busy at dinner but quiet after 9pm: their 5 to 9pm restaurant sales are in the top third of Seoul alleys, their share after 9pm is below the median, and we pick one per district that has no Moonlight Outdoor Dining street yet. Data: Seoul commercial district sales estimates, 2025.'],
     ['Tables', 'Tables go only to alleys that keep their promises. Each week guests, neighbours and shop promises are scored. Alleys that do well get more tables, and alleys that fall short get fewer.'],
-    ['The lights', 'Every light on the map marks a restaurant. The colour shows the type of place. Where our team has checked the opening hours, a place glows brightly while it is open and goes dark once it closes. Places we have not checked yet stay faint, and their card says the hours are unknown. Tap a light to see its name and floor. Promise shops link straight to their menu. Data: Seoul restaurant licences and SEMAS commercial district data.'],
+    ['The lights', 'Every light on the map marks a restaurant. Where our team has checked the opening hours, a place glows brightly while it is open and goes dark once it closes. Places we have not checked yet stay faint, and their card says the hours are unknown. Tap a light to see its name and floor. Promise shops link straight to their menu. Data: Seoul restaurant licences and SEMAS commercial district data.'],
     ['Getting home', 'The bar at the top shows the last train from the nearest station and when to leave. After the last train, it shows the night bus.'],
     ['Privacy', 'We never ask for your name, contact details or location.']] },
   ja: { btn: '使い方', title: 'パムテーブルの使い方', s: [
@@ -385,7 +388,7 @@ const GUIDE = {
     ['約束店', '海外カード、英語メニュー、1人前の注文、価格表示を約束したお店だけが出ます。約束が守られていなければ、お店の欄の報告ボタンで知らせてください。区の担当者が確認します。'],
     ['テーブルの場所', 'ソウル市が選んだ月明かり屋外席6か所と、パムテーブルが提案する路地にテーブルを置きます。提案の路地は、夕食どきはにぎわうのに21時を過ぎると客足が引く駅前の路地です。17〜21時の外食売上がソウルの路地商圏の上位1/3で、21時以降の売上の割合が中央値より低い路地を、月明かり屋外席のない区から1か所ずつ選んでいます。データ：ソウル市商圏分析サービス推計売上2025年。'],
     ['テーブル数', '席は約束を守った路地にだけ出ます。お客さんの利用、近隣住民の評価、お店の約束を毎週点数にし、よく守った路地はテーブルが増え、守れなかった路地は減ります。'],
-    ['灯り', '地図の灯り一つひとつが飲食店の場所です。色は業種です。チームが営業時間を確認した店は、営業中なら明るく、閉店後は消えたように暗く表示します。未確認の店は淡い灯りで、タップすると「営業情報なし」と出ます。灯りをタップすると店名と階が表示され、約束店ならそのままメニューに進めます。データ：ソウル市飲食店許認可情報、小商工人商圏情報。'],
+    ['灯り', '地図の灯り一つひとつが飲食店の場所です。チームが営業時間を確認した店は、営業中なら明るく、閉店後は消えたように暗く表示します。未確認の店は淡い灯りで、タップすると「営業情報なし」と出ます。灯りをタップすると店名と階が表示され、約束店ならそのままメニューに進めます。データ：ソウル市飲食店許認可情報、小商工人商圏情報。'],
     ['帰り道', '上の帯に最寄り駅の終電と出発時刻が出ます。終電後は深夜バスを案内します。'],
     ['個人情報', '名前、連絡先、位置情報はいただきません。']] },
   'zh-CN': { btn: '使用说明', title: '夜桌使用说明', s: [
@@ -394,7 +397,7 @@ const GUIDE = {
     ['承诺店铺', '只列出承诺可用境外银行卡、提供英文菜单、可点一人份、明码标价的店铺。如果店铺没有遵守承诺，请用该店一栏的举报按钮告诉我们，区政府负责人会核实。'],
     ['餐桌位置', '餐桌摆在首尔市选定的6处月光露天餐座，以及夜桌提议的小巷。提议的小巷靠近地铁出口，晚餐时段热闹，过了21点客人就散去：17至21点的餐饮营业额位于首尔小巷商圈前1/3，21点以后的营业额占比低于中位数，并在还没有月光露天餐座的区里各选一处。资料：首尔市商圈分析服务2025年推估营业额。'],
     ['餐桌数量', '只有遵守承诺的小巷才会摆出餐桌。每周根据顾客使用、周边居民评价和店铺履约打分，做得好的小巷餐桌增加，做得不好的减少。'],
-    ['灯光', '地图上的每一盏灯都是一家餐饮店的位置。颜色代表业态。团队确认过营业时间的店，营业中会亮起，打烊后会暗下去。尚未确认的店灯光较淡，点开会显示“暂无营业信息”。点一下灯光可看到店名和楼层，承诺店铺还能直接查看菜单。资料：首尔市餐饮业许可信息、小商工人商圈信息。'],
+    ['灯光', '地图上的每一盏灯都是一家餐饮店的位置。团队确认过营业时间的店，营业中会亮起，打烊后会暗下去。尚未确认的店灯光较淡，点开会显示“暂无营业信息”。点一下灯光可看到店名和楼层，承诺店铺还能直接查看菜单。资料：首尔市餐饮业许可信息、小商工人商圈信息。'],
     ['回家', '顶部一栏显示最近车站的末班车和应出发的时间。末班车结束后会提示深夜巴士。'],
     ['个人信息', '我们不收集姓名、联系方式或位置。']] },
   'zh-TW': { btn: '使用說明', title: '夜桌使用說明', s: [
@@ -403,7 +406,7 @@ const GUIDE = {
     ['承諾店家', '只列出承諾可用海外信用卡、提供英文菜單、可點一人份、明碼標價的店家。如果店家沒有遵守承諾，請用該店一欄的檢舉按鈕告訴我們，區公所承辦人會確認。'],
     ['餐桌位置', '餐桌擺在首爾市選定的6處月光露天餐座，以及夜桌提議的巷弄。提議的巷弄靠近捷運出口，晚餐時段熱鬧，過了21點客人就散去：17至21點的餐飲營業額位於首爾巷弄商圈前1/3，21點以後的營業額占比低於中位數，並在還沒有月光露天餐座的區裡各選一處。資料：首爾市商圈分析服務2025年推估營業額。'],
     ['餐桌數量', '只有遵守承諾的巷弄才會擺出餐桌。每週依顧客使用、周邊居民評價和店家履約評分，做得好的巷弄餐桌增加，做得不好的減少。'],
-    ['燈光', '地圖上的每一盞燈都是一家餐飲店的位置。顏色代表業態。團隊確認過營業時間的店，營業中會亮起，打烊後會暗下去。尚未確認的店燈光較淡，點開會顯示「暫無營業資訊」。點一下燈光可看到店名和樓層，承諾店家還能直接查看菜單。資料：首爾市餐飲業許可資訊、小商工人商圈資訊。'],
+    ['燈光', '地圖上的每一盞燈都是一家餐飲店的位置。團隊確認過營業時間的店，營業中會亮起，打烊後會暗下去。尚未確認的店燈光較淡，點開會顯示「暫無營業資訊」。點一下燈光可看到店名和樓層，承諾店家還能直接查看菜單。資料：首爾市餐飲業許可資訊、小商工人商圈資訊。'],
     ['回家', '上方一欄顯示最近車站的末班車和該出發的時間。末班車結束後會提示深夜公車。'],
     ['個人資料', '我們不蒐集姓名、聯絡方式或位置。']] }
 };
@@ -460,7 +463,7 @@ function toast(msg) {
 }
 async function shareAlley(a) {
   const url = `${location.origin}/?a=${encodeURIComponent(a.id)}`;
-  try { if (navigator.share) { await navigator.share({ title: `밤테이블 ${a.name}`, url }); return; } } catch { return; }
+  try { if (navigator.share) { await navigator.share({ title: `밤테이블 ${nameOf(a)}`, url }); return; } } catch { return; }
   try { await navigator.clipboard.writeText(url); toast(U('copied')); } catch { toast(url); }
 }
 // 지도 위 칩 (네이버 지도 검색창 아래 칩 줄처럼)과 대회장으로 돌아가는 단추
@@ -491,7 +494,7 @@ const EXTRA = {
     why_d: '서울시가 키우는 밤 골목이에요. 늦게까지 머물 수 있게 거리와 조명, 화장실을 정비하고, 상인과 주민이 함께 정한 운영 수칙을 지켜요.', why_p: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 골목이라 밤테이블이 제안해요.', why_s: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 성수 골목이라, 밤테이블이 먼저 테이블을 놓아 보는 시범 골목이에요.', night_l: '21시 이후 외식 매출 비중', rank_p: '서울 골목상권 중간보다 낮음 (8.5~15.7%)', shops_l: '골목 음식점', shops_v: '{n}곳', join: '가게 참여', src: '서울시 상권분석서비스 추정매출 2025, 소상공인 상가정보 2026.9' },
   en: { tour: '3-minute tour', gomap: 'See the map', ride: 'Getting home', pick: 'Which station will you take?', only: 'Only stations around Seongsu for now. More stations will follow as we add their last-train timetables.', off: 'Turn off', 
     stn: (t) => `${t.station} Stn.`, toward: (t) => `toward ${t.to}`, line: 'Line {n}', walkv: '{n} min walk from the venue', busl: 'After the last train: night bus {r} ({h})',
-    lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', stamped: 'Stamped: {s}', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
+    lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', busy1: '1 group in the last 3 hours', nowtables1: '1 table tonight', nowshops1: '1 promise shop', cnt1: '1 alley', stamped: 'Stamped: {s}', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
     why_d: 'A night street backed by the City of Seoul. The city is upgrading its walkways, lighting and restrooms so you can stay late, and merchants and residents keep house rules they agreed on together.', why_p: 'Busy at dinner but quiet after 9pm, so Bam Table proposes tables here.', why_s: 'A Seongsu alley that is busy at dinner but quiet after 9pm, so Bam Table pilots its tables here first.', night_l: 'Restaurant sales after 9pm', rank_p: 'Below the Seoul alley median (8.5 to 15.7%)', shops_l: 'Restaurants in this alley', shops_v: '{n}', join: 'Join as a shop', src: 'Seoul commercial district sales estimates 2025, SEMAS store data 2026.9' },
   ja: { tour: '3分体験', gomap: '地図を見る', ride: '帰り道', pick: 'どの駅から乗りますか？', only: '今は聖水周辺の駅だけです。ほかの路地の駅は終電の時刻表を入れしだい増えます。', off: '帰り道の案内をオフ',
     stn: (t) => `${t.station}駅`, toward: (t) => `${t.to}方面`, line: '{n}号線', walkv: '会場から徒歩{n}分', busl: '終電のあとは深夜バス {r}（{h}）',
@@ -506,14 +509,14 @@ const EXTRA = {
     lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
     why_d: '首爾市重點培育的夜間巷弄。正在改善步道、照明和廁所，讓你能待到深夜；店家和居民遵守共同商定的營業守則。', why_p: '晚餐時段很熱鬧，過了21點客人就散去的巷弄，所以夜桌提議在這裡擺桌。', why_s: '晚餐時段熱鬧、過了21點客人就散去的聖水巷弄，夜桌先在這裡試行擺桌。', night_l: '21點以後餐飲營業額占比', rank_p: '低於首爾巷弄商圈中位數（8.5%至15.7%）', shops_l: '巷弄裡的餐飲店', shops_v: '{n}家', join: '店家加入', src: '首爾市商圈分析服務2025年推估營業額、小商工人商圈資訊2026年9月' }
 };
-const E = (k, v) => { let t = (EXTRA[st.lang] || EXTRA.en)[k]; if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
+const E = (k, v) => { let t = one(EXTRA[st.lang] || EXTRA.en, k, v); if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
 const SECT = {
-  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', nightp: '21시 이후 매출 {p}%', st_name: '{r} {m}m 구간', st_ours: '우리가 제안하는 구간이에요. 밤 장사 가게가 가장 모인 길을 직접 계산했어요.', st_dots: '점은 테이블 자리의 대략적인 위치예요.', st_city: '서울시가 정한 구간이 아니에요. 상권 안에서 밤 가게가 가장 모인 길이에요.' },
-  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', nightp: '{p}% of sales after 9pm', st_name: '{r}, {m} m stretch', st_ours: 'This stretch is our proposal: the street with the most night shops, by our own calculation.', st_dots: 'Dots show roughly where tables go.', st_city: 'Not a stretch set by the city. It is the street in this area with the most night shops.' },
-  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', nightp: '21時以降の売上{p}%', st_name: '{r} {m}mの区間', st_ours: '私たちが提案する区間です。夜営業の店が最も集まる通りを独自に計算しました。', st_dots: '点はテーブルのおおよその位置です。', st_city: 'ソウル市が決めた区間ではありません。このエリアで夜の店が最も集まる通りです。' },
-  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', nightp: '21点后营业额{p}%', st_name: '{r} {m}米路段', st_ours: '这是我们提议的路段，由我们自行计算得出，是夜间店铺最集中的街道。', st_dots: '圆点是餐桌的大致位置。', st_city: '这不是首尔市划定的路段，而是该商圈内夜间店铺最集中的街道。' },
-  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', nightp: '21點後營業額{p}%', st_name: '{r} {m}公尺路段', st_ours: '這是我們提議的路段，由我們自行計算得出，是夜間店家最集中的街道。', st_dots: '圓點是餐桌的大致位置。', st_city: '這不是首爾市劃定的路段，而是該商圈內夜間店家最集中的街道。' }
+  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', st_name: '{r} {m}m 구간', st_ours: '우리가 제안하는 구간이에요. 밤 장사 가게가 가장 모인 길을 직접 계산했어요.', st_dots: '점은 테이블 자리의 대략적인 위치예요.', st_city: '서울시가 정한 구간이 아니에요. 상권 안에서 밤 가게가 가장 모인 길이에요.' },
+  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', st_name: '{r}, {m} m stretch', st_ours: 'This stretch is our proposal: the street with the most night shops, by our own calculation.', st_dots: 'Dots show roughly where tables go.', st_city: 'Not a stretch set by the city. It is the street in this area with the most night shops.' },
+  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', st_name: '{r} {m}mの区間', st_ours: '私たちが提案する区間です。夜営業の店が最も集まる通りを独自に計算しました。', st_dots: '点はテーブルのおおよその位置です。', st_city: 'ソウル市が決めた区間ではありません。このエリアで夜の店が最も集まる通りです。' },
+  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', st_name: '{r} {m}米路段', st_ours: '这是我们提议的路段，由我们自行计算得出，是夜间店铺最集中的街道。', st_dots: '圆点是餐桌的大致位置。', st_city: '这不是首尔市划定的路段，而是该商圈内夜间店铺最集中的街道。' },
+  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', st_name: '{r} {m}公尺路段', st_ours: '這是我們提議的路段，由我們自行計算得出，是夜間店家最集中的街道。', st_dots: '圓點是餐桌的大致位置。', st_city: '這不是首爾市劃定的路段，而是該商圈內夜間店家最集中的街道。' }
 };
 const X2 = (k, v) => { let t = (SECT[st.lang] || SECT.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
@@ -545,27 +548,30 @@ function render() {
 
 const NEAR_M = 3000;   // 대회장에서 이 거리 안의 골목은 '성수' 묶음
 const shortName = (n) => n.replace(' 시연 골목', '').replace(/\s*\([^)]*\)\s*$/, '');
+// 손님 언어 이름을 먼저, 한글 이름은 작게. 이름 자료는 한국어와 영어뿐이라 일본어·중국어 화면은 영어 이름을 쓴다
+const nameOf = (a) => shortName(st.lang === 'ko' ? a.name : a.name_en || a.name);
+const isOpen = (a) => a.role !== 'proposed' && statusOf(a).k === 'on';   // 제안 골목은 아직 테이블이 없어 켜지 않는다
 function groupsOf(m) {
   const near = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot').sort((a, b) => (b.role === 'demo') - (a.role === 'demo') || (b.shops > 0) - (a.shops > 0) || (L ? fromVenue(a) - fromVenue(b) : 0));
   return [['near', near], ['dalbit', m.alleys.filter((a) => a.role === 'dalbit')], ['prop', m.alleys.filter((a) => a.role === 'proposed')]].filter(([, xs]) => xs.length);
 }
 function alleyRow(a) {
   const far = L && fromVenue(a) > NEAR_M;
-  const sub = a.role === 'demo' ? T('demo') : [st.lang === 'ko' ? a.dong : a.name_en, a.night != null ? X2('nightp', { p: a.night }) : null].filter(Boolean).join(SEP());
+  const sub = [st.lang === 'ko' ? null : shortName(a.name), a.role === 'demo' ? T('demo') : st.lang === 'ko' ? a.dong : null].filter(Boolean).join(SEP());
   const sa = statusOf(a);
   const meta = [sa.text, a.busy ? E('busy', { n: a.busy }) : null,
-    a.role === 'dalbit' || a.role === 'proposed' ? null : (a.shops === 0 ? E('recruit') : a.shops === 1 && I18N[st.lang]?.shops1 ? T('shops1') : T('shops', { n: a.shops })),
+    a.role === 'dalbit' || a.role === 'proposed' ? null : (a.shops === 0 ? E('recruit') : T('shops', { n: a.shops })),
     L && !far ? T('walk', { n: walkMin(fromVenue(a)) }) : null].filter(Boolean).join(SEP());
-  return `<li class="alley-row" data-alley="${a.id}">
-      <div class="nrow"><span class="name">${esc(shortName(a.name))}</span><span class="tcount num">${esc(T('tables', { n: a.tables }))}</span></div>
+  return `<li class="alley-row${isOpen(a) ? ' lit' : ''}" data-alley="${a.id}">
+      <div class="nrow"><span class="name">${esc(nameOf(a))}</span><span class="tcount num">${esc(T('tables', { n: a.tables }))}</span></div>
       ${sub ? `<div class="roman">${esc(sub)}</div>` : ''}
-      <div class="meta num"><i class="sdot ${sa.k}"></i>${esc(meta)}</div>
+      <div class="meta num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc(meta)}</div>
     </li>`;
 }
 function viewHome() {
   const m = st.map;
   const head = (f = '') => `<div class="grab"></div><div class="hrow"><h1>${esc(T('title'))}</h1>${f}<button class="guide-btn" type="button" data-go="guide">${esc(G().btn)}</button></div>`;
-  if (!m) return head() + '<p class="muted">…</p>';
+  if (!m) return head() + `<p class="muted">${esc(T('loading'))}</p>`;
   const fold = `<span class="fold num" aria-hidden="true">${esc(E('cnt', { n: m.alleys.length }))}<svg width="12" height="12" viewBox="0 0 12 12"><path d="m3 7.5 3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
   const live = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot');
   const nShops = live.reduce((s, a) => s + a.shops, 0), nTables = live.reduce((s, a) => s + a.tables, 0), nOpen = openCount();
@@ -629,14 +635,6 @@ function tableName() {
   return z ? T('tableAt', { z: z[st.lang] || z.en, n: st.tableNo }) : T('table', { n: st.tableNo });
 }
 
-function facts(a) {
-  // 골목 카드: 21시 이후 외식 매출 비중만 작은 원그래프와 함께 (설명은 이용 안내에 있다)
-  if (!['dalbit', 'proposed', 'pilot'].includes(a.role)) return '';
-  const x = st.map?.alleys.find((y) => y.id === a.id);
-  if (x?.night == null) return '';
-  const f = Math.min(1, x.night / 100), r = 7, c = 2 * Math.PI * r;
-  return `<p class="nshare num" title="${esc(E('src'))}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="${r}" fill="none" stroke="rgba(233,236,242,.16)" stroke-width="5"/><circle cx="11" cy="11" r="${r}" fill="none" stroke="#FFD9A0" stroke-width="5" stroke-dasharray="${(c * f).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 11 11)"/></svg>${esc(X2('nightp', { p: x.night }))}</p>`;
-}
 // 지도의 선이 어느 길인지, 누가 정한 구간인지
 function streetLine(a) {
   const s = AL?.streets?.[a.id]; if (!s) return '';
@@ -665,7 +663,7 @@ async function sendRate() {
 function viewTable() {
   const m = st.menu;
   const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
-  if (!m) return `<div class="grab"></div><div class="head">${back}</div><p class="muted">…</p>`;
+  if (!m) return `<div class="grab"></div><div class="head">${back}</div><p class="muted" role="status">${esc(st.msg || T('loading'))}</p>`;
   const a = m.alley;
   const done = m.shops.filter((s) => s.visited);
   const seals = done.length ? `<div class="seals">${done.map((s, i) => `<span class="seal mini" style="--r:${-14 + i * 9}deg" title="${esc(s.name)}"><b>${esc(sealChar(s.name))}</b></span>`).join('')}${done.length >= 2 ? `<span class="round2">${esc(T('round2', { n: done.length }))}</span>` : ''}</div>` : '';
@@ -682,17 +680,17 @@ function viewTable() {
       <div class="cp-stub"><div class="cp-seals">${stub}</div><span class="num">${esc(U('stamps', { n: done.length }))}</span></div>
     </div>${done.length >= 2 ? `<p class="round2">${esc(T('round2', { n: done.length }))}</p>` : ''}` : '';
   const promised = `<p class="promised"><span>${esc(T('promised'))}</span>${GUEST_P.map((k) => `<em>${ICON.ok}${esc(T('p_' + k))}</em>`).join('')}</p>`;
-  const shops = m.shops.length ? `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p>`;
+  const shops = m.shops.length ? `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p><a class="go wide" href="/tour/?lang=${st.lang}">${esc(E('tour'))}</a>`;
   return `<div class="grab"></div>
-  <div class="head place">${back}<div class="pt"><h2>${esc(shortName(a.name))}</h2><span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
-  <p class="pstat num"><i class="sdot ${sa.k}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
+  <div class="head place">${back}<div class="pt"><h2>${esc(nameOf(a))}</h2>${st.lang === 'ko' ? '' : `<span class="roman">${esc(shortName(a.name))}</span>`}<span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
+  <p class="pstat num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
   <div class="acts">
     <a class="act" href="${esc(naverUrl(a.role === 'demo' ? '상상플래닛 성수' : shortName(a.name)))}" target="_blank" rel="noopener">${IC.route}<span>${esc(U('route'))}</span></a>
     <button class="act" type="button" data-act="home">${IC.home}<span>${esc(U('home'))}</span></button>
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${ticket}${rating(m, done)}${charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${facts(a)}${loopLine(m.loop)}${shops}
+  ${ticket}${rating(m, done)}${charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }

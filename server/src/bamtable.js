@@ -42,7 +42,7 @@ export const RULES = {
   min_data: { sittings: 5, votes: 3, ratings: 3 },
   shop_share: 0.3,       // 골목 평가에서 가게 좋았어요의 몫. 가게 하나가 골목 점수를 좌우하지 않게 (시범 운영에서 조정)
   step: { tables: 2, minutes: 30 },
-  bounds: { tables: [2, 12], close: ['22:00', '23:30'] },
+  bounds: { tables: [4, 24], close: ['22:00', '23:30'] },
   badge_pause_weeks: 3,
   // 실시간 도시데이터: 이번 주 19~23시 성수카페거리 기록 중 '약간 붐빔' 이상이 30% 넘으면, 넘친 손님을 받을 시범 골목에 테이블 +2
   // (미달 골목과 붐비는 곳 자신인 성수동카페거리는 제외)
@@ -109,7 +109,8 @@ const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const avg = (xs) => { const v = xs.filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 
 // 첫 주 테이블 수: 밤 외식 매출 비중이 낮은 골목에 먼저 (기획안 '데이터 기반 테이블 배정')
-export const baseTables = (nightShare) => (nightShare == null ? 6 : 4 + Math.round(4 * (1 - Math.min(1, nightShare / 0.35))));
+// 12/19 은수: 테이블이 너무 적다 → 예전(4~8개, 기록 없으면 6)의 2배. 서울시 발표에 야장별 테이블 수가 없어 근거 없는 가정이다
+export const baseTables = (nightShare) => (nightShare == null ? 12 : 8 + Math.round(8 * (1 - Math.min(1, nightShare / 0.35))));
 
 async function baseline(env) {
   const r = await env.DB.prepare("SELECT v FROM kv WHERE k='baseline'").first();

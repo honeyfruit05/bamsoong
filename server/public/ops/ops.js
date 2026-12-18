@@ -120,7 +120,7 @@ function relations(a, d) {
   const li = (who, what, facts) => `<div><dt>${who}<small>${what}</small></dt><dd>${facts.map((f) => `<span>${f}</span>`).join('')}</dd></div>`;
   return `<section class="rel num"><h2>${esc(a.name)}의 네 관계${a.role === 'demo' ? ' <em>시연 기록</em>' : ''}</h2><dl>
     ${li('공급자 ↔ 공급자', '넘친 손님을 골목 테이블로', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
-    ${li('공급자 ↔ 수요자', '손님의 바람을 듣고 가게와', [`AI 안내를 쓴 뒤 앉은 팀 <b>${w.ask}</b>`, `가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
+    ${li('공급자 ↔ 수요자', '손님의 바람을 듣고 가게와', [`가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
     ${li('공급자 ↔ 정부', '골목을 돕고 이름을 알리고', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}
     ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 조용해요 <b>${votes ? `${pct(n.quiet / votes)} (${votes}명)` : none}</b>`])}
   </dl></section>`;
@@ -158,7 +158,7 @@ function detail(a) {
     <div class="parts">
       <div class="part"><h3>손님 <b class="num">${ring(g.score == null ? null : g.score / R.weights.guest, 18, 3)}${g.score == null ? '-' : g.score} / ${R.weights.guest}</b></h3><dl class="rows num">
         ${row('테이블 QR 이용', `${g.sittings}회`, `목표 주 ${R.target_sittings}회`, g.sittings / R.target_sittings)}
-        ${row('들어온 길', `직접 ${a.ways.direct}, 넘김 ${a.ways.from}, AI 안내 뒤 ${a.ways.ask}, 체험 ${a.ways.tour}`, '팀', null)}
+        ${row('들어온 길', `직접 ${a.ways.direct}, 넘김 ${a.ways.from}, 체험 ${a.ways.tour}`, '팀', null)}
         ${a.ways.shops.length ? row('손님을 넘긴 가게', a.ways.shops.map((s) => `${esc(s.name)} ${s.n}`).join(', '), '팀', null) : ''}
         ${row('가게 확인', `${g.visits}건`, '', null)}
         ${row('가게별 쏠림 (지니)', g.gini == null ? '-' : g.gini.toFixed(2), `${R.gini_ok} 이하`, g.gini == null ? null : 1 - g.gini)}

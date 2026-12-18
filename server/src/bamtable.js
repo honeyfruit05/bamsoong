@@ -552,9 +552,9 @@ async function seatsEdit(env, shopId, body) {
   await env.DB.prepare('INSERT INTO shop_seats (shop_id, state, state_at, kind, kind_at) VALUES (?,?,?,?,?) ON CONFLICT(shop_id) DO UPDATE SET state=COALESCE(excluded.state, state), state_at=CASE WHEN excluded.state IS NULL THEN state_at ELSE excluded.state_at END, kind=COALESCE(excluded.kind, kind), kind_at=CASE WHEN excluded.kind IS NULL THEN kind_at ELSE excluded.kind_at END')
     .bind(shopId, st, st ? t : null, kind, kind ? t : null).run();
   return J({ ok: true, seats: seatView((await seatsOf(env, [shopId]))[shopId]) });
-// ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
 }
 
+// ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
 // 등록은 무료. 유료 도움은 요금을 정하지 않았고 관심만 받는다 (결제 없음)
 // 승인 전 신청은 손님 화면, 지도, 추천 어디에도 나오지 않는다 (join_requests 표에만 있다)
 // 누구나 남의 가게 이름으로 신청할 수 있어서, 승인과 현장 확인은 이름에 "(예시)"가 붙은 가게만 끝까지 간다. 실제 가게는 "본인 확인 뒤 처리"(held)로 멈춘다

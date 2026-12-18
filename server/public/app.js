@@ -145,7 +145,7 @@ function syncMap() {
   if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys.map((a) => ({ ...a, seated: st.now?.alleys.find((x) => x.id === a.id)?.seated ?? 0 })), (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
     // 열린 골목만 주황 등불색 띠로 켠다. 닫힌 골목과 제안 골목은 같은 모양의 점선 테두리만
-    const ty = st.now?.alleys.find((x) => x.id === a.id)?.char?.type, open = isOpen(a), c = open ? (ty ? TCOL[ty] : '#FF9A3C') : '#A39E99';   // 야장마다 골목 유형 색으로 빛난다
+    const ty = st.now?.alleys.find((x) => x.id === a.id)?.char?.type, open = isLit(a), c = open ? (ty ? TCOL[ty] : '#FF9A3C') : '#A39E99';   // 야장마다 골목 유형 색으로 빛난다
     if (!open) return { fc: c, lc: c, sc: c, fo: 0, lo: on ? 0.9 : 0.35, lw: 1.5, dash: 'long' };
     if (a.role === 'demo') return { fc: c, lc: c, fo: on ? 0.16 : 0.06, lo: on ? 0.9 : 0.3, lw: 1.6 };
     // 띠의 번짐 = 활기(/api/now: 테이블 QR, 도시데이터 혼잡도, 밤 소음 기록). 기록 없는 골목은 띠만 켜고 번짐은 거의 없다
@@ -165,13 +165,13 @@ function syncMap() {
       const cty = star ? nw.char?.type || null : null;
       const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
       const sub = [a.role === 'demo' ? T('here') : null, ch, a.role === 'demo' || a.role === 'pilot' ? left : null, nw?.demo && a.role !== 'demo' && a.role !== 'pilot' ? RATE[st.lang].demo : null].filter(Boolean).join(' · ');   // 시연 밝기를 쓴 먼 야장은 '시연 기록'
-      const m = mark('a:' + a.id, lightAt(a), `<span class="apin num${star ? ' light' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${Math.max(0.15, nw.act)};--t:${cty ? TCOL[cty] : '#FFD9A0'}"` : ''}>${star ? '' : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => ((a.role === 'demo' || a.role === 'pilot') && st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id) ? openNow(a.id) : openAlley(a.id)));   // 표시가 처음 만들어질 때의 값이 아니라 누를 때의 값으로 정한다
+      const m = mark('a:' + a.id, lightAt(a), `<span class="apin num${star ? ' light' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${Math.max(0.15, nw.act)};--t:${cty ? TCOL[cty] : '#FFD9A0'}"` : ''}>${star ? '' : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isLit(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => ((a.role === 'demo' || a.role === 'pilot') && st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id) ? openNow(a.id) : openAlley(a.id)));   // 표시가 처음 만들어질 때의 값이 아니라 누를 때의 값으로 정한다
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
   }
   if (st.view === 'table' && st.menu) {
     st.menu.shops.forEach((s, i) => {
-      const m = mark('s:' + s.id, [s.lng, s.lat], `<span class="dot"></span><span class="tag">${esc(s.name)}</span>`, `shop${isOpen(st.menu.alley) ? ' lit' : ''}${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}`, () => pickShop(i));
+      const m = mark('s:' + s.id, [s.lng, s.lat], `<span class="dot"></span><span class="tag">${esc(s.name)}</span>`, `shop${isLit(st.menu.alley) ? ' lit' : ''}${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}`, () => pickShop(i));
       m.i = i;
     });
   }
@@ -454,8 +454,8 @@ const tagOf = (role) => (UI2[st.lang] || UI2.en).tag[role] || '';
 const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + m; };
 // 12/19 은수 "싹다 운영중으로": 시연 동안 손님 화면의 모든 야장은 운영 중으로 본다 (서버 /api/now 의 open 도 같다)
 const ALL_OPEN = true;
-function statusOf(a) {
-  if (ALL_OPEN) return { k: 'on', text: `${U('on')}${SEP()}${U('until', { t: a.close_at })}`, left: 240 };
+function statusOf(a, real = false) {
+  if (ALL_OPEN && !real) return { k: 'on', text: `${U('on')}${SEP()}${U('until', { t: a.close_at })}`, left: 240 };
   const d = nowDate(), k = new Date(d.getTime() + 9 * 3600e3), now = k.getUTCHours() * 60 + k.getUTCMinutes();
   let o = toMin(a.open_at), c = toMin(a.close_at); if (c <= o) c += 1440;
   const n = now < o && now + 1440 < c ? now + 1440 : now;
@@ -536,7 +536,7 @@ const NEW = {
 };
 const N = (k, v) => { let t = (NEW[st.lang] || NEW.en)[k] ?? NEW.en[k]; if (Array.isArray(t)) return t; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 const SV = {
-  table: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="2.6" rx="1" fill="currentColor"/><path d="M4 6.6v7M12 6.6v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  table: '<svg width="24" height="16" viewBox="0 0 24 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 7h9M12 7v7M9.8 14h4.4"/><path d="M2 3.5V14M2 10h3.2v4"/><path d="M22 3.5V14M22 10h-3.2v4"/></g></svg>',   // 옆에서 본 테이블(다리 하나)과 양옆 의자
   walk: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="9.2" cy="2.4" r="1.6" fill="currentColor"/><path d="M8.6 5.2 7.2 9.6l2.4 2.2.8 3.2M7.8 6.4 5.2 8l-.6 2.4M8.6 5.2l1.8 2.8 2.4.6M7.2 9.6l-1.6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const walkTxt = (m) => (m > 2400 ? N('km', { n: (m / 1000).toFixed(1) }) : N('min', { n: walkMin(m) }));
@@ -577,7 +577,9 @@ const NEAR_M = 3000;   // 대회장에서 이 거리 안의 골목은 '성수' �
 const shortName = (n) => n.replace(' 시연 골목', '').replace(/\s*\([^)]*\)\s*$/, '');
 // 손님 언어 이름을 먼저, 한글 이름은 작게. 이름 자료는 한국어와 영어뿐이라 일본어·중국어 화면은 영어 이름을 쓴다
 const nameOf = (a) => shortName(st.lang === 'ko' ? a.name : a.name_en || a.name);
-const isOpen = (a) => a.role !== 'proposed' && statusOf(a).k === 'on';   // 제안 골목은 아직 테이블이 없어 켜지 않는다
+const isOpen = (a) => a.role !== 'proposed' && statusOf(a).k === 'on';
+// 지도 빛과 띠는 '모두 운영 중'을 따르지 않고 실제 영업 시간대로 그린다 (12/19 은수: 빛 모양은 PR 33 이전으로)
+const isLit = (a) => a.role !== 'proposed' && statusOf(a, true).k === 'on';   // 제안 골목은 아직 테이블이 없어 켜지 않는다
 function groupsOf(m) {
   const near = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot').sort((a, b) => (b.role === 'demo') - (a.role === 'demo') || (b.shops > 0) - (a.shops > 0) || (L ? fromVenue(a) - fromVenue(b) : 0));
   return [['near', near], ['dalbit', m.alleys.filter((a) => a.role === 'dalbit')], ['prop', m.alleys.filter((a) => a.role === 'proposed')]].filter(([, xs]) => xs.length);
@@ -624,16 +626,14 @@ const actOf = (id) => st.now?.alleys.find((x) => x.id === id)?.act ?? null;
 function nowHtml() {
   const all = (st.now?.alleys || []).map((x) => ({ ...x, a: st.map?.alleys.find((y) => y.id === x.id) })).filter((x) => x.a && (x.a.role === 'demo' || x.a.role === 'pilot') && x.open !== false);   // 걸어갈 수 있는 곳만, 영업 전은 추천하지 않는다
   if (!all.length) return '';
-  const tys = [...new Set(all.map((x) => x.char?.type).filter(Boolean))];
-  if (st.ngTy && !tys.includes(st.ngTy)) st.ngTy = null;
   const key = { act: (x, y) => (y.act || 0) - (x.act || 0), walk: (x, y) => x.walk_m - y.walk_m, free: (x, y) => y.free - x.free }[st.ngSort || 'act'];
-  const xs = all.filter((x) => !st.ngTy || x.char?.type === st.ngTy).sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || key(x, y) || x.walk_m - y.walk_m).slice(0, 5);
+  const xs = all.sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || key(x, y) || x.walk_m - y.walk_m).slice(0, 5);
   const quiet = all.every((x) => !x.act);
   const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
-  const top = xs.findIndex((x) => x.seat !== 'full');
+  const pickI = xs.findIndex((x) => x.id === st.nowSel && x.seat !== 'full'), top = pickI >= 0 ? pickI : xs.findIndex((x) => x.seat !== 'full');
   const ctl = `<div class="ngctl"><div class="ngsort" role="radiogroup" aria-label="${esc(N('sort'))}">${['act', 'walk', 'free'].map((k) => `<button type="button" role="radio" aria-checked="${(st.ngSort || 'act') === k}" data-ngsort="${k}">${esc(N('s_' + k))}</button>`).join('')}</div>
-    ${tys.length > 1 ? `<div class="ngty" role="group" aria-label="${esc(N('ty'))}">${tys.map((t) => `<button type="button" data-ngty="${t}" aria-pressed="${st.ngTy === t}" aria-label="${esc(typeName(t, st.lang))}" title="${esc(typeName(t, st.lang))}" style="--t:${TCOL[t]}"></button>`).join('')}</div>` : ''}</div>`;
-  return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${quiet ? SEP() + esc(E('ng_quiet')) : ''}</p>${ctl}${xs.length ? '' : `<p class="ngnone">${esc(N('none'))}</p>`}<ol>${xs.map((x, i) => {
+  </div>`;
+  return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${quiet ? SEP() + esc(E('ng_quiet')) : ''}</p>${ctl}<ol>${xs.map((x, i) => {
     const a = x.a, on = st.nowSel === x.id, full = x.seat === 'full';
     const V = VIBE[st.lang] || VIBE.en, ty = x.char?.type, ch = ty ? `${typeLetters(ty, st.lang)} ${typeName(ty, st.lang)}` : x.char?.tags?.length ? x.char.tags.map((k) => V[k]).filter(Boolean).join(SEP()) : null;
     const pct = Math.round((x.act || 0) * 100);
@@ -1051,7 +1051,6 @@ sheet.addEventListener('click', async (e) => {
   if (b.dataset.hold) return openHold(b.dataset.hold);
   if (b.dataset.route) return startRoute(b.dataset.route);
   if (b.dataset.ngsort) { st.ngSort = b.dataset.ngsort; return render(); }
-  if (b.dataset.ngty) { st.ngTy = st.ngTy === b.dataset.ngty ? null : b.dataset.ngty; return render(); }
   if (b.dataset.qi || b.dataset.qd) { const [sh, it] = (b.dataset.qi || b.dataset.qd).split('|'), c = (st.cart[sh] ||= {}); c[it] = Math.max(0, Math.min(20, (c[it] || 0) + (b.dataset.qi ? 1 : -1))); if (!c[it]) delete c[it]; return render(); }
   if (b.dataset.pay) { st.paying = true; render(); requestAnimationFrame(() => $('#rateBox')?.scrollIntoView({ block: 'start', behavior: 'smooth' })); return; }
   if (b.dataset.order) {

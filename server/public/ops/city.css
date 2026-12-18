@@ -73,8 +73,8 @@ body:not(.screen) .shell { grid-template-areas: "hdr" "xw" "jn" "more"; }
 .cy-cg p { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
 .cy-cg p b { color: var(--ink); }
 .cy-cg p small { color: var(--ink-3); margin-left: 4px; }
-.cy-strip { display: flex; gap: 2px; height: 16px; }
-.cy-strip i { flex: 1; border-radius: 2px; min-width: 2px; }
+.cy-strip { display: flex; height: 16px; border-radius: 2px; overflow: hidden; }   /* 5분마다 한 칸씩 는다: 칸 사이를 띄우면 좁은 화면에서 넘친다 */
+.cy-strip i { flex: 1; min-width: 0; }
 .cy-strip .mute { font-size: 12px; }
 .cy-dots { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .cy-dots li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-2); }

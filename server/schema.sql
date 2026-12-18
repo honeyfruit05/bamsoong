@@ -138,3 +138,7 @@ CREATE TABLE IF NOT EXISTS alley_ratings (sitting_id TEXT PRIMARY KEY, alley_id 
 CREATE INDEX IF NOT EXISTS alley_ratings_alley ON alley_ratings (alley_id, at);
 -- 손님이 들어온 길 (2026-12-18). via: from(다른 가게가 넘김, shop_id가 그 가게), ask(AI 안내를 쓴 뒤), tour(3분 체험). 줄이 없으면 직접
 CREATE TABLE IF NOT EXISTS sit_via (sitting_id TEXT PRIMARY KEY, via TEXT NOT NULL, shop_id TEXT);
+-- 가게 참여 신청 (2026-12-18). status: pending(검토 대기), approved(승인, 현장 확인 대기), checked(현장 확인, 약속 적용), held(실제 가게: 본인 확인 뒤 처리), rejected(반려)
+-- promises: {약속 키: yes/no}, menu: [{ko, price}], wants: 관심 있는 유료 도움 키 목록. 연락처 칸은 없다
+CREATE TABLE IF NOT EXISTS join_requests (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, alley_id TEXT, promises TEXT NOT NULL, menu TEXT NOT NULL, hours TEXT, line TEXT, wants TEXT NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL, decided_at TEXT);
+CREATE INDEX IF NOT EXISTS join_requests_shop ON join_requests (shop_id, status);

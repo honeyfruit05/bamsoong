@@ -11,19 +11,19 @@ export const VIBE = {
 export const RATE = {
   ko: { t: '골목 평가', again: '이 골목에 다시 오고 싶나요?', yes: '예', no: '아니요', vibe: '골목 분위기는 어땠나요? (최대 3개)', shop: '들른 가게는 어땠나요? (건너뛰어도 돼요)', good: '좋았어요', bad: '아쉬웠어요', send: '평가 보내기', sending: '보내는 중',
     done: '골목 평가를 남겼어요. 골목의 캐릭터와 점수에 쓰여요.', err: '평가를 보내지 못했어요. 다시 눌러 주세요.',
-    c: '골목 캐릭터', wait: '평가를 모으는 중', more: '손님 평가 {n}건. {m}건이 더 모이면 캐릭터가 나와요.', none: '손님 평가 {n}건. 아직 고른 분위기가 없어요.', of: '손님 평가 {n}건 중 {x}', tag: '{k} {n}건', quiet: '주민 조용해요 {p}% ({n}명 평가)', noq: '주민 평가는 아직 없음', foreign: '외국어 화면으로 평가한 손님 {p}%', demo: '시연 기록', sep: ', ', end: '. ' },
+    c: '골목 캐릭터', wait: '평가를 모으는 중', more: '손님 평가 {n}건. {m}건이 더 모이면 캐릭터가 나와요.', none: '손님 평가 {n}건. 아직 고른 분위기가 없어요.', of: '손님 평가 {n}건 중 {x}', tag: '{k} {n}건', noisy: '주민 소음 신고 {n}건', noq: '주민 소음 신고 없음', foreign: '외국어 화면으로 평가한 손님 {p}%', demo: '시연 기록', sep: ', ', end: '. ' },
   en: { t: 'Rate this alley', again: 'Would you come back to this alley?', yes: 'Yes', no: 'No', vibe: 'What was the alley like? (up to 3)', shop: 'How were the shops you visited? (optional)', good: 'Good', bad: 'Not great', send: 'Send rating', sending: 'Sending',
     done: 'Your rating is in. It counts toward the alley’s character and score.', err: 'Your rating was not sent. Please try again.',
-    c: 'Alley character', wait: 'Collecting ratings', more: 'Guest ratings: {n}. The character appears after {m} more.', none: 'Guest ratings: {n}. No mood has been picked yet.', of: 'Of {n} guest ratings, {x}', tag: '{k}: {n}', quiet: 'Residents saying quiet: {p}% (of {n})', noq: 'No resident votes yet', foreign: 'Guests rating in a language other than Korean: {p}%', demo: 'Demo records', sep: ', ', end: '. ' },
+    c: 'Alley character', wait: 'Collecting ratings', more: 'Guest ratings: {n}. The character appears after {m} more.', none: 'Guest ratings: {n}. No mood has been picked yet.', of: 'Of {n} guest ratings, {x}', tag: '{k}: {n}', noisy: 'Noise reports from residents: {n}', noq: 'No noise reports from residents', foreign: 'Guests rating in a language other than Korean: {p}%', demo: 'Demo records', sep: ', ', end: '. ' },
   ja: { t: '路地の評価', again: 'この路地にまた来たいですか？', yes: 'はい', no: 'いいえ', vibe: '路地の雰囲気は？（3つまで）', shop: '立ち寄った店はどうでしたか？（任意）', good: 'よかった', bad: 'いまひとつ', send: '評価を送る', sending: '送信中',
     done: '評価を受け付けました。路地のキャラクターと点数に使われます。', err: '評価を送れませんでした。もう一度押してください。',
-    c: '路地のキャラクター', wait: '評価を集めています', more: 'お客さんの評価 {n}件。あと{m}件でキャラクターが決まります。', none: 'お客さんの評価 {n}件。選ばれた雰囲気はまだありません。', of: 'お客さんの評価{n}件のうち{x}', tag: '{k} {n}件', quiet: '住民の「静か」 {p}%（{n}人）', noq: '住民の評価はまだありません', foreign: '韓国語以外の画面で評価したお客さん {p}%', demo: '実演用の記録', sep: '、', end: '。' },
+    c: '路地のキャラクター', wait: '評価を集めています', more: 'お客さんの評価 {n}件。あと{m}件でキャラクターが決まります。', none: 'お客さんの評価 {n}件。選ばれた雰囲気はまだありません。', of: 'お客さんの評価{n}件のうち{x}', tag: '{k} {n}件', noisy: '住民の騒音報告 {n}件', noq: '住民の騒音報告はありません', foreign: '韓国語以外の画面で評価したお客さん {p}%', demo: '実演用の記録', sep: '、', end: '。' },
   'zh-CN': { t: '评价小巷', again: '还想再来这条小巷吗？', yes: '想', no: '不想', vibe: '小巷的氛围怎么样？（最多3个）', shop: '去过的店怎么样？（可跳过）', good: '满意', bad: '有点遗憾', send: '提交评价', sending: '正在提交',
     done: '已收到您的评价，将用于小巷的特色和分数。', err: '评价未能提交，请再按一次。',
-    c: '小巷特色', wait: '正在收集评价', more: '客人评价{n}条。再有{m}条就会显示特色。', none: '客人评价{n}条。还没有人选择氛围。', of: '{n}条客人评价中，{x}', tag: '{k}{n}条', quiet: '居民认为安静 {p}%（{n}人）', noq: '还没有居民评价', foreign: '使用非韩语界面评价的客人 {p}%', demo: '演示记录', sep: '，', end: '。' },
+    c: '小巷特色', wait: '正在收集评价', more: '客人评价{n}条。再有{m}条就会显示特色。', none: '客人评价{n}条。还没有人选择氛围。', of: '{n}条客人评价中，{x}', tag: '{k}{n}条', noisy: '居民噪音举报 {n}件', noq: '没有居民噪音举报', foreign: '使用非韩语界面评价的客人 {p}%', demo: '演示记录', sep: '，', end: '。' },
   'zh-TW': { t: '評價巷弄', again: '還想再來這條巷弄嗎？', yes: '想', no: '不想', vibe: '巷弄的氛圍如何？（最多3個）', shop: '去過的店家如何？（可略過）', good: '滿意', bad: '有點可惜', send: '送出評價', sending: '正在送出',
     done: '已收到您的評價，將用於巷弄的特色和分數。', err: '評價未能送出，請再按一次。',
-    c: '巷弄特色', wait: '正在收集評價', more: '客人評價{n}則。再有{m}則就會顯示特色。', none: '客人評價{n}則。還沒有人選擇氛圍。', of: '{n}則客人評價中，{x}', tag: '{k}{n}則', quiet: '居民認為安靜 {p}%（{n}人）', noq: '還沒有居民評價', foreign: '使用非韓語介面評價的客人 {p}%', demo: '示範紀錄', sep: '，', end: '。' }
+    c: '巷弄特色', wait: '正在收集評價', more: '客人評價{n}則。再有{m}則就會顯示特色。', none: '客人評價{n}則。還沒有人選擇氛圍。', of: '{n}則客人評價中，{x}', tag: '{k}{n}則', noisy: '居民噪音檢舉 {n}件', noq: '沒有居民噪音檢舉', foreign: '使用非韓語介面評價的客人 {p}%', demo: '示範紀錄', sep: '，', end: '。' }
 };
 const fill = (t, v) => t.replace(/\{(\w)\}/g, (_, k) => v[k]);
 
@@ -113,12 +113,12 @@ export function minedHtml(k, same, lang) {
   return `<div class="mine num">${sw(k)}<div><b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b>${same?.n ? `<small>${esc(fill(A.same, { n: same.n, p: same.p }))}</small>` : ''}</div></div>`;
 }
 // 골목 캐릭터: 가장 많이 고른 꼬리표 이름 그대로, 근거 숫자와 함께. 기준 수 전에는 만들지 않는다
-export function charHtml({ rating: c, quiet, noisy }, lang, demo) {
+export function charHtml({ rating: c, noisy }, lang, demo) {
   if (!c) return '';
-  const R = RATE[lang], V = VIBE[lang], votes = quiet + noisy, pc = (x) => Math.round(x * 100), end = R.end.trim();
+  const R = RATE[lang], V = VIBE[lang], pc = (x) => Math.round(x * 100), end = R.end.trim();
   const on = c.character.length > 0;
   const facts = on ? fill(R.of, { n: c.n, x: c.character.map((t) => fill(R.tag, { k: V[t.k], n: t.n })).join(R.sep) }) + end : fill(c.need ? R.more : R.none, { n: c.n, m: c.need });
-  const more = [votes ? fill(R.quiet, { p: pc(quiet / votes), n: votes }) : R.noq, c.n ? fill(R.foreign, { p: pc(c.foreign) }) : null].filter(Boolean).join(R.end) + end;
+  const more = [noisy ? fill(R.noisy, { n: noisy }) : R.noq, c.n ? fill(R.foreign, { p: pc(c.foreign) }) : null].filter(Boolean).join(R.end) + end;
   return `<section class="chr num"><h3>${esc(R.c)}${demo ? `<em>${esc(R.demo)}</em>` : ''}</h3>
     <b class="${on ? '' : 'wait'}">${esc(on ? c.character.map((t) => V[t.k]).join(R.sep) : R.wait)}</b>
     <small>${esc(facts)}</small><small>${esc(more)}</small></section>`;

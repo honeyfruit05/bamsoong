@@ -18,7 +18,7 @@ async function api(p, body) {
 }
 async function load() {
   try { st.d = await api(`/api/bshop/${st.shop}/home`); st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); }
-  catch (e) { st.data = null; if (e.status === 401) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
+  catch (e) { st.data = null; if (e.status === 401 || e.status === 429) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
   render();
   if (st.d) { [st.data, st.tower] = await Promise.all([api(`/api/bshop/${st.shop}/data`).catch(() => null), api('/api/tower').catch(() => st.tower)]); render(); }
 }

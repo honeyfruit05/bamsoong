@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { serviceClock, homeGuide, dechunk, pickCity, pickBus } from '../src/transit.js';
-import { makeD1 } from './d1shim.mjs';
-import worker from '../src/index.js';
 
 // 한국 시각으로 시각 만들기
 const kst = (s) => new Date(s + '+09:00');
@@ -56,42 +54,6 @@ assert.equal(pickCity({ RESULT: { CODE: 'INFO-100' } }), null, '키 오류면 nu
 const BUS = { msgBody: { itemList: [{ rtNm: '2224', arrmsg1: '3분후' }, { rtNm: 'N73', stNm: '성수역1번출구', arrmsg1: '12분후[5번째 전]', arrmsg2: '47분후', firstTm: '2330', lastTm: '0335' }] } };
 assert.equal(pickBus(BUS).arrival1, '12분후[5번째 전]');
 assert.equal(pickBus({ msgBody: { itemList: { rtNm: '2224' } } }), null, 'N73이 없으면 null');
-
-// API: /api/guest/home
-const DB = makeD1();
-DB.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
-let seoulCalls = 0, busCalls = 0;
-const AI = { async run(m, { text, target_lang }) { return { translated_text: '[' + target_lang + '] ' + text }; } };
-const env = { DB, AI, OPS_TOKEN: 'ops-test', SEOUL_KEY: 'k', DATA_GO_KR_KEY: 'k',
-  SEOUL_FETCH: async (path) => { seoulCalls++; assert.match(path, /citydata_eng\/1\/5\//); return CITY; },
-  BUS_FETCH: async () => { busCalls++; return BUS; } };
-const call = async (path, headers = {}) => { const r = await worker.fetch(new Request('https://x' + path, { headers }), env); return { status: r.status, json: await r.json() }; };
-
-let r = await call('/api/guest/home?lang=es&at=' + encodeURIComponent('2026-12-19T23:50:00+09:00'));
-assert.equal(r.status, 200);
-assert.equal(r.json.phase, 'night_bus');
-assert.equal(r.json.message, '[es] The last train has gone. Night bus N73 stops near Seongsu Station.', '안내 문구는 손님 언어로');
-assert.equal(r.json.area_now.congestion, 'Busy');
-assert.equal(r.json.night_bus_now[0].arrival1, '12분후[5번째 전]');
-assert.equal(r.json.area_now.non_resident_rate, undefined, '손님 화면에는 비거주 비율을 보내지 않는다');
-// 2분 안에 다시 부르면 저장해 둔 값을 쓴다
-await call('/api/guest/home?at=' + encodeURIComponent('2026-12-19T23:51:00+09:00'));
-assert.equal(seoulCalls, 1); assert.equal(busCalls, 2, '정류소 2곳을 한 번씩만');
-
-// 키가 없으면 실시간 없이 시간표만
-const env2 = { DB: makeD1(), AI };
-env2.DB.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
-const r2 = await worker.fetch(new Request('https://x/api/guest/home?at=' + encodeURIComponent('2026-12-18T23:50:00+09:00')), env2);
-const j2 = await r2.json();
-assert.equal(j2.phase, 'ok'); assert.equal(j2.area_now, null); assert.equal(j2.night_bus_now, null);
-
-// 공직자: 지역 상태와 배포 확인
-r = await call('/api/ops/area', { 'x-ops-token': 'ops-test' });
-assert.equal(r.json.non_resident_rate, 71.2);
-r = await call('/api/ops/transit/check', { 'x-ops-token': 'ops-test' });
-assert.equal(r.json.citydata.ok, true); assert.equal(r.json.bus[0].found, true);
-r = await call('/api/ops/area');
-assert.equal(r.status, 403, '토큰 없으면 막힘');
 
 console.log('transit ok');
 

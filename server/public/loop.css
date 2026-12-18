@@ -33,7 +33,7 @@
 .xcard li { counter-increment: x; display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 14px; line-height: 1.5; }
 .xcard li::before { content: counter(x); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #141211; background: #F3F4F5; margin-top: 1px; }
 .xcard .xnote { font-size: 12.5px; line-height: 1.5; color: #A39E99; margin: 0 0 14px; }
-.xcard .xgo { width: 100%; height: 46px; border-radius: 12px; background: #EF3340; color: #141211; box-shadow: 0 6px 24px rgba(239, 51, 64, 0.35); font-size: 15px; font-weight: 600; border: 0; cursor: pointer; }
+.xcard .xgo { width: 100%; height: 46px; border-radius: 12px; background: #FFD9A0; color: #141211; box-shadow: 0 6px 24px rgba(255, 190, 110, 0.35); font-size: 15px; font-weight: 600; border: 0; cursor: pointer; }
 .xhelp { color: inherit; opacity: .7; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; font: inherit; cursor: pointer; min-height: 36px; }
 
 /* 방금 바뀐 점수 */

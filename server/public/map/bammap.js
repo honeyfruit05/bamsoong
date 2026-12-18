@@ -6,9 +6,14 @@
 //  3) 벡터 지도 조각은 14단계까지만 받고 그보다 가까이는 같은 조각을 확대해 그린다(추가 다운로드 없음).
 //  4) 볼 수 있는 범위를 서울로 묶어 엉뚱한 곳의 지도 조각을 받지 않는다.
 import { Map as MLMap, Marker, AttributionControl, LngLatBounds } from '/vendor/maplibre/maplibre-gl.mjs';
+import { band } from '/map/band.js';
 
 export { Marker };
-const LIGHT = '#EFE6DC';   // 가게 불빛은 한 가지 색. 빨강은 열린 골목에만 쓴다
+// 가게 불빛: 묶음마다 조금씩 다른 등불색. 빨강과 남색은 쓰지 않는다
+const LAMPS = ['#FF9A3C', '#FFB052', '#FFD7A3', '#F2C48A', '#E8CFA0', '#9A8F84'];
+const C = { bg: '#141211', green: '#191614', water: '#2A2522', building: '#1E1A18', edge: '#2B2623', path: '#221E1B', service: '#262120', minor: '#2B2623', mid: '#322C28', major: '#3E3732', rail: '#453D37', label: '#857F79', poi: '#756F6A', halo: '#141211', core: '#FFF4E2', haze: '255,190,120', sel: '#F3F4F5', spot: '#1C1307' };
+// 실제 거리(미터)로 정한 폭을 화면 픽셀로. 멀리서 볼 때(14단계 아래)는 14단계 폭을 지킨다
+const M = (m) => ['interpolate', ['exponential', 2], ['zoom'], 14, (m * 2 ** 14) / 62060, 20, (m * 2 ** 20) / 62060];
 const GROUP_W = [1, 1, 0.9, 0.42, 0.36, 0.28];   // 묶음별 밝기 (술·고기 > 밥 > 카페·편의점·기타)
 const OFM = 'https://tiles.openfreemap.org';
 const FONT = ['Noto Sans Regular'];
@@ -40,33 +45,33 @@ function baseStyle(lang) {
     glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`,
     sources: { omt: { type: 'vector', url: `${OFM}/planet`, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#141211' } },
-      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#191614' } },
-      { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass']]], paint: { 'fill-color': '#191614' } },
-      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#2A2522' } },
+      { id: 'bg', type: 'background', paint: { 'background-color': C.bg } },
+      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': C.green } },
+      { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass']]], paint: { 'fill-color': C.green } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': C.water } },
       { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14,
-        paint: { 'fill-color': '#1E1A18', 'fill-outline-color': '#2B2623', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] } },
-      road('road-path', ['path', 'track'], '#221E1B', [[15, 0.6], [19, 3]], { 'line-dasharray': [2, 2] }),
-      road('road-service', ['service'], '#262120', [[14, 0.5], [19, 8]]),
-      road('road-minor', ['minor'], '#2B2623', [[13, 0.6], [16, 4], [19, 18]]),
-      road('road-mid', ['tertiary', 'secondary'], '#322C28', [[12, 0.8], [16, 7], [19, 28]]),
-      road('road-major', ['primary', 'trunk', 'motorway'], '#3E3732', [[11, 1], [16, 10], [19, 36]]),
+        paint: { 'fill-color': C.building, 'fill-outline-color': C.edge, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] } },
+      road('road-path', ['path', 'track'], C.path, [[15, 0.6], [19, 3]], { 'line-dasharray': [2, 2] }),
+      road('road-service', ['service'], C.service, [[14, 0.5], [19, 8]]),
+      road('road-minor', ['minor'], C.minor, [[13, 0.6], [16, 4], [19, 18]]),
+      road('road-mid', ['tertiary', 'secondary'], C.mid, [[12, 0.8], [16, 7], [19, 28]]),
+      road('road-major', ['primary', 'trunk', 'motorway'], C.major, [[11, 1], [16, 10], [19, 36]]),
       { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]],
-        paint: { 'line-color': '#453D37', 'line-width': W([[13, 0.8], [18, 2.2]]), 'line-dasharray': [3, 2] } },
+        paint: { 'line-color': C.rail, 'line-width': W([[13, 0.8], [18, 2.2]]), 'line-dasharray': [3, 2] } },
       { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 12,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 12, 'text-letter-spacing': 0.2 },
-        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.2 } },
+        paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.2 } },
       { id: 'road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 18, 12.5], 'symbol-placement': 'line', 'text-max-angle': 30 },
-        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.4 } },
+        paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.4 } },
       { id: 'place', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 12, maxzoom: 16.5,
         filter: ['in', ['get', 'class'], ['literal', ['suburb', 'quarter', 'neighbourhood']]],
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 12 },
-        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.4 } },
+        paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.4 } },
       // 가까이 들어가면 건물·가게 이름이 나온다 (우리 표식보다 한참 흐리게)
       { id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 17,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 10.5, 'text-max-width': 8, 'text-padding': 4 },
-        paint: { 'text-color': '#756F6A', 'text-halo-color': '#141211', 'text-halo-width': 1.2 } }
+        paint: { 'text-color': C.poi, 'text-halo-color': C.halo, 'text-halo-width': 1.2 } }
     ]
   };
 }
@@ -87,13 +92,13 @@ function addLights(map, L, dim, reveal = false) {
       'heatmap-weight': ['get', 'a'],
       'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 16, 1],
       'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 13, 14, 15, 30, 17, 60],
-      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(239,230,220,0)', 0.3, 'rgba(239,230,220,0.04)', 0.7, 'rgba(239,230,220,0.09)', 1, 'rgba(239,230,220,0.15)'],
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], ...[[0, 0], [0.3, 0.07], [0.7, 0.16], [1, 0.24]].flatMap(([d, o]) => [d, `rgba(${C.haze},${o})`])],
       'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9 * dim, 16, 0.5 * dim, 17, 0],
       'heatmap-opacity-transition': { duration: 1600, delay: 300 }
     } });
   map.addLayer({ id: 'glow', type: 'circle', source: 'lights',
     paint: {
-      'circle-color': LIGHT,
+      'circle-color': ['match', ['get', 'g'], ...LAMPS.flatMap((c, i) => [i, c]), LAMPS[0]],
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, ['+', 1, ['*', 2, ['get', 'a']]], 15, ['+', 2.5, ['*', 6, ['get', 'a']]], 17, ['+', 5, ['*', 10, ['get', 'a']]], 19, ['+', 9, ['*', 14, ['get', 'a']]]],
       'circle-blur': 1,
       'circle-opacity': ['*', ['get', 'o'], dim * 0.9],
@@ -102,7 +107,7 @@ function addLights(map, L, dim, reveal = false) {
     } });
   map.addLayer({ id: 'core', type: 'circle', source: 'lights', minzoom: 15.5,
     paint: {
-      'circle-color': '#FFF4E2',
+      'circle-color': C.core,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 14.5, 0.6, 18, ['+', 1, ['*', 1.6, ['get', 'a']]]],
       'circle-opacity': ['*', ['get', 'o'], dim],
       'circle-opacity-transition': { duration: 900, delay: 500 }
@@ -116,12 +121,12 @@ function addLights(map, L, dim, reveal = false) {
       map.setPaintProperty('haze', 'heatmap-opacity', ['interpolate', ['linear'], ['zoom'], 13, 0.9 * dim, 16, 0.5 * dim, 17, 0]);
     });
   }
-  // 누른 불빛: 흰 고리
+  // 누른 불빛: 고리
   map.addLayer({ id: 'picked', type: 'circle', source: 'lights',
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 13],
       'circle-color': 'rgba(0,0,0,0)',
-      'circle-stroke-color': '#F3F4F5', 'circle-stroke-width': 2,
+      'circle-stroke-color': C.sel, 'circle-stroke-width': 2,
       'circle-stroke-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], 1, 0]
     } });
 }
@@ -130,14 +135,15 @@ function addLights(map, L, dim, reveal = false) {
 function addAlleys(map) {
   map.addSource('alleys', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const color = ['coalesce', ['get', 'lc'], '#FFD9A0'], width = ['coalesce', ['get', 'lw'], 1.2];
-  map.addLayer({ id: 'alley-fill', type: 'fill', source: 'alleys', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['coalesce', ['get', 'fc'], '#FFC478'], 'fill-opacity': ['get', 'fo'] } });
-  map.addLayer({ id: 'alley-glow', type: 'line', source: 'alleys', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': color, 'line-width': 7, 'line-blur': 6, 'line-opacity': ['*', ['get', 'lo'], 0.35] } });
-  map.addLayer({ id: 'alley-line', type: 'line', source: 'alleys', layout: { 'line-join': 'round', 'line-cap': 'round' }, filter: ['!', ['has', 'dash']], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'] } });
+  map.addLayer({ id: 'alley-fill', type: 'fill', source: 'alleys', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['coalesce', ['get', 'fc'], '#FFC478'], 'fill-opacity': ['get', 'fo'] } }, 'water-name');   // 길 이름은 띠 위에 읽히게
+  // 띠 둘레로 번지는 빛: 주변 골목까지 은은하게
+  map.addLayer({ id: 'alley-glow', type: 'line', source: 'alleys', filter: ['has', 'glow'], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': color, 'line-width': M(64), 'line-blur': M(30), 'line-opacity': ['get', 'glow'] } }, 'alley-fill');
+  map.addLayer({ id: 'alley-line', type: 'line', source: 'alleys', layout: { 'line-join': 'round', 'line-cap': 'round' }, filter: ['all', ['!', ['has', 'dash']], ['!', ['has', 'glow']]], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'] } });
   map.addLayer({ id: 'alley-line-long', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'long'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [3, 3] } });
   map.addLayer({ id: 'alley-line-dot', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'dot'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [1, 3] } });
   // 길 위의 테이블 자리: 번지는 가게 불빛과 달리 테두리가 또렷한 점
   map.addLayer({ id: 'alley-spot', type: 'circle', source: 'alleys', minzoom: 14, filter: ['==', ['geometry-type'], 'Point'], paint: {
-    'circle-color': ['coalesce', ['get', 'sc'], '#FFF4E2'], 'circle-opacity': ['get', 'so'], 'circle-stroke-color': '#1C1307', 'circle-stroke-opacity': ['get', 'so'],
+    'circle-color': ['coalesce', ['get', 'sc'], '#FFF4E2'], 'circle-opacity': ['get', 'so'], 'circle-stroke-color': C.spot, 'circle-stroke-opacity': ['get', 'so'],
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 16, 3, 18, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 1.5] } });
 }
 
@@ -146,7 +152,7 @@ function circleRing(lng, lat, m) {
   return [...r, r[0]];
 }
 
-// look(a) → { fo, lo, fc?, lc?, lw?, dash? } : 골목마다 칠할 모양
+// look(a) → { fo, lo, fc?, lc?, lw?, dash?, glow?, sc?, so? } : 골목마다 칠할 모양
 // 골목 경계의 모서리를 살짝 둥글린다 (반지름 약 r미터, 변이 짧으면 변 길이의 1/3까지만)
 function roundRing(ring, r = 18) {
   const pts = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring.slice();
@@ -160,23 +166,24 @@ function roundRing(ring, r = 18) {
   out.push(out[0]);
   return out;
 }
-// 길 자료(streets.json)가 있는 골목은 구역을 아주 옅게만 두고 고른 길을 선으로, 시범 골목은 테이블 수만큼 자리를 점으로 그린다
+// 길 자료(streets.json)가 있는 골목은 상권 구역을 거의 안 보이게 두고(누르는 자리) 고른 길을 띠로, 시범 골목은 테이블 수만큼 자리를 점으로 그린다
 export function alleyFeatures(AL, alleys, look) {
   return {
     type: 'FeatureCollection',
     features: alleys.flatMap((a) => {
       const g = AL?.alleys.find((x) => x.id === a.id);
       const rings = g && g.rings ? g.rings.map((r) => roundRing(r)) : [circleRing(a.lng, a.lat, 150)];
-      const props = { id: a.id, ...look(a) };
+      const { glow, ...props } = { id: a.id, ...look(a) };
       for (const k of Object.keys(props)) if (props[k] == null) delete props[k];
       const area = (p) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: rings.map((r) => [r]) }, properties: p });
       const s = AL?.streets?.[a.id];
       if (!s) return [area(props)];
       const spots = a.role === 'pilot' ? s.spots.slice(0, a.tables || 0) : [];
       return [
-        area({ ...props, fo: Math.min(props.fo, 0.03), lo: 0 }),
-        { type: 'Feature', geometry: { type: 'LineString', coordinates: s.line }, properties: props.dash ? { ...props, lw: 3, dash: 'long' } : { ...props, lw: 4 } },   // 짧은 길은 성긴 점선이면 두 토막으로만 보인다
-        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.lo, ...(props.sc && { sc: props.sc }) } }))
+        area({ id: a.id, fc: props.fc, fo: 0.01, lo: 0 }),
+        ...(glow ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: s.line }, properties: { id: a.id, lc: props.lc, glow } }] : []),
+        { type: 'Feature', geometry: { type: 'Polygon', coordinates: [band(s.line)] }, properties: props },
+        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.so ?? props.lo, ...(props.sc && { sc: props.sc }) } }))
       ];
     })
   };

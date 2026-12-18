@@ -139,11 +139,11 @@ function syncMap() {
   BM.setLang(st.lang);
   if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
-    // 열린 골목만 블룸레드로 켠다. 제안 골목은 점선, 닫힌 골목은 보조 글자 색
-    const c = isOpen(a) ? '#EF3340' : '#A39E99';
-    if (a.role === 'dalbit') return { fc: c, lc: c, sc: c, fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
-    if (a.role === 'proposed') return { fc: c, lc: c, fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
-    return { fc: c, lc: c, sc: c, fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.85 : 0.25, dash: a.role === 'demo' ? 'long' : null };
+    // 열린 골목만 주황 등불색 띠로 켠다. 닫힌 골목과 제안 골목은 같은 모양의 점선 테두리만
+    const open = isOpen(a), c = open ? '#FF9A3C' : '#A39E99';
+    if (!open) return { fc: c, lc: c, sc: c, fo: 0, lo: on ? 0.9 : 0.35, lw: 1.5, dash: 'long' };
+    if (a.role === 'demo') return { fc: c, lc: c, fo: on ? 0.16 : 0.06, lo: on ? 0.9 : 0.3, lw: 1.6 };
+    return { fc: c, lc: c, fo: on ? 0.45 : 0.18, lo: 0, so: on ? 1 : 0.4, glow: on ? 0.32 : 0.1, sc: '#FFF4E2' };
   }));
   if (!L) return;
   // 대회장 골목 이름이 '지금 여기' 바로 옆이면 '지금 여기' 글자는 빼고, 골목 이름은 점 위로 올린다
@@ -512,11 +512,11 @@ const EXTRA = {
 const E = (k, v) => { let t = one(EXTRA[st.lang] || EXTRA.en, k, v); if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
 const SECT = {
-  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', st_name: '{r} {m}m 구간', st_ours: '우리가 제안하는 구간이에요. 밤 장사 가게가 가장 모인 길을 직접 계산했어요.', st_dots: '점은 테이블 자리의 대략적인 위치예요.', st_city: '서울시가 정한 구간이 아니에요. 상권 안에서 밤 가게가 가장 모인 길이에요.' },
-  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', st_name: '{r}, {m} m stretch', st_ours: 'This stretch is our proposal: the street with the most night shops, by our own calculation.', st_dots: 'Dots show roughly where tables go.', st_city: 'Not a stretch set by the city. It is the street in this area with the most night shops.' },
-  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', st_name: '{r} {m}mの区間', st_ours: '私たちが提案する区間です。夜営業の店が最も集まる通りを独自に計算しました。', st_dots: '点はテーブルのおおよその位置です。', st_city: 'ソウル市が決めた区間ではありません。このエリアで夜の店が最も集まる通りです。' },
-  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', st_name: '{r} {m}米路段', st_ours: '这是我们提议的路段，由我们自行计算得出，是夜间店铺最集中的街道。', st_dots: '圆点是餐桌的大致位置。', st_city: '这不是首尔市划定的路段，而是该商圈内夜间店铺最集中的街道。' },
-  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', st_name: '{r} {m}公尺路段', st_ours: '這是我們提議的路段，由我們自行計算得出，是夜間店家最集中的街道。', st_dots: '圓點是餐桌的大致位置。', st_city: '這不是首爾市劃定的路段，而是該商圈內夜間店家最集中的街道。' }
+  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', st_name: '{r} {m}m', st_ours: '이 구역은 우리가 제안했어요. 밤 장사 가게가 가장 모인 길을 직접 계산했고, 건물 안이 아니라 길을 뜻해요.', st_dots: '점은 테이블 자리의 대략적인 위치예요.', st_city: '이 구역은 서울시가 정한 것이 아니에요. 상권 안에서 밤 가게가 가장 모인 길이에요.' },
+  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', st_name: '{r}, {m} m', st_ours: 'This area is our proposal: the street with the most night shops, by our own calculation. It means the street, not the buildings.', st_dots: 'Dots show roughly where tables go.', st_city: 'This area was not set by the city. It is the street in this area with the most night shops.' },
+  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', st_name: '{r} {m}m', st_ours: 'この区域は私たちの提案です。夜営業の店が最も集まる通りを独自に計算しました。建物の中ではなく通りを指します。', st_dots: '点はテーブルのおおよその位置です。', st_city: 'この区域はソウル市が決めたものではありません。このエリアで夜の店が最も集まる通りです。' },
+  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', st_name: '{r} {m}米', st_ours: '这个区域由我们提议，是我们自行计算得出的夜间店铺最集中的街道。指的是街道，不是建筑内部。', st_dots: '圆点是餐桌的大致位置。', st_city: '这个区域不是首尔市划定的，而是该商圈内夜间店铺最集中的街道。' },
+  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', st_name: '{r} {m}公尺', st_ours: '這個區域由我們提議，是我們自行計算得出的夜間店家最集中的街道。指的是街道，不是建築內部。', st_dots: '圓點是餐桌的大致位置。', st_city: '這個區域不是首爾市劃定的，而是該商圈內夜間店家最集中的街道。' }
 };
 const X2 = (k, v) => { let t = (SECT[st.lang] || SECT.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
@@ -635,7 +635,7 @@ function tableName() {
   return z ? T('tableAt', { z: z[st.lang] || z.en, n: st.tableNo }) : T('table', { n: st.tableNo });
 }
 
-// 지도의 선이 어느 길인지, 누가 정한 구간인지
+// 지도의 띠가 어느 길인지, 누가 정한 구역인지
 function streetLine(a) {
   const s = AL?.streets?.[a.id]; if (!s) return '';
   const note = a.role === 'dalbit' ? X2('st_city') : X2('st_ours') + (a.role === 'pilot' ? ' ' + X2('st_dots') : '');

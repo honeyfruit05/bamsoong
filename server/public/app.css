@@ -810,3 +810,12 @@ li.ng .ngs b { font-weight: 700; font-size: 14px; }
   .holdpill { left: 500px; top: 72px; max-width: 420px; }
   .routebar { left: 500px; top: 72px; right: auto; width: 420px; }
 }
+/* 지도 위 '예약' 탭과 내 예약 창 (12/19) */
+.mchips .chip-hold { position: relative; }
+.mchips .chip-hold i { width: 7px; height: 7px; border-radius: 50%; background: #8FD9A8; display: inline-block; margin-left: 2px; }
+.mine { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+.mine div { border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; }
+.mine dt { font-size: 12px; color: var(--ink-2); }
+.mine dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.hold-x.mine-cx { color: #FFB347; }
+.ngdemo { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line-2); margin-left: 4px; color: var(--ink-2); }

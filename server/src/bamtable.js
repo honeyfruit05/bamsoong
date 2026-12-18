@@ -592,13 +592,13 @@ export function openAt(open_at, close_at, t = Date.now()) {
   return n >= o && n < c;
 }
 // 손님 지도는 달빛야장·제안 골목까지 모두 빛으로 보인다. 관제판(nowRows 기본값)은 우리 야장 셋만.
-// 시연용 밝기(kv 'demo_glow', seed/demo_glow_seed.sql): 골목별 0~1. 실제 활기보다 크면 그 값을 쓰고 demo 표시를 붙인다
+// 12/19 은수: 활기 숫자, 막대, 세 자료 몫, 자리 칸은 모두 같은 실시간 자료(nowRows)에서 나온다. 예전 시연용 무작위 밝기(kv 'demo_glow')는 더 쓰지 않는다.
+// 시연 숫자는 시연 시드(SEED- 앉음)가 실제 계산으로 채우고, 그 야장에는 demo 표시가 붙는다
 async function nowList(env) {
   const r = await nowRows(env, ['demo', 'pilot', 'dalbit', 'proposed']);
-  const glow = demoGlow(await env.DB.prepare("SELECT v FROM kv WHERE k='demo_glow'").first().catch(() => null));
   const promo = await promosNow(env);
   // 12/19 은수: 시연 동안 손님 화면에서는 모든 야장을 운영 중으로 본다 (영업 시간 밖이어도). 관제판(nowRows)은 실제 시간 그대로
-  r.alleys = nowOrder(r.alleys.map((x) => ({ ...(glow[x.id] > x.act ? { ...x, act: glow[x.id], demo: true } : x), open: NOW_ALL_OPEN ? true : x.open, promo: promo[x.id] || null })));
+  r.alleys = nowOrder(r.alleys.map((x) => ({ ...x, open: NOW_ALL_OPEN ? true : x.open, promo: promo[x.id] || null })));
   return J(r);
 }
 export const NOW_ALL_OPEN = true;
@@ -646,13 +646,14 @@ export async function nowRows(env, roles = ['demo', 'pilot']) {
     // 야장 캐릭터: 손님 평가 꼬리표가 쌓이면 저절로 생긴다 (ratingOf와 같은 기준, 기준 수 전에는 빈 값)
     const cv = ratingOf(await ratingRows(env, 'alley_id=? AND at>=?', a.id, sinceFor(a, vs))).view;
     const sat = (await env.DB.prepare('SELECT COUNT(DISTINCT COALESCE(table_no, id)) n FROM sittings WHERE alley_id=? AND at>=?').bind(a.id, iso(NOW.seat_min)).first()).n;
+    const seeded = (await env.DB.prepare("SELECT COUNT(*) n FROM sittings WHERE alley_id=? AND at>=? AND id LIKE 'SEED-%'").bind(a.id, iso(NOW.seat_min)).first()).n;   // 시연 시드가 낸 앉음이면 '시연 기록'
     const mem = (await members(env, a.id)).filter((m) => m.badge === 'on');
     const seats = await seatsOf(env, mem.map((m) => m.id));
     const owner = mem.map((m) => seatNow(seats[m.id])).filter((x) => x && x !== 'stale');
     const free = Math.max(0, tables - sat);
     const sd = base.sdot?.[a.dong];
     const parts = { qr: tables ? Math.min(1, sat / tables) : 0, city: city && String(a.dong || '').includes('성수') ? NOW.congest[city.congest] ?? null : null, sdot: sd && sd.over50 != null ? Math.min(1, sd.over50 / 0.2) : null };
-    out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, contrib: contribOf(parts), shops: mem.length, names: mem.map((m) => m.name), open: openAt(a.open_at || '19:00', a.close_at || '23:00', t), close_at: a.close_at || '23:00', char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need, type: cv.type, axes: cv.axes, an: cv.an }, walk_m: venue ? dist(a, venue) : 0 });
+    out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, contrib: contribOf(parts), shops: mem.length, names: mem.map((m) => m.name), open: openAt(a.open_at || '19:00', a.close_at || '23:00', t), close_at: a.close_at || '23:00', char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need, type: cv.type, axes: cv.axes, an: cv.an }, walk_m: venue ? dist(a, venue) : 0, demo: seeded > 0 });
   }
   return { alleys: nowOrder(out), city: city ? { place: '성수카페거리', congest: city.congest, at: city.at } : null, minutes: NOW.seat_min };
 }

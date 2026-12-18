@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { nowOrder, actOf, seatLevel, openAt, typeOf, contribOf, demoGlow } from '../src/bamtable.js';
+import { nowOrder, actOf, seatLevel, openAt, typeOf, contribOf } from '../src/bamtable.js';
 
 // 계산만
 assert.equal(actOf({ qr: 0.5, city: null, sdot: null }), 0.5, '있는 자료만으로 비중을 다시 나눈다');
@@ -66,12 +66,10 @@ for (const [lv, v] of [['Comfortable', 0], ['Moderate', 0.33], ['Slightly crowde
   const x = await (await worker.fetch(new Request('https://x/api/now'), { DB, OPS_TOKEN: 'x' })).json();
   assert.equal(x.alleys.find((y) => y.id === 'DEMO').parts.city, v, lv);
 }
-// 손님 지도는 달빛야장·제안 골목도 싣는다. 시연 밝기(kv demo_glow)는 실제 활기보다 클 때만, demo 표시와 함께
-assert.deepEqual(demoGlow({ v: '{"A":0.5,"B":2,"C":"x"}' }), { A: 0.5 }, '0~1 숫자만');
-assert.deepEqual(demoGlow(null), {}); assert.deepEqual(demoGlow({ v: 'not json' }), {});
+// 손님 지도는 달빛야장·제안 골목도 싣는다. 예전 시연 밝기(kv demo_glow)는 12/19부터 쓰지 않는다: 활기는 구성값 계산 그대로
 assert.ok(j.alleys.some((a) => a.id.startsWith('D')) && j.alleys.some((a) => a.id.startsWith('P')), '달빛야장과 제안 골목도 있다');
 DB.exec(`INSERT INTO kv (k, v) VALUES ('demo_glow', '{"D3110902":0.9,"DEMO":0.01}')`);
 const g = await (await worker.fetch(new Request('https://x/api/now'), { DB, OPS_TOKEN: 'x' })).json();
-assert.equal(g.alleys.find((a) => a.id === 'D3110902').act, 0.9); assert.equal(g.alleys.find((a) => a.id === 'D3110902').demo, true);
-assert.equal(g.alleys.find((a) => a.id === 'DEMO').demo, undefined, '실제 활기가 더 크면 시연 값은 쓰지 않는다');
+const gd = g.alleys.find((a) => a.id === 'D3110902');
+assert.equal(gd.act, actOf(gd.parts)); assert.notEqual(gd.act, 0.9); assert.equal(gd.demo, false);
 console.log('now ok');

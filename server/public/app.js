@@ -643,11 +643,10 @@ function nowHtml() {
   const key = { act: (x, y) => (y.act || 0) - (x.act || 0), walk: (x, y) => x.walk_m - y.walk_m, free: (x, y) => y.free - x.free }[st.ngSort || 'act'];
   const xs = all.sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || key(x, y) || x.walk_m - y.walk_m).slice(0, 5);
   const quiet = all.every((x) => !x.act);
-  const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
   const pickI = xs.findIndex((x) => x.id === st.nowSel && x.seat !== 'full'), top = pickI >= 0 ? pickI : xs.findIndex((x) => x.seat !== 'full');
   const ctl = `<div class="ngctl"><div class="ngsort" role="radiogroup" aria-label="${esc(N('sort'))}">${['act', 'walk', 'free'].map((k) => `<button type="button" role="radio" aria-checked="${(st.ngSort || 'act') === k}" data-ngsort="${k}">${esc(N('s_' + k))}</button>`).join('')}</div>
   </div>`;
-  return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${quiet ? SEP() + esc(E('ng_quiet')) : ''}</p>${ctl}<ol>${xs.map((x, i) => {
+  return `<section class="nowgo" aria-labelledby="ngT">${quiet ? `<p class="ngnote">${esc(E('ng_quiet'))}</p>` : ''}${ctl}<ol>${xs.map((x, i) => {
     const a = x.a, on = st.nowSel === x.id, full = x.seat === 'full';
     const V = VIBE[st.lang] || VIBE.en, ty = x.char?.type, ch = ty ? `${typeLetters(ty, st.lang)} ${typeName(ty, st.lang)}` : x.char?.tags?.length ? x.char.tags.map((k) => V[k]).filter(Boolean).join(SEP()) : null;
     const pct = Math.round((x.act || 0) * 100);
@@ -657,15 +656,10 @@ function nowHtml() {
       <div class="ngb"><div class="ngr"><span class="ngn">${esc(nameOf(a))}</span><span class="ngs s-${x.seat || 'none'}" role="img" aria-label="${esc(seatTxt(x))}" title="${esc(seatTxt(x))}">${seat}</span></div>
       <div class="ngm num"><span class="ngk">${esc(E('ng_act'))}</span><span class="ngbar" aria-hidden="true"><i style="width:${pct}%"></i></span><b>${pct}</b><span class="ngwalk" aria-label="${esc(T('walk', { n: walkMin(x.walk_m) }))}">${SV.walk}${esc(walkTxt(x.walk_m))}</span></div>
       ${x.promo ? `<div class="ngpromo"><span>${esc(N('promo'))}</span>${esc(x.promo.name)}</div>` : ''}
-      ${on && ch ? `<div class="ngc">${ty ? `<i class="ngsw" aria-hidden="true"></i>` : ''}${esc(ch)}</div>` : on && x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
+      ${on && ch && !ty ? `<div class="ngc">${ty ? `<i class="ngsw" aria-hidden="true"></i>` : ''}${esc(ch)}</div>` : on && x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
       ${on ? nowDetail(x) : ''}
-      ${on ? `<div class="ngact"><button class="act" type="button" data-hold="${esc(x.id)}">${IC.route}<span>${esc(E('h_go'))}</span></button><button class="act" type="button" data-alley="${esc(x.id)}">${IC.guide}<span>${esc(E('go'))}</span></button></div><p class="ngqr">${esc(E('ng_qr'))}</p>` : ''}</div></li>`;
+      ${on ? `<div class="ngact"><button class="act" type="button" data-hold="${esc(x.id)}">${IC.route}<span>${esc(E('h_go'))}</span></button><button class="act" type="button" data-alley="${esc(x.id)}">${IC.guide}<span>${esc(E('go'))}</span></button></div>` : ''}</div></li>`;
   }).join('')}</ol>${top >= 0 ? `<button type="button" class="nggo" data-hold="${esc(xs[top].id)}">${esc(E('ng_go', { i: top + 1, s: nameOf(xs[top].a) }))}</button>` : ''}</section>`;
-}
-// 앉은 뒤 (시안 3번): 길 안내 → QR 앉기 → 가게 확인 → 평가 중 지금 어디인지
-function stepsHtml(nDone, rated) {
-  const at = rated ? 4 : nDone ? 3 : 2;
-  return `<ol class="steps" aria-label="${esc(E('st_qr'))}">${['st_go', 'st_qr', 'st_ok', 'st_rate'].map((k, i) => `<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''}"${i + 1 === at ? ' aria-current="step"' : ''}>${esc(E(k))}</li>`).join('')}</ol>`;
 }
 // 이 야장의 지금 자리 (/api/now 와 같은 값)
 function seatLine(id) {
@@ -691,7 +685,7 @@ function openNow(id) {
 function charCard(x) {
   const ty = x.char?.type; if (!ty) return '';
   return `<div class="ngch"><button type="button" class="ngchar" data-hop="1" style="--t:${TCOL[ty]}" aria-label="${esc(typeName(ty, st.lang))}"><img src="/char/${ty}.svg" alt="" onerror="this.remove()"></button>
-    <div><small>${esc(typeLetters(ty))}, <em>${esc(RATE[st.lang].demo)}</em></small><b>${esc(typeName(ty, st.lang))}</b><small>${esc(E('ng_chn', { n: x.char.an }))}</small></div></div>`;
+    <div><small>${esc(typeLetters(ty))}, <em>${esc(RATE[st.lang].demo)}</em></small><b>${esc(typeName(ty, st.lang))}</b></div></div>`;
 }
 // 펼친 야장 (시안 2번): 활기가 어디서 왔는지, 테이블 칸, 남은 자리 계산식, 테이블을 내놓은 가게
 function nowDetail(x) {
@@ -703,8 +697,7 @@ function nowDetail(x) {
     <p class="ngdl">${P.map(([k, t]) => `<span><i class="p-${k}"></i>${esc(E(t, { n: c[k] }))}</span>`).join('')}</p>
     <div class="ngdh"><span>${esc(E('ng_seats'))}</span></div>
     <div class="ngtb" aria-hidden="true">${Array.from({ length: x.tables }, (_, i) => `<i${i < x.seated ? ' class="on"' : ''}></i>`).join('')}</div>
-    <p class="ngdl">${esc(E('ng_calc', { t: x.tables, s: x.seated }))}${x.owner ? SEP() + esc(E('ng_own', { n: x.owner })) : ''}</p>
-    <p class="ngdl">${esc(names.length ? E('ng_shops', { n: names.length }) : E('ng_noshops'))}</p>${names.length ? `<p class="ngdn">${esc(names.join(', '))}</p>` : ''}
+    ${names.length ? `<p class="ngdn">${esc(names.join(', '))}</p>` : ''}
   </div>`;
 }
 // 대회장 골목은 테이블 번호로 층을 알려 준다 (3층 라운지 1~20, 1층 커넥트홀 21~40)
@@ -716,8 +709,7 @@ function tableName() {
 // 지도의 띠가 어느 길인지, 누가 정한 구역인지
 function streetLine(a) {
   const s = AL?.streets?.[a.id]; if (!s) return '';
-  const note = a.role === 'dalbit' ? X2('st_city') : X2('st_ours') + (a.role === 'pilot' ? ' ' + X2('st_dots') : '');
-  return `<p class="street num"><b>${esc(X2('st_name', { r: s.road, m: s.m }))}</b><small>${esc(note)}</small></p>`;
+  return `<p class="street num"><b>${esc(X2('st_name', { r: s.road, m: s.m }))}</b></p>`;
 }
 // 이 골목의 이번 주 점수와 다음 주 배정 (성적표와 같은 값)
 function loopLine(l) {
@@ -730,7 +722,7 @@ function loopLine(l) {
     <p class="lsc"><b>${esc(t.score.toFixed(1))}</b><span>${esc(E('lscore', { s: '' }).trim())}</span></p>
     <div class="lbar" aria-hidden="true">${K.map(([k]) => `<span style="flex:${w[k]}"><i style="width:${((v(k) / w[k]) * 100).toFixed(1)}%"></i></span>`).join('')}</div>
     <p class="lparts">${K.map(([k, lab]) => `<span style="flex:${w[k]}">${esc(E(lab))}<em><b>${v(k).toFixed(1)}</b>/${w[k]}</em></span>`).join('')}</p>
-    <p class="lnx ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(E('lnext', { a: l.tables, b: t.tables, c: t.close_at }))}</p><small>${esc(E('lhow'))}</small></section>`;
+    <p class="lnx ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(E('lnext', { a: l.tables, b: t.tables, c: t.close_at }))}</p></section>`;
 }
 // 도장을 하나라도 받은 손님에게만 골목 평가를 묻는다 (앉은 자리 하나에 한 번)
 // 야장 스탬프 (12/19 은수): 평가를 마치면 답과 상관없이 그 야장 1개. 서로 다른 야장 3곳이면 굿즈 교환 대상 (시연, 기기 저장)
@@ -754,8 +746,8 @@ async function sendRate() {
   st.rateBusy = false; render();
 }
 // 앉은 직후: 앉았다는 말과 주문 번호, 바로 밑에 메뉴
-const SIT_T = { ko: '자리에 앉았어요. 아래에서 메뉴를 골라 주문하세요.', en: 'You are seated. Pick a menu below to order.', ja: '着席しました。下のメニューから注文できます。', 'zh-CN': '已入座。请在下方选菜下单。', 'zh-TW': '已入座。請在下方選菜點餐。' };
-const EX_T = { ko: '시연용으로 만든 가상 가게예요.', en: 'These are made-up shops for the demo.', ja: 'デモ用の架空のお店です。', 'zh-CN': '以下为演示用的虚构店铺。', 'zh-TW': '以下為示範用的虛構店家。' };
+const SIT_T = { ko: '앉았어요. 메뉴를 골라 주문하세요.', en: 'You are seated. Pick a menu to order.', ja: '着席しました。下のメニューから注文できます。', 'zh-CN': '已入座。请在下方选菜下单。', 'zh-TW': '已入座。請在下方選菜點餐。' };
+const EX_T = { ko: '시연용 가상 가게', en: 'Made-up demo shops', ja: 'デモ用の架空のお店', 'zh-CN': '演示用虚构店铺', 'zh-TW': '示範用虛構店家' };
 function viewTable() {
   const m = st.menu;
   const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
@@ -787,8 +779,7 @@ function viewTable() {
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${seatLine(a.id)}${typeHtml(m.loop?.rating?.an ? m.loop.rating : st.now?.alleys.find((x) => x.id === a.id)?.char, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot' || !!st.now?.alleys.find((x) => x.id === a.id)?.char?.type) || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${st.sitting ? '' : shops}
-  ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
+  ${seatLine(a.id)}${typeHtml(m.loop?.rating?.an ? m.loop.rating : st.now?.alleys.find((x) => x.id === a.id)?.char, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot' || !!st.now?.alleys.find((x) => x.id === a.id)?.char?.type) || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${st.sitting ? '' : shops}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }
 
@@ -910,7 +901,7 @@ const hold = { id: null, p: 1, w: 0, done: false };
 const hmTime = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
 function myHold() { try { const h = JSON.parse(ls.get('hold') || 'null'); return h && Date.now() < h.arrive + HOLD_RULE.keep * 60e3 ? h : null; } catch { return null; } }
 // 약속을 지켜 달라는 경고 (12/19 은수). 예약할 때, 예약한 뒤, 내 예약에 보인다
-const KEEP_T = { ko: '예약은 약속이에요. 가게가 자리를 비워 두니, 못 오게 되면 도착 15분 전까지 꼭 취소해 주세요.', en: 'A booking is a promise. The shop keeps a table empty for you, so please cancel at least 15 min before if you can’t come.', ja: '予約は約束です。お店は席を空けて待つので、来られないときは到着15分前までに必ずキャンセルしてください。', 'zh-CN': '预订就是约定。店家会为您空出座位，如果不能来，请务必在到达前15分钟取消。', 'zh-TW': '預訂就是約定。店家會為您空出座位，如果不能來，請務必在到達前15分鐘取消。' };
+const KEEP_T = { ko: '예약은 약속이에요. 못 오면 도착 15분 전까지 꼭 취소해 주세요.', en: 'A booking is a promise. If you can’t come, cancel at least 15 min before.', ja: '予約は約束です。来られないときは到着15分前までに必ずキャンセルしてください。', 'zh-CN': '预订就是约定。如果不能来，请务必在到达前15分钟取消。', 'zh-TW': '預訂就是約定。如果不能來，請務必在到達前15分鐘取消。' };
 const keepWarn = () => `<p class="hold-warn">${esc(KEEP_T[st.lang] || KEEP_T.en)}</p>`;
 function holdHtml() {
   const x = st.now?.alleys.find((y) => y.id === hold.id), a = st.map?.alleys.find((y) => y.id === hold.id);
@@ -920,10 +911,10 @@ function holdHtml() {
   return `<div class="intro-card hold-card" role="dialog" aria-modal="true" aria-labelledby="holdT">
     <div class="hold-top"><div class="hold-h"><small>${esc(E('h_go'))}</small><h2 id="holdT">${esc(nameOf(a))}</h2></div><span class="ngs s-${x.seat || 'none'}">${esc(seatTxt(x))}</span></div>
     <p class="hold-demo">${esc(E('h_demo'))}</p>
-    ${hold.done && h ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[h.p], w: N('at', { t: hmTime(h.arrive) }) }))}</span></p><p class="hold-sub">${esc(N('cx_rule'))}</p>${keepWarn()}
+    ${hold.done && h ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[h.p], w: N('at', { t: hmTime(h.arrive) }) }))}</span></p>${keepWarn()}
     <button type="button" class="intro-go hold-go" data-hroute>${esc(N('go'))}</button>`
     : `<p class="intro-l">${esc(E('h_n'))}</p>${pick('p', P, hold.p)}<p class="intro-l">${esc(E('h_when'))}</p>${pick('w', W, hold.w)}
-    <p class="hold-sub">${esc(N('cx_rule'))}</p>${keepWarn()}
+    ${keepWarn()}
     <button type="button" class="intro-go" data-hgo>${esc(E('h_go'))}</button>`}
     <button type="button" class="hold-x" data-hx>${esc(E('h_close'))}</button>
   </div>`;

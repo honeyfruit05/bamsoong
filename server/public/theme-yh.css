@@ -50,3 +50,15 @@ html:not([data-theme='night']) .xcard { background: rgba(26, 34, 52, 0.97); }
 html:not([data-theme='night']) .xcard .xgo, html:not([data-theme='night']) .tw-tabs button[aria-pressed="true"] { background: #3B82F6; border-color: #3B82F6; color: #fff; box-shadow: 0 6px 22px rgba(59, 130, 246, 0.35); }
 html:not([data-theme='night']) .jf2 select option { background: #1A2234; }
 html:not([data-theme='night']) .pin.you .me { border-color: #141B2A; }
+/* 장식 걷어내기 (12/19 은수): 번짐, 그라데이션, 점선 테두리, 상자 속 상자를 없앤다 */
+:root, html:not([data-theme='night']) { --glow: none; }
+.app::before { display: none; }
+body.page, html:not([data-theme='night']) body.page { background-image: none; }
+.ngbar i, html:not([data-theme='night']) .xcard .xgo { box-shadow: none; }
+.coupon, html:not([data-theme='night']) .coupon { background: #F0D9AC; box-shadow: none; }
+.stile, html:not([data-theme='night']) .stile { background: #26314A; }
+.ngch { background: none !important; border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+.ngch em, .ngdemo, .ty h3 em, .chr h3 em { border: 0 !important; padding: 0 !important; background: none !important; }
+.pchips { gap: 2px 10px; }
+.pchip { background: none !important; border: 0 !important; padding: 0 !important; }
+.hold-warn { border: 0; padding: 0; }

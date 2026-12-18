@@ -64,7 +64,7 @@ export function nextHtml({ tables, next, close, nextClose, parts, score, hold, n
     <p class="mn-next num"><span>${tables}</span><i>→</i><b>${next}</b><small>개</small>${d ? `<em class="${d > 0 ? 'mn-up' : 'mn-dn'}">${d > 0 ? '▲ +' + d : '▼ −' + -d}</em>` : '<em class="mn-eq">그대로</em>'}</p>
     <p class="mn-close num">마감 ${esc(close)}${nextClose && nextClose !== close ? ` → <b>${esc(nextClose)}</b>` : ' 그대로'}</p>
     <ul class="mn-leg num">${P.map(([l, v, m, c]) => `<li><i style="background:${c}"></i>${l} <b>${v ?? '–'}</b>/${m}</li>`).join('')}<li class="t">골목 점수 <b>${score == null ? '–' : Math.round(score)}</b></li></ul>
-    <p class="foot" style="margin-top:8px">${rules ? `${rules.good}점 이상이면 +${rules.step ?? rules.tables}개, ${rules.keep}점 미만이면 −${rules.step ?? rules.tables}개.` : ''}${need ? ` 판정까지 손님 ${need}팀 더.` : ''}</p>
+    <p class="foot" style="margin-top:8px">${need ? ` 판정까지 손님 ${need}팀 더.` : ''}</p>
   </section>`;
 }
 

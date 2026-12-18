@@ -82,7 +82,7 @@ export function typeHtml(c, lang, alleyName, demo) {
   if (!c.type) return `<section class="ty num"><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3><p class="tywait">${esc(fill(A.wait, { n: c.an, m: Math.max(1, 3 - c.an) }))}</p>${bars}${grid}</section>`;
   return `<section class="ty num"><div class="tyhead">${sw(c.type)}<div><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3>
     <b>${esc(typeName(c.type, lang))}</b><small>${esc(typeLetters(c.type, lang))}, ${esc(fill(A.by, { n: c.an }))}</small></div></div>
-    ${bars}<p class="tyrule">${esc(A.rule)}</p>${grid}</section>`;
+    ${bars}${grid}</section>`;
 }
 
 // 누르고 있는 평가. 보내기 전까지 화면에만 있다
@@ -98,12 +98,11 @@ export function rateHtml(r, shops, lang, busy, alleyName = '') {
   const R = RATE[lang], A = AX(lang);
   const b = (key, label, on, off) => `<button type="button" data-rt="${esc(key)}" aria-pressed="${on}" ${busy || off ? 'disabled' : ''}>${esc(label)}</button>`;
   const k = axesKey(r.axes), ready = r.again != null && k;
-  return `<section class="rate" aria-label="${esc(R.t)}"><h3 class="rtq">${esc(fill(A.q, { a: alleyName }))}</h3><small class="rtsub">${esc(A.sub)}</small>
+  return `<section class="rate" aria-label="${esc(R.t)}"><h3 class="rtq">${esc(fill(A.q, { a: alleyName }))}</h3>
     ${Object.keys(AXK).map((x) => `<p>${esc(A[x])}</p><div class="rtb two ax" role="group" aria-label="${esc(A[x])}">${AXK[x].map((v) => b(`ax:${x}:${v}`, A[v], r.axes[x] === v)).join('')}</div>`).join('')}
     <p>${esc(R.again)}</p><div class="rtb two" role="group" aria-label="${esc(R.again)}">${b('again:1', R.yes, r.again === true)}${b('again:0', R.no, r.again === false)}</div>
     ${shops.length ? `<p>${esc(R.shop)}</p>${shops.map((s) => `<div class="rts"><span>${esc(s.name)}</span><div class="rtb" role="group" aria-label="${esc(s.name)}">${b(`s:${s.id}:1`, R.good, r.shops[s.id] === true)}${b(`s:${s.id}:0`, R.bad, r.shops[s.id] === false)}</div></div>`).join('')}` : ''}
     ${k ? `<div class="mine">${sw(k)}<b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b></div>` : ''}
-    <small class="rtfoot">${esc(A.foot)}</small>
     <button type="button" class="rtgo" data-rt="send" ${busy || !ready ? 'disabled' : ''}>${esc(busy ? R.sending : R.send)}</button></section>`;
 }
 // 보낸 뒤: 내 유형과 같은 손님 비율

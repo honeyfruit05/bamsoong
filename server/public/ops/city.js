@@ -50,7 +50,7 @@ function table(t, sel) {
     <div class="cy-scroll"><table class="cy-t">
       <thead><tr><th>순위</th><th>변동</th><th class="l">야장과 유형</th><th>활기 <small>지금</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="cy-note">▲▼ 잔여석 반영. 골목 점수 아래 숫자는 손님(40), 이웃(35), 약속(25)</p></section>`;
+    <p class="cy-note">골목 점수 = 손님 40 + 이웃 35 + 약속 25</p></section>`;
 }
 
 // ---------- 공공데이터 ----------
@@ -65,8 +65,7 @@ function congestion(live, from) {
       ${rows.length ? `<p class="cy-cnt num">${CONG.map((c, i) => { const n = rows.filter((r) => lv(r) === i).length; return `<span class="${n ? '' : 'mute'}"><i style="background:${CCOL[i]}"></i>${c} <b>${n}</b></span>`; }).join('')}</p>` : '<p class="cy-cnt mute">오늘 밤 기록 없음</p>'}</div>`;
   };
   return `<section class="cy-sec"><h2>실시간 혼잡도 <small>서울시 실시간 도시데이터, 5분 수집</small></h2>
-    ${strip('성수카페거리')}${strip('인사동')}
-    <p class="cy-note">18시부터 5분 기록 건수</p></section>`;
+    ${strip('성수카페거리')}${strip('인사동')}</section>`;
 }
 function spillLine(d) {
   const sp = d?.spill, R = d?.rules?.spill;
@@ -117,7 +116,7 @@ function miniMap(t, sel, streets) {
   labs.sort((p, q) => p.y - q.y);
   for (let i = 1; i < labs.length; i++) for (let j = 0; j < i; j++) if (Math.abs(labs[i].x - labs[j].x) < 130 && labs[i].y - labs[j].y < 48) labs[i].y = labs[j].y + 48;
   for (const { a, dim, x, y } of labs) lab += `<div class="tq-ml${dim ? ' dim' : ''}" style="left:${((x / W) * 100).toFixed(1)}%;top:${((y / H) * 100).toFixed(1)}%"><b><span class="rk">${rk[a.id] ?? ''}</span>${esc(short(a.name))}</b>${pill(a)}</div>`;
-  return `<div class="tq-mapw">${o}</svg>${lab}</div><p class="tq-mapn">밝을수록 손님이 많아요</p>`;
+  return `<div class="tq-mapw">${o}</svg>${lab}</div>`;
 }
 function cards(t, sel) {
   const A = t.alleys.filter((a) => !sel || sel === 'all' || a.id === sel), sum = (k) => A.reduce((s, a) => s + (a[k] || 0), 0);
@@ -163,9 +162,9 @@ export function towerHtml({ t, d, live = {}, sel = 'all', streets = null }) {
   return `<div class="tq">
     <div class="tq-top"><div class="tq-c tq-mapc">${miniMap(t, sel, streets)}</div>${cards(t, sel)}</div>
     <div class="tq-bot">
-      <section class="tq-c"><h2>추천 순위 <small>지금 기록 기준</small></h2>${rankList(t, sel)}<p class="cy-note">▲▼ 사장님 잔여석 입력으로 바뀐 자리</p>
-        <h2 class="tq-h2b">활기 흐름 <small>18시부터, 30분마다</small></h2>${actChart(t, sel)}</section>
-      <section class="tq-c"><h2>시간대별 손님 <small>테이블 QR로 앉은 팀, 오늘 밤 <b class="num">${q.tot}</b>팀</small></h2>${q.html}</section>
+      <section class="tq-c"><h2>추천 순위</h2>${rankList(t, sel)}
+        <h2 class="tq-h2b">활기 흐름</h2>${actChart(t, sel)}</section>
+      <section class="tq-c"><h2>시간대별 손님 <small>오늘 밤 <b class="num">${q.tot}</b>팀</small></h2>${q.html}</section>
       <section class="tq-c"><h2>골목 캐릭터</h2>${chars(t)}</section>
     </div>
   </div>`;

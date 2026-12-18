@@ -94,13 +94,13 @@ function render() {
   $('#panel').innerHTML = `<div class="xw tq-shell">
     <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
       ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
-      <div class="who">보기 권한<b>서울시 담당자, 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
+      <div class="who"><a href="/s/">사장님 화면</a></div></nav>
     <main class="tq-main">
       <header class="tq-hd"><h1>오늘 밤 성수 달빛야장</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))}, 5분마다 새로</span>` : ''}<span class="demo">손님, 주문, 평가, 소음 신고는 시연 기록 포함</span>
         <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button></span>
         ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
       ${body}
-      <p class="tq-pkg num">달빛야장 데이터 패키지 <b>표준 30~50곳, 2,000만~4,000만 원</b><span>가게 선정 점수, 테이블 배분, 사후 효과 검증을 묶어 드려요. 원본 데이터는 넘기지 않고, 최종 선정은 심의위원회가 해요.</span></p>
+      <p class="tq-pkg num">달빛야장 데이터 패키지 <b>표준 30~50곳, 2,000만~4,000만 원</b></p>
     </main></div>`;
   syncMap();
 }
@@ -348,7 +348,7 @@ document.addEventListener('submit', async (e) => {
     if (pts.length) map.fit(pts, { top: 90, bottom: 60, left: 60, right: 60 }, 16.5);
   }
   if (!SCREEN) introOnce('ops', INTRO.ops);
-  setInterval(() => { if (!document.hidden) load(); }, 4000);   // 탭을 안 보고 있으면 쉰다   // 손님 QR, 가게 확인, 주민 평가가 들어오면 바로 바뀐다
+  setInterval(() => { if (!document.hidden) load(); }, 10000);   // 탭을 안 보고 있으면 쉰다   // 손님 QR, 가게 확인, 주민 평가가 들어오면 바로 바뀐다
   // 큰 화면: 모니터가 잠들지 않게 (브라우저가 허용할 때만)
   if (SCREEN && navigator.wakeLock) { const lock = () => navigator.wakeLock.request('screen').catch(() => {}); lock(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && lock()); }
 })();

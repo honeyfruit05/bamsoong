@@ -527,6 +527,101 @@ async function menuEdit(env, shopId, body) {
   return J({ ok: true, id });
 }
 
+// ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
+// 등록은 무료. 유료 도움은 요금을 정하지 않았고 관심만 받는다 (결제 없음)
+// 승인 전 신청은 손님 화면, 지도, 추천 어디에도 나오지 않는다 (join_requests 표에만 있다)
+// 누구나 남의 가게 이름으로 신청할 수 있어서, 승인과 현장 확인은 이름에 "(예시)"가 붙은 가게만 끝까지 간다. 실제 가게는 "본인 확인 뒤 처리"(held)로 멈춘다
+// 연락처, 사업자번호 같은 개인정보 칸은 없다. 신청할 수 있는 골목은 테이블을 내는 대회장 골목과 시범 골목뿐이다
+export const HELPS = {
+  wait: { ko: '대기 서비스', sub: '줄 선 손님에게 차례를 알리고, 기다리기 싫은 손님은 옆 골목 테이블로 안내해요' },
+  setup: { ko: '야장 차리기 도움', sub: '테이블, 조명, 신고 서류를 함께 준비해요' },
+  group: { ko: '단체 야장 도움', sub: '회식, 동호회 손님의 자리를 골목 테이블에 묶어 잡아요' }
+};
+const JOIN_ID = /^J[0-9a-f]{12}$/;
+const JOIN_MAX_PENDING = 300;
+const isExample = (name) => String(name || '').includes('(예시)');
+const cut = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+async function joinInfo(env) {
+  const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'demo' THEN 0 ELSE 1 END, name").all()).results;
+  const alleys = [];
+  for (const r of rows) { const l = await loopOf(env, r.id); if (l) alleys.push({ id: r.id, role: r.role, name: l.name, tables: l.tables, close_at: l.close_at, sittings: l.sittings, quiet: l.quiet, noisy: l.noisy, members: l.members }); }
+  return J({ alleys, promises: PROMISES, helps: HELPS });
+}
+async function joinShops(env, q) {
+  q = cut(q, 20);
+  if (!q) return J({ rows: [] });
+  const like = '%' + q.replace(/[\\%_]/g, (c) => '\\' + c) + '%';
+  const rows = (await env.DB.prepare("SELECT id, name, zone, floor FROM shops WHERE name LIKE ? ESCAPE '\\' AND exists_state != 'closed' ORDER BY CASE WHEN name LIKE '%(예시)%' THEN 0 ELSE 1 END, length(name), name LIMIT 8").bind(like).all()).results;
+  return J({ rows });
+}
+async function joinApply(env, body) {
+  const shopId = String(body.shop || '');
+  if (!/^S\d{5}$/.test(shopId)) return J({ error: '가게를 골라 주세요' }, 400);
+  const shop = await env.DB.prepare('SELECT id, name FROM shops WHERE id=?').bind(shopId).first();
+  if (!shop) return J({ error: '가게를 찾지 못했어요' }, 404);
+  const alley = await env.DB.prepare("SELECT id FROM alleys WHERE id=? AND role IN ('demo','pilot')").bind(String(body.alley || '')).first();
+  if (!alley) return J({ error: '원하는 골목을 골라 주세요' }, 400);
+  const pr = body.promises && typeof body.promises === 'object' ? body.promises : {};
+  const promises = Object.fromEntries(PKEYS.map((k) => [k, pr[k] === 'yes' ? 'yes' : 'no']));
+  const menu = (Array.isArray(body.menu) ? body.menu : []).slice(0, 3).map((m) => {
+    const ko = cut(m && m.ko, 30);
+    const raw = m && m.price != null && m.price !== '' ? Math.round(+String(m.price).replace(/[^\d]/g, '')) : null;
+    return { ko, price: Number.isFinite(raw) && raw > 0 && raw <= 1000000 ? raw : null };
+  }).filter((m) => m.ko);
+  if (!menu.length) return J({ error: '대표 메뉴를 하나 이상 넣어 주세요' }, 400);
+  const hours = cut(body.hours, 40);
+  if (!hours) return J({ error: '운영 시간을 넣어 주세요' }, 400);
+  const line = cut(body.line, 60) || null;
+  const wants = [...new Set(Array.isArray(body.wants) ? body.wants : [])].filter((w) => typeof w === 'string' && HELPS[w]);
+  const vals = [alley.id, JSON.stringify(promises), JSON.stringify(menu), hours, line, JSON.stringify(wants), now()];
+  // 같은 가게에 대기 중인 신청이 있으면 새로 쌓지 않고 덮어쓴다
+  const old = await env.DB.prepare("SELECT id FROM join_requests WHERE shop_id=? AND status='pending'").bind(shopId).first();
+  if (old) {
+    await env.DB.prepare('UPDATE join_requests SET alley_id=?, promises=?, menu=?, hours=?, line=?, wants=?, at=? WHERE id=?').bind(...vals, old.id).run();
+    return J({ id: old.id, status: 'pending', example: isExample(shop.name), again: true });
+  }
+  const n = await env.DB.prepare("SELECT COUNT(*) n FROM join_requests WHERE status='pending'").first();
+  if (n.n >= JOIN_MAX_PENDING) return J({ error: '검토를 기다리는 신청이 많이 밀려 있어요. 잠시 뒤에 다시 내 주세요' }, 429);
+  const id = rid('J');
+  await env.DB.prepare('INSERT INTO join_requests (id, shop_id, alley_id, promises, menu, hours, line, wants, at, status) VALUES (?,?,?,?,?,?,?,?,?,?)').bind(id, shopId, ...vals, 'pending').run();
+  return J({ id, status: 'pending', example: isExample(shop.name) });
+}
+async function joinStatus(env, id) {
+  if (!JOIN_ID.test(String(id || ''))) return J({ error: '신청을 찾지 못했어요' }, 404);
+  const r = await env.DB.prepare('SELECT j.id, j.status, j.at, j.decided_at, s.name, a.name alley FROM join_requests j JOIN shops s ON s.id=j.shop_id LEFT JOIN alleys a ON a.id=j.alley_id WHERE j.id=?').bind(id).first();
+  return r ? J({ ...r, example: isExample(r.name) }) : J({ error: '신청을 찾지 못했어요' }, 404);
+}
+// 성적표용 목록. 실제 가게 신청은 본인 확인 전이라 이름과 약속 수, 유료 도움 관심만 보이고 적어 낸 글은 내려 주지 않는다
+async function joinList(env) {
+  const rows = (await env.DB.prepare("SELECT j.*, s.name, a.name alley FROM join_requests j JOIN shops s ON s.id=j.shop_id LEFT JOIN alleys a ON a.id=j.alley_id ORDER BY CASE j.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, j.at DESC LIMIT 30").all()).results;
+  const all = (await env.DB.prepare('SELECT status, wants FROM join_requests').all()).results;
+  const count = { pending: 0, approved: 0, held: 0, checked: 0, rejected: 0 }, wants = Object.fromEntries(Object.keys(HELPS).map((k) => [k, 0]));
+  for (const r of all) { count[r.status] = (count[r.status] || 0) + 1; for (const w of JSON.parse(r.wants || '[]')) if (w in wants) wants[w]++; }
+  return J({ count, wants, helps: HELPS, rows: rows.map((r) => {
+    const ex = isExample(r.name), p = JSON.parse(r.promises || '{}');
+    const base = { id: r.id, shop: r.shop_id, name: r.name, alley: r.alley, status: r.status, at: r.at, decided_at: r.decided_at, example: ex, kept: PKEYS.filter((k) => p[k] === 'yes').length, wants: JSON.parse(r.wants || '[]') };
+    return ex ? { ...base, menu: JSON.parse(r.menu || '[]'), hours: r.hours, line: r.line } : base;
+  }) });
+}
+// 담당자 결정: 승인(approve), 반려(reject), 현장 확인(checked). 현장 확인 뒤에만 약속이 적용되고 배지가 켜진다
+async function joinDecide(env, body) {
+  const r = JOIN_ID.test(String(body.id || '')) ? await env.DB.prepare('SELECT j.*, s.name FROM join_requests j JOIN shops s ON s.id=j.shop_id WHERE j.id=?').bind(body.id).first() : null;
+  if (!r) return J({ error: '신청을 찾지 못했어요' }, 404);
+  const ex = isExample(r.name);
+  let to = null;
+  if (body.act === 'approve' && r.status === 'pending') to = ex ? 'approved' : 'held';
+  if (body.act === 'reject' && ['pending', 'approved', 'held'].includes(r.status)) to = 'rejected';
+  if (body.act === 'checked' && r.status === 'approved' && ex) to = 'checked';
+  if (!to) return J({ error: '지금 상태에서는 할 수 없어요' }, 409);
+  await env.DB.prepare('UPDATE join_requests SET status=?, decided_at=? WHERE id=?').bind(to, now(), r.id).run();
+  let member = null;
+  if (to === 'checked') {
+    const inAlley = await env.DB.prepare('SELECT 1 FROM alley_shops WHERE shop_id=?').bind(r.shop_id).first();
+    if (inAlley) member = (await (await pledge(env, r.shop_id, JSON.parse(r.promises || '{}'))).json()).member;
+  }
+  return J({ ok: true, status: to, member });
+}
+
 // 한 골목의 '기록 → 점수 → 다음 주 배정' (가게, 주민, 손님 화면이 함께 쓴다)
 async function loopOf(env, alleyId) {
   const a = await env.DB.prepare('SELECT * FROM alleys WHERE id=?').bind(alleyId).first();
@@ -763,6 +858,16 @@ export async function handle(env, request, url, body, { shopAuth }) {
     if (m[2] === 'home') return shopHome(env, shopId);
     if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);
     if (m[2] === 'menu' && M === 'POST') return menuEdit(env, shopId, body);
+  }
+  // 가게 참여 신청 (공급자 플랫폼)
+  if (p === '/api/join/info' && M === 'GET') return joinInfo(env);
+  if (p === '/api/join/shops' && M === 'GET') return joinShops(env, url.searchParams.get('q'));
+  if (p === '/api/join' && M === 'POST') return joinApply(env, body);
+  if (p.startsWith('/api/join/') && M === 'GET') return joinStatus(env, p.slice(10));
+  if (p === '/api/joins' && M === 'GET') return joinList(env);
+  if (p === '/api/ops/join' && M === 'POST') {
+    if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);
+    return joinDecide(env, body);
   }
   if (p === '/api/ops/collect-live' && M === 'POST') {
     if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);

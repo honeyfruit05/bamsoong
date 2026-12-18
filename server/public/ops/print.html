@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>밤테이블 탁상 카드와 주민 안내 (인쇄용)</title>
+<!-- A4 가로 한 장에 A5 카드 두 장. 가운데 세로선을 잘라 나누고, 카드마다 가로 점선을 접어 세우면
+     앞뒤 양쪽에서 읽힌다 (한 면은 A6 크기). 주소 뒤에 ?t=1-12,21-28 처럼 번호를 넣으면 그 번호만, &r=0 이면 주민 안내를 뺀다 -->
+<style>
+@font-face { font-family: 'Euljiro'; src: url('/fonts/BMEuljiro.woff') format('woff'); font-weight: 400; }
+@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-400.woff') format('woff'); font-weight: 400; }
+@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-600.woff') format('woff'); font-weight: 600; }
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --ink: #12151C; --ink-2: #4B5264; --ink-3: #868D9E; --night: #0E1424; --lamp: #FFD9A0; --amber: #B5691C; --seal: #D8432F; --rule: #DADDE4;
+  --ui: 'PlexKR', 'Noto Sans CJK KR', 'Noto Sans CJK JP', 'Noto Sans CJK SC', sans-serif; --name: 'Euljiro', 'PlexKR', 'Noto Sans CJK KR', sans-serif; }
+html, body { background: #E4E6EC; color: var(--ink); font-family: var(--ui); font-synthesis: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { width: 297mm; height: 210mm; margin: 10mm auto; background: #fff; display: grid; grid-template-columns: 1fr 1fr; position: relative; page-break-after: always; break-after: page; }
+.sheet:last-child { page-break-after: auto; break-after: auto; }
+.sheet::after { content: ''; position: absolute; left: 50%; top: 4mm; bottom: 4mm; border-left: 0.25mm dashed #C3C7D0; }
+.cut { position: absolute; left: 50%; top: 1mm; transform: translateX(-50%); font-size: 6.5pt; color: var(--ink-3); background: #fff; padding: 0 1.5mm; z-index: 1; }
+@media print { html, body { background: #fff; } .sheet { margin: 0; } .help { display: none; } }
+.help { max-width: 297mm; margin: 10mm auto 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+
+/* A5 카드 한 장 = 위아래 두 면 (위 면은 거꾸로) */
+.card { position: relative; height: 210mm; }
+.face { position: absolute; left: 0; right: 0; height: 105mm; padding: 5mm 6mm 4.5mm; display: flex; flex-direction: column; }
+.face.top { top: 0; transform: rotate(180deg); }
+.face.bottom { bottom: 0; }
+.fold { position: absolute; left: 6mm; right: 6mm; top: 105mm; border-top: 0.25mm dashed #C3C7D0; }
+.fold span { position: absolute; right: 0; top: -2.4mm; font-size: 6pt; color: var(--ink-3); background: #fff; padding-left: 1.5mm; }
+
+/* 머리: 밤의 골목 띠 + 전구 줄 */
+.band { position: relative; height: 21mm; border-radius: 3mm; background: var(--night); overflow: hidden; padding: 0 5mm; display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 3.2mm; }
+.band svg.lights { position: absolute; left: 0; top: 0; width: 100%; height: 11mm; }
+.band .word { font-family: var(--name); font-size: 19pt; line-height: 1; color: var(--lamp); position: relative; }
+.band .sub { font-size: 7pt; color: rgba(255, 226, 184, .72); position: relative; text-align: right; line-height: 1.35; }
+.body { flex: 1; display: grid; grid-template-columns: 1fr 41mm; column-gap: 5mm; align-items: center; padding: 3.5mm 1mm 0; }
+.zone { font-size: 8.5pt; font-weight: 600; color: var(--amber); }
+.zone span { font-weight: 400; color: var(--ink-3); margin-left: 1.5mm; }
+.tno { font-family: var(--name); font-size: 27pt; line-height: 1.08; margin: 1mm 0 2.4mm; display: flex; align-items: center; gap: 2.5mm; }
+.seal { flex: none; width: 9.5mm; height: 9.5mm; border-radius: 50%; border: 0.55mm solid var(--seal); box-shadow: inset 0 0 0 0.5mm #fff, inset 0 0 0 0.8mm var(--seal); color: var(--seal); display: grid; place-items: center; font-family: var(--name); font-size: 11pt; line-height: 1; transform: rotate(-10deg); }
+.how { list-style: none; display: grid; gap: 0.9mm; font-size: 7pt; line-height: 1.4; color: var(--ink-2); }
+.how li:first-child { font-size: 8.2pt; color: var(--ink); }
+.how li[lang='ja'] { font-family: 'Noto Sans CJK JP', var(--ui); }
+.how li[lang='zh'] { font-family: 'Noto Sans CJK SC', var(--ui); }
+.qr { width: 41mm; height: 41mm; padding: 1.6mm; border: 0.3mm solid var(--rule); border-radius: 2.5mm; background: #fff; }
+.qr img { width: 100%; height: 100%; display: block; }
+.foot { font-size: 6pt; color: var(--ink-3); line-height: 1.45; border-top: 0.25mm solid var(--rule); padding-top: 1.6mm; margin-top: 2.5mm; }
+
+/* 주민 안내 (A5 세로 한 장, 개발장 입구에 붙인다) */
+.res { height: 210mm; padding: 6mm 7mm; display: flex; flex-direction: column; }
+.res .band { height: 30mm; padding-bottom: 4.5mm; }
+.res .band svg.lights { height: 14mm; }
+.res .band .word { font-size: 24pt; }
+.res h1 { font-family: var(--name); font-weight: 400; font-size: 30pt; line-height: 1.15; margin: 7mm 0 3mm; }
+.res .lead { font-size: 10pt; line-height: 1.6; }
+.res .mid { display: grid; grid-template-columns: 58mm 1fr; gap: 6mm; align-items: center; margin: 7mm 0 5mm; }
+.res .mid .qr { width: 58mm; height: 58mm; padding: 2mm; }
+.res .pair { display: grid; gap: 5mm; }
+.res .pair p { display: grid; grid-template-columns: 9mm 1fr; column-gap: 2.5mm; align-items: center; }
+.res .pair svg { width: 9mm; height: 9mm; grid-row: span 2; }
+.res .pair b { font-family: var(--name); font-weight: 400; font-size: 15pt; line-height: 1.1; }
+.res .pair span { font-size: 8pt; color: var(--ink-2); }
+.res ul { list-style: none; display: grid; gap: 1.6mm; font-size: 8.5pt; color: var(--ink-2); line-height: 1.5; }
+.res .foot { margin-top: auto; }
+</style>
+</head>
+<body>
+<p class="help">인쇄 설정: A4 가로, 여백 없음, 배율 100%. 가운데 세로선으로 잘라 A5 카드 두 장을 만들고, 카드마다 가로 점선을 접어 테이블에 세워요. 3층 라운지 1~20번, 1층 커넥트홀 21~40번. 주소에 ?t=1-12,21-28 을 붙이면 그 번호만 나와요.</p>
+<main id="pages"></main>
+<script>
+const ZONES = [
+  { from: 1, to: 20, ko: '3층 라운지', en: '3F Lounge' },
+  { from: 21, to: 40, ko: '1층 커넥트홀', en: '1F Connect Hall' }
+];
+const q = new URLSearchParams(location.search);
+const nums = (q.get('t') || '1-12,21-28').split(',').flatMap((p) => { const [a, b] = p.split('-').map(Number); return Number.isFinite(a) ? Array.from({ length: (b || a) - a + 1 }, (_, i) => a + i) : []; }).filter((n) => n >= 1 && n <= 40);
+// 골목 위에 늘어진 전구 줄 (야장의 밤). 전구 자리는 고정, 색은 등불 하나
+const LIGHTS = (() => {
+  const xs = [6, 19, 32, 45, 58, 71, 84, 97];
+  const wire = `M0 2.6 Q51.5 ${2.6 + 11} 103 2.6`;
+  return `<svg class="lights" viewBox="0 0 103 11" preserveAspectRatio="none" aria-hidden="true"><path d="${wire}" fill="none" stroke="rgba(255,226,184,.28)" stroke-width=".35"/>${xs.map((x, i) => { const t = x / 103, yy = (1 - t) * (1 - t) * 2.6 + 2 * (1 - t) * t * 13.6 + t * t * 2.6; return `<circle cx="${x}" cy="${(yy + 1.3).toFixed(2)}" r="${i % 3 === 1 ? 1.05 : 0.85}" fill="${i % 3 === 1 ? '#FFB45C' : '#FFD9A0'}" opacity="${i % 2 ? 0.95 : 0.8}"/><circle cx="${x}" cy="${(yy + 1.3).toFixed(2)}" r="2.6" fill="#FFD9A0" opacity=".08"/>`; }).join('')}</svg>`;
+})();
+const FOOT = '상상플래닛 야장, 서울 야간경제 해커톤 본선 대회장 시연 (12/18~19). 시연 가게 밤숭이네는 밤숭이들 팀 자리예요. 3층 개발장은 이 골목의 주민 구역이라 22시 뒤에는 목소리를 조금만 낮춰 주세요.';
+const face = (n, z, pos) => `<section class="face ${pos}">
+  <div class="band">${LIGHTS}<span class="word">밤테이블</span><span class="sub">골목 야장 자리<br>Bam Table</span></div>
+  <div class="body">
+    <div>
+      <p class="zone">${z.ko}<span>${z.en}</span></p>
+      <p class="tno">${n}번 테이블<span class="seal">밤</span></p>
+      <ul class="how">
+        <li lang="ko">QR을 찍으면 주변 약속 가게 메뉴와 주문 번호가 나와요. 주문할 때 번호를 보여 주세요.</li>
+        <li lang="en">Scan for the menus of the promise shops nearby and your order number.</li>
+        <li lang="ja">QRを読み取ると、近くの約束店のメニューと注文番号が出ます。</li>
+        <li lang="zh">扫码查看附近承诺店的菜单和点餐号码。</li>
+      </ul>
+    </div>
+    <div class="qr"><img src="/qr/DEMO-t${n}.svg" alt="${n}번 테이블 QR"></div>
+  </div>
+  <p class="foot">${FOOT}</p>
+</section>`;
+const card = (n) => { const z = ZONES.find((x) => n >= x.from && n <= x.to); return `<div class="card">${face(n, z, 'top')}<div class="fold"><span>접는 선</span></div>${face(n, z, 'bottom')}</div>`; };
+const MOON = '<svg viewBox="0 0 34 34"><path d="M23 6a11 11 0 1 0 5 16A12 12 0 0 1 23 6z" fill="none" stroke="#3E9A68" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+const LOUD = '<svg viewBox="0 0 34 34"><path d="M5 13h5l7-6v20l-7-6H5z" fill="none" stroke="#D9731E" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 12c2 2.5 2 7.5 0 10M26 8c4 5 4 13 0 18" fill="none" stroke="#D9731E" stroke-width="2.2" stroke-linecap="round"/></svg>';
+const resident = () => `<div class="res">
+  <div class="band">${LIGHTS}<span class="word">밤테이블</span><span class="sub">주민 평가<br>Bam Table</span></div>
+  <h1>3층 개발장 입구</h1>
+  <p class="lead">오늘 밤 개발장은 이 골목의 주민 자리예요. 라운지와 커넥트홀의 야장 테이블 소리가 집중을 방해하면 시끄러워요, 괜찮으면 조용해요를 눌러 주세요.</p>
+  <div class="mid"><div class="qr"><img src="/qr/DEMO-r.svg" alt="주민 평가 QR"></div>
+    <div class="pair"><p>${MOON}<b>조용해요</b><span>야장이 있어도 일할 만해요</span></p><p>${LOUD}<b>시끄러워요</b><span>소리 때문에 집중이 어려워요</span></p></div></div>
+  <ul>
+    <li>하루 한 번 누를 수 있고, 개인 정보는 받지 않아요.</li>
+    <li>평가는 골목 성적표에 바로 들어가고, 새벽 주간 마감 때 다음 테이블 수와 마감 시각을 정해요.</li>
+    <li lang="en">Coding through the night? Tonight you are this alley's resident. Scan and tap Quiet or Noisy.</li>
+  </ul>
+  <p class="foot">상상플래닛 야장, 서울 야간경제 해커톤 본선 대회장 시연 (12/18~19). 실제 성수 골목의 평가가 아니에요. 밤숭이들</p>
+</div>`;
+let html = '';
+for (let i = 0; i < nums.length; i += 2) html += `<div class="sheet"><span class="cut">자르는 선</span>${card(nums[i])}${nums[i + 1] ? card(nums[i + 1]) : '<div></div>'}</div>`;
+if (q.get('r') !== '0') html += `<div class="sheet"><span class="cut">자르는 선</span>${resident()}${resident()}</div>`;
+document.getElementById('pages').innerHTML = html;
+</script>
+</body>
+</html>

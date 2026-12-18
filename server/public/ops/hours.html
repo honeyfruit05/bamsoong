@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>영업시간 입력 | 밤테이블</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/r/r.css">
+<link rel="stylesheet" href="/s/s.css">
+<style>
+.hx { list-style: none; padding: 0; margin: 14px 0 0; }
+.hx > li { border-top: 1px solid var(--line); padding: 12px 0; }
+.hx .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hx .nm { font-family: var(--name); font-size: 19px; }
+.hx .mt { font-size: 12.5px; color: var(--ink-3); }
+.hx .st { font-size: 12.5px; color: #8FD9A8; }
+.hx .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.hx a.nv { color: var(--lamp); text-decoration: underline; text-underline-offset: 3px; font-size: 13.5px; min-height: 36px; display: inline-flex; align-items: center; }
+.hx .ed { margin-top: 10px; display: grid; gap: 8px; }
+.hx textarea { width: 100%; min-height: 64px; background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 10px; color: var(--ink); padding: 8px 10px; font: 16px/1.4 var(--ui); }
+.hx .days { display: grid; gap: 4px; }
+.hx .days div { display: grid; grid-template-columns: 26px 1fr 1fr auto; gap: 6px; align-items: center; font-size: 14px; }
+.hx input[type=time] { background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 8px; color: var(--ink); padding: 5px 6px; font: 16px var(--ui); min-width: 0; }
+.hx label { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
+.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.bar input { background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 10px; color: var(--ink); padding: 8px 10px; font: 16px var(--ui); min-width: 0; flex: 1 1 120px; }
+</style>
+</head>
+<body class="page">
+<main class="paper" id="main">
+<p class="kicker"><b>밤테이블</b> 팀 도구</p>
+<h1>영업시간 입력</h1>
+<p>가게마다 <b>네이버 지도에서 보기</b>를 눌러 영업시간을 눈으로 확인하고 적어 주세요. 영업시간 글자를 복사해 붙이면 요일 칸이 채워져요. 밤 영업 가능성이 높은 업종(술집·고기·치킨·해산물)만 대회장에서 가까운 순서로 나와요. 한 번에 60곳씩 보여요. 한식·양식 같은 나머지 음식점은 <b>나머지 음식점도</b>를 켜면 이어서 나와요. 인허가와 상가정보 두 자료에 모두 있는 가게만 나와요. 없어진 가게나 음식점이 아닌 곳(방탈출 카페 등)은 <b>지도에서 빼기</b>를 눌러 주세요. 이미 영업시간을 적은 곳도 '안 한 곳만'을 끄면 다시 찾아서 뺄 수 있어요. 프로그램이 지도 사이트를 대신 읽어 오지는 않아요.</p>
+<div class="bar"><input id="tok" type="password" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><input id="who" placeholder="확인한 사람 (예: 은수)" aria-label="확인한 사람"><label><input type="checkbox" id="todo" checked> 안 한 곳만</label><label><input type="checkbox" id="all"> 나머지 음식점도</label></div>
+<p class="foot" id="count"></p>
+<p class="msg" id="msg" hidden></p>
+<ol class="hx" id="list"></ol>
+<p class="foot"><a class="backlink" href="/ops/">성적표로 돌아가기</a></p>
+</main>
+<script type="module" src="/ops/hours.js"></script>
+</body>
+</html>

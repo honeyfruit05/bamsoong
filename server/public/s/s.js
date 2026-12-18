@@ -1,0 +1,86 @@
+import { loopHtml } from '/loop.js';
+import { introOnce, openIntro, INTRO } from '/intro.js';
+// 가게 확인 버튼 화면: /s/  (가게 번호와 PIN으로 들어온다)
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ss = { get: (k) => { try { return sessionStorage.getItem('bt_' + k); } catch { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem('bt_' + k) : sessionStorage.setItem('bt_' + k, v); } catch { /* */ } } };
+const st = { shop: ss.get('shop'), pin: ss.get('pin'), d: null, msg: '', ok: true, draft: {}, rm: null };
+async function api(p, body) {
+  const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-shop-pin': st.pin || '' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || '오류 ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+async function load() {
+  try { st.d = await api(`/api/bshop/${st.shop}/home`); st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); }
+  catch (e) { if (e.status === 401) { st.shop = st.pin = null; ss.set('shop', null); ss.set('pin', null); st.msg = e.message; st.ok = false; } }
+  render();
+}
+const won = (n) => (n == null ? '가격 없음' : Number(n).toLocaleString('ko-KR') + '원');
+function render() {
+  if (!st.shop || !st.d) {
+    $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 가게</p><h1>가게 확인</h1>
+      <p>테이블 QR을 거쳐 온 손님의 번호를 확인하고, 약속과 메뉴를 관리해요.</p>
+      <form class="field" id="login"><input name="shopid" placeholder="가게 번호 (예: S99901)" autocomplete="off" aria-label="가게 번호"><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" aria-label="PIN"><button class="btn">들어가기</button></form>
+      ${st.msg ? `<p class="msg no">${esc(st.msg)}</p>` : ''}
+      <p class="foot"><a class="backlink" href="/">손님 지도로 돌아가기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
+    return;
+  }
+  const d = st.d, b = d.badge;
+  const state = !b || b.state === 'left' ? ['약속 전', ''] : b.state === 'paused' ? ['배지 정지', 'paused'] : ['약속 가게', 'on'];
+  const P = (side) => d.promises.filter((p) => p.side === side).map((p) => `<li><span>${esc(p.ko)}</span><span class="tg" role="group" aria-label="${esc(p.ko)}"><button type="button" data-p="${p.k}" data-v="yes" aria-pressed="${st.draft[p.k] === 'yes'}">지켜요</button><button type="button" data-p="${p.k}" data-v="no" aria-pressed="${st.draft[p.k] !== 'yes'}">아직</button></span></li>`).join('');
+  const reps = d.reports.length ? d.reports.map((r) => `${esc(d.promises.find((p) => p.k === r.k)?.ko || r.k)} ${r.n}건`).join(', ') : '없음';
+  $('#main').innerHTML = `
+    <p class="kicker"><b>밤테이블</b> 가게${d.alley ? ', ' + esc(d.alley.name) : ''}</p>
+    <h1>${esc(d.shop.name)}</h1>
+    <section class="sec"><h2>손님 번호 확인 <small>테이블 QR 화면의 4자리</small></h2>
+      <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
+      ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
+    </section>
+    <section class="sec"><h2>오늘 <small>전날 18시부터</small></h2>
+      <dl class="stats num"><div><dt>QR 손님</dt><dd>${d.today.visits}명</dd></div><div><dt>그중 외국어 화면</dt><dd>${d.today.foreign}명</dd></div>
+      ${d.neighbor ? `<div><dt>오늘 조용해요</dt><dd>${d.neighbor.quiet}</dd></div><div><dt>오늘 시끄러워요</dt><dd>${d.neighbor.noisy}</dd></div>` : ''}</dl>
+      ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 시끄러워요가 ${d.neighbor.noisy}건 쌓였어요. 22시 이후 소리를 줄여 주세요.</p>` : ''}
+    </section>
+    ${d.loop ? `<section class="sec"><h2>우리 골목 이번 주 <small>${esc(d.loop.name)}</small></h2>
+      ${loopHtml(d.loop, { mark: 'promise' })}
+      <p class="foot" style="margin-top:6px">손님 번호를 확인할 때마다 손님 점수가, 약속을 지킬수록 약속 점수가 올라요. 테이블과 마감 30분이 곧 우리 골목 매출이에요.</p>
+    </section>` : ''}
+    <section class="sec"><h2>일곱 가지 약속 <span class="state ${state[1]}">${state[0]}</span></h2>
+      <p class="foot" style="margin-top:0">일곱 가지를 모두 지키면 약속 가게가 되고, 손님 테이블 화면에 메뉴가 올라가요. 3주 연속 기준에 못 미치면 배지가 멈춰요. 이번 주 손님 신고: ${reps}</p>
+      <h3 class="kicker" style="margin-top:12px">손님과의 약속</h3><ul class="plist">${P('guest')}</ul>
+      <h3 class="kicker" style="margin-top:12px">이웃과의 약속</h3><ul class="plist">${P('neighbor')}</ul>
+      <p style="margin-top:12px"><button class="btn sm" type="button" id="save">약속 저장</button>${d.promises.some((p) => (p.v || 'no') !== st.draft[p.k]) ? ' <button class="btn sm ghost" type="button" id="revert">바꾼 것 되돌리기</button>' : ''}</p>
+    </section>
+    <section class="sec"><h2>메뉴 <small>손님 화면에 영어로 나가요</small></h2>
+      <ul class="menu-ed">${d.menu.map((m) => `<li><span>${esc(m.name_ko)}<small>${esc(m.name_en || '영어 이름 없음')}${m.solo ? ', 1인분' : ''}${m.src ? ', ' + esc(m.src) : ''}</small></span><span class="num">${esc(won(m.price))} ${st.rm === m.id ? `<button class="x no" type="button" data-rmok="${m.id}">지울게요</button><button class="x" type="button" data-rmx>취소</button>` : `<button class="x" type="button" data-rm="${m.id}">지우기</button>`}</span></li>`).join('') || '<li><span class="foot" style="margin:0">아직 메뉴가 없어요</span></li>'}</ul>
+      <form class="addm" id="addm"><input type="text" name="ko" placeholder="메뉴 이름" aria-label="메뉴 이름"><input type="text" name="en" placeholder="영어 이름" aria-label="영어 이름"><input name="price" inputmode="numeric" placeholder="가격 (원)" aria-label="가격"><label><input type="checkbox" name="solo"> 1인분</label><button class="btn">메뉴 올리기</button></form>
+    </section>
+    <p class="foot"><button class="btn sm ghost" type="button" id="out">나가기</button> <a class="backlink" href="/">손님 지도 보기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
+}
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f);
+  if (f.getAttribute('id') === 'login') { st.shop = String(fd.get('shopid') || '').trim().toUpperCase(); st.pin = String(fd.get('pin') || '').trim(); ss.set('shop', st.shop); ss.set('pin', st.pin); st.msg = ''; return load(); }
+  if (f.getAttribute('id') === 'code') {
+    try { const r = await api('/api/confirm', { shop: st.shop, code: fd.get('code') }); st.ok = true; st.msg = r.again ? `${r.table}번 테이블 손님은 이미 확인했어요.` : `${r.table}번 테이블 손님 확인. 이 손님은 오늘 이 골목에서 ${r.shops_this_sitting}번째 가게를 이용했어요.`; }
+    catch (err) { st.ok = false; st.msg = err.message; }
+    return load();
+  }
+  if (f.getAttribute('id') === 'addm') { try { await api(`/api/bshop/${st.shop}/menu`, { ko: fd.get('ko'), en: fd.get('en'), price: fd.get('price'), solo: !!fd.get('solo') }); st.msg = ''; } catch (err) { st.ok = false; st.msg = err.message; } return load(); }
+});
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-help]')) return openIntro('shop', INTRO.shop);
+  const t = e.target.closest('[data-p]');
+  if (t) { st.draft[t.dataset.p] = t.dataset.v; return render(); }
+  if (e.target.id === 'save') { try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = err.message; } return load(); }
+  if (e.target.id === 'revert') { st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); return render(); }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { st.rm = rm.dataset.rm; return render(); }
+  if (e.target.closest('[data-rmx]')) { st.rm = null; return render(); }
+  const rmok = e.target.closest('[data-rmok]');
+  if (rmok) { st.rm = null; await api(`/api/bshop/${st.shop}/menu`, { remove: rmok.dataset.rmok }); return load(); }
+  if (e.target.id === 'out') { st.shop = st.pin = st.d = null; ss.set('shop', null); ss.set('pin', null); render(); }
+});
+if (st.shop && st.pin) load(); else render();
+introOnce('shop', INTRO.shop);

@@ -1,0 +1,558 @@
+// 밤테이블: 약속을 지킨 골목에 밤 테이블을 내주고, 손님과 주민이 함께 매기는 골목 야장 (예선 기획안 그대로)
+// 손님 테이블 QR → 가게 확인 버튼 → 주민 입구 QR → 주간 골목 성적표 → 다음 주 테이블 배정
+import { romanize } from './romanize.js';
+import { homeGuide, cityNow } from './transit.js';
+
+const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
+const now = () => new Date().toISOString();
+const rid = (p) => p + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+const kstDay = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+// 이번 주 월요일 00시(한국 시간)를 UTC ISO로
+export function weekStart(d = new Date()) {
+  const k = new Date(d.getTime() + 9 * 3600e3);
+  const dow = (k.getUTCDay() + 6) % 7;
+  const mon = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() - dow);
+  return new Date(mon - 9 * 3600e3).toISOString();
+}
+const weekKey = (d = new Date()) => kstDay(new Date(weekStart(d)));
+
+// 일곱 가지 약속: 손님과의 약속 4개, 이웃과의 약속 3개
+export const PROMISES = [
+  { k: 'card', side: 'guest', ko: '해외카드 결제' },
+  { k: 'menu_en', side: 'guest', ko: '영어 메뉴' },
+  { k: 'solo', side: 'guest', ko: '1인 주문' },
+  { k: 'price', side: 'guest', ko: '가격 공개' },
+  { k: 'quiet', side: 'neighbor', ko: '22시 이후 소음 줄이기' },
+  { k: 'trash', side: 'neighbor', ko: '쓰레기 정리' },
+  { k: 'close', side: 'neighbor', ko: '마감 시각 지키기' }
+];
+const PKEYS = PROMISES.map((p) => p.k);
+
+// 점수 규칙 (발표·화면에 그대로 공개)
+export const RULES = {
+  weights: { guest: 40, neighbor: 35, promise: 25 },
+  target_sittings: 40,   // 골목당 주 40회 이용 (기획안: 3곳 하루 30명, 목~일)
+  gini_ok: 0.4,          // 가게별 이용 쏠림 지니 0.4 이하
+  multi_ok: 0.2,         // 한 번 앉아 2곳 이상 이용 20% 이상
+  quiet_ok: 0.7,         // 주민 조용해요 70% 이상
+  noise_line: 50,        // S-DoT 22시 이후 50dB 주의선
+  grade: { good: 80, keep: 60 },
+  min_data: { sittings: 5, votes: 3 },
+  step: { tables: 2, minutes: 30 },
+  bounds: { tables: [2, 12], close: ['22:00', '23:30'] },
+  badge_pause_weeks: 3,
+  // 실시간 도시데이터: 이번 주 19~23시 성수카페거리 기록 중 '약간 붐빔' 이상이 30% 넘으면, 넘친 손님을 받을 시범 골목에 테이블 +2
+  // (미달 골목과 붐비는 곳 자신인 성수동카페거리는 제외)
+  spill: { place: '성수카페거리', hours: [19, 22], ok: 0.3, min_records: 6, tables: 2, skip: ['A3110131'] }
+};
+const CROWDED = new Set(['Slightly Crowded', 'Crowded', '약간 붐빔', '붐빔']);
+// 이번 주(월요일부터) 19~23시 성수카페거리 붐빔 비율
+async function spillOf(env, since = weekStart()) {
+  const R = RULES.spill;
+  const rows = (await env.DB.prepare("SELECT at, congest FROM live WHERE place=? AND at LIKE '%T%' AND at>=?").bind(R.place, since).all()).results;
+  const night = rows.filter((r) => { const h = new Date(Date.parse(r.at) + 9 * 3600e3).getUTCHours(); return h >= R.hours[0] && h <= R.hours[1]; });
+  const crowded = night.filter((r) => CROWDED.has(r.congest)).length;
+  return { place: R.place, records: night.length, crowded, rate: night.length >= R.min_records ? crowded / night.length : null };
+}
+
+// 본선 대회장 골목: KT&G 상상플래닛 성수(뚝섬로13길 38, 성수2가1동). 테이블 번호로 층을 나눈다
+// 골목 영어 이름: 로마자 풀어쓰기 대신 실제로 쓰는 이름 (역 이름은 서울 지하철 공식 영문 역명)
+export const ALLEY_EN = {
+  DEMO: 'Sangsang Planet night tables',
+  A3110131: 'Seongsu-dong Cafe Street', A3130070: 'Ttukseom Station Market',
+  D3110902: 'Sadang Orak Moonlight Dining', D3120053: 'Konkuk Univ. Food Street', D3130274: 'Sadang 1-dong Food Alley',
+  D3120186: 'Serosu-gil', D3130153: 'Changdong Station Shopping Street', D3120069: 'Sangbong Food Alley',
+  P3111032: 'Bangi Station Exit 1', P3110415: 'Suraksan Station Exit 4', P3110187: 'Jegi-dong Station Exit 6', P3110632: 'Banghwa Station Exit 3',
+  P3110578: 'Daeheung Station Exit 2', P3110731: 'Geumcheon-gu Office Station Exit 1', P3110299: 'Jeongneung Station Exit 1', P3110489: 'Bulgwang Station Exit 3',
+  P3111062: 'Dunchon-dong Station Exit 3', P3110520: 'Sinchon Station (Gyeongui-Jungang Line)'
+};
+const GU_EN = { 성동구: 'Seongdong-gu', 관악구: 'Gwanak-gu', 광진구: 'Gwangjin-gu', 동작구: 'Dongjak-gu', 강남구: 'Gangnam-gu', 도봉구: 'Dobong-gu', 중랑구: 'Jungnang-gu', 성북구: 'Seongbuk-gu', 송파구: 'Songpa-gu', 강동구: 'Gangdong-gu', 강북구: 'Gangbuk-gu', 영등포구: 'Yeongdeungpo-gu', 서초구: 'Seocho-gu', 노원구: 'Nowon-gu', 동대문구: 'Dongdaemun-gu', 강서구: 'Gangseo-gu', 마포구: 'Mapo-gu', 금천구: 'Geumcheon-gu', 은평구: 'Eunpyeong-gu', 서대문구: 'Seodaemun-gu' };
+const DONG_EN = { 성수1가2동: 'Seongsu 1-ga 2-dong', 성수2가1동: 'Seongsu 2-ga 1-dong', 성수2가3동: 'Seongsu 2-ga 3-dong', 남현동: 'Namhyeon-dong', 화양동: 'Hwayang-dong', 사당1동: 'Sadang 1-dong', 신사동: 'Sinsa-dong', 창4동: 'Chang 4-dong', 상봉2동: 'Sangbong 2-dong', 오금동: 'Ogeum-dong', 상계1동: 'Sanggye 1-dong', 용신동: 'Yongsin-dong', 방화1동: 'Banghwa 1-dong', 염리동: 'Yeomni-dong', 시흥1동: 'Siheung 1-dong', 정릉1동: 'Jeongneung 1-dong', 녹번동: 'Nokbeon-dong', 성내3동: 'Seongnae 3-dong', 신촌동: 'Sinchon-dong' };
+export const alleyEn = (a) => ALLEY_EN[a.id] || romanize(a.name);
+export const dongEn = (d) => String(d || '').split(' ').map((w) => GU_EN[w] || DONG_EN[w] || w).reverse().join(', ');
+
+export const VENUE = {
+  alley: 'DEMO',
+  since: '2026-12-18T06:00:00.000Z',   // 12/18 15:00 본선 시작. 운영 토큰으로 다시 정할 수 있다 (/api/ops/venue-start)
+  en: 'Sangsang Planet night tables',
+  label: '본선 대회장 시연 기록',
+  zones: [
+    { from: 1, to: 20, ko: '3층 라운지', en: '3F Lounge', ja: '3階ラウンジ', 'zh-CN': '3楼休息区', 'zh-TW': '3樓休息區' },
+    { from: 21, to: 40, ko: '1층 커넥트홀', en: '1F Connect Hall', ja: '1階コネクトホール', 'zh-CN': '1楼Connect Hall', 'zh-TW': '1樓Connect Hall' }
+  ],
+  entrance: '3층 개발장 입구'
+};
+export const zoneOf = (n) => VENUE.zones.find((z) => n >= z.from && n <= z.to) || null;
+async function venueSince(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k='venue_since'").first();
+  return r?.v || VENUE.since;
+}
+// 집계 시작: 대회장 골목은 본선 시작 뒤부터만 센다 (그 전 팀 시험 기록은 빼고). 시작 전이면 이번 주 월요일부터
+export function sinceFor(a, vs, d = new Date()) {
+  const ws = weekStart(d);
+  if (a.id !== VENUE.alley || d.getTime() < Date.parse(vs)) return ws;
+  return Date.parse(vs) > Date.parse(ws) ? new Date(Date.parse(vs)).toISOString() : ws;
+}
+
+const hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+const fmt = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+export const gini = (xs) => {
+  const v = xs.slice().sort((a, b) => a - b), n = v.length, s = v.reduce((a, b) => a + b, 0);
+  if (n < 2 || !s) return null;
+  let cum = 0; v.forEach((x, i) => { cum += (i + 1) * x; });
+  return (2 * cum) / (n * s) - (n + 1) / n;
+};
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const avg = (xs) => { const v = xs.filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+
+// 첫 주 테이블 수: 밤 외식 매출 비중이 낮은 골목에 먼저 (기획안 '데이터 기반 테이블 배정')
+export const baseTables = (nightShare) => (nightShare == null ? 6 : 4 + Math.round(4 * (1 - Math.min(1, nightShare / 0.35))));
+
+async function baseline(env) {
+  const r = await env.DB.prepare("SELECT v FROM kv WHERE k='baseline'").first();
+  return r ? JSON.parse(r.v) : { sdot: {}, foreign: {}, sources: [] };
+}
+async function alleyRows(env) {
+  return (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('pilot','reference','demo') ORDER BY CASE role WHEN 'demo' THEN 0 WHEN 'pilot' THEN 1 ELSE 2 END, id").all()).results;
+}
+// 손님 지도: 성수(대회장, 시범) + 서울 달빛야장(서울시 선정) + 밤테이블 제안 골목
+async function mapAlleyRows(env) {
+  return (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('demo','pilot','dalbit','proposed') ORDER BY CASE role WHEN 'demo' THEN 0 WHEN 'pilot' THEN 1 WHEN 'dalbit' THEN 2 ELSE 3 END, id").all()).results;
+}
+async function members(env, alleyId) {
+  return (await env.DB.prepare(`SELECT s.id, s.name, s.cat, s.lat, s.lng, s.floor, b.state badge FROM alley_shops a JOIN shops s ON s.id=a.shop_id JOIN badges b ON b.shop_id=s.id WHERE a.alley_id=? AND b.state IN ('on','paused')`).bind(alleyId).all()).results;
+}
+async function promisesOf(env, ids) {
+  if (!ids.length) return {};
+  const rows = (await env.DB.prepare(`SELECT shop_id, k, v FROM promises WHERE shop_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all()).results;
+  const o = {}; for (const r of rows) (o[r.shop_id] ||= {})[r.k] = r.v; return o;
+}
+
+// ---------- 성적표 ----------
+export async function scoreAlley(env, a, base, since = weekStart(), spill = null) {
+  const mem = await members(env, a.id);
+  const ids = mem.map((m) => m.id);
+  const sit = (await env.DB.prepare('SELECT id, lang, table_no, at FROM sittings WHERE alley_id=? AND at>=?').bind(a.id, since).all()).results;
+  const vis = (await env.DB.prepare('SELECT sitting_id, shop_id, at FROM visits WHERE alley_id=? AND at>=?').bind(a.id, since).all()).results;
+  const votes = (await env.DB.prepare('SELECT v, COUNT(*) n FROM votes WHERE alley_id=? AND at>=? GROUP BY v').bind(a.id, since).all()).results;
+  const reps = (await env.DB.prepare('SELECT shop_id, k, COUNT(*) n FROM reports WHERE alley_id=? AND at>=? GROUP BY shop_id, k').bind(a.id, since).all()).results;
+  const prom = await promisesOf(env, ids);
+
+  // 손님
+  const bySit = {}; for (const v of vis) (bySit[v.sitting_id] ||= []).push(v);
+  const used = Object.values(bySit);
+  const multi = used.length ? used.filter((vs) => new Set(vs.map((x) => x.shop_id)).size >= 2).length / used.length : null;
+  const sitAt = Object.fromEntries(sit.map((s) => [s.id, s.at]));
+  const stays = used.map((vs) => (Math.max(...vs.map((x) => Date.parse(x.at))) - Date.parse(sitAt[vs[0].sitting_id] || vs[0].at)) / 60000).filter((x) => x >= 0).sort((x, y) => x - y);
+  const counts = ids.map((id) => vis.filter((v) => v.shop_id === id).length);
+  const g = gini(counts);
+  const foreign = sit.length ? sit.filter((s) => s.lang && s.lang !== 'ko').length / sit.length : null;
+  const guestEnough = sit.length >= RULES.min_data.sittings;
+  const guestParts = [clamp01(sit.length / RULES.target_sittings), g == null ? null : (g <= RULES.gini_ok ? 1 : clamp01(1 - (g - RULES.gini_ok) / 0.6)), multi == null ? null : clamp01(multi / RULES.multi_ok)];
+  const guest = guestEnough ? RULES.weights.guest * avg(guestParts) : null;
+
+  // 이웃
+  const q = votes.find((v) => v.v === 'quiet')?.n || 0, nz = votes.find((v) => v.v === 'noisy')?.n || 0;
+  const quietRate = q + nz ? q / (q + nz) : null;
+  // 어느 골목이든 같은 규칙: 동 단위 S-DoT 22~01시 소음 + 주민 평가 (현장 도입 기준 그대로)
+  const sd = base.sdot?.[a.dong] || null;
+  const sdotPart = sd ? clamp01(1 - sd.over50 / 0.2) : null;
+  const votePart = q + nz >= RULES.min_data.votes ? clamp01(quietRate / RULES.quiet_ok) : null;
+  const neighbor = RULES.weights.neighbor * (avg([votePart, sdotPart]) ?? 1);
+
+  // 약속
+  let ok = 0, total = 0;
+  const shopRows = mem.map((m) => {
+    const p = prom[m.id] || {};
+    const broken = reps.filter((r) => r.shop_id === m.id);
+    const kept = PKEYS.filter((k) => p[k] === 'yes' && !broken.some((r) => r.k === k)).length;
+    ok += kept; total += PKEYS.length;
+    return { id: m.id, name: m.name, badge: m.badge, kept, of: PKEYS.length, reports: broken.reduce((s, r) => s + r.n, 0), visits: vis.filter((v) => v.shop_id === m.id).length };
+  });
+  const compliance = total ? ok / total : null;
+  const promise = compliance == null ? null : RULES.weights.promise * compliance;
+
+  const score = guest == null || promise == null ? null : Math.round(guest + neighbor + promise);
+  const grade = score == null ? 'hold' : score >= RULES.grade.good ? 'good' : score >= RULES.grade.keep ? 'keep' : 'low';
+  const tables = a.tables ?? baseTables(a.night_share), close = a.close_at || '23:00';
+  const step = grade === 'good' ? 1 : grade === 'low' ? -1 : 0;
+  // 카페거리가 넘치면 시범 골목에 자리를 더 낸다 (기획안 '실시간 혼잡도로 테이블 배정')
+  const spillUp = a.role === 'pilot' && !RULES.spill.skip.includes(a.id) && grade !== 'low' && spill?.rate != null && spill.rate >= RULES.spill.ok ? RULES.spill.tables : 0;
+  const nextTables = Math.max(RULES.bounds.tables[0], Math.min(RULES.bounds.tables[1], tables + step * RULES.step.tables + spillUp));
+  const nextClose = fmt(Math.max(hm(RULES.bounds.close[0]), Math.min(hm(RULES.bounds.close[1]), hm(close) + step * RULES.step.minutes)));
+  const why = grade === 'hold'
+    ? [sit.length < RULES.min_data.sittings ? `이용 ${sit.length}회로 판정 기준(${RULES.min_data.sittings}회) 전` : null, !mem.length ? '약속 가게 없음' : null].filter(Boolean)
+    : [];
+  // 시간대별 기록 (한국 시간, 최근 12시간): 밤사이 골목이 실제로 어떻게 쓰였는지
+  const vts = (await env.DB.prepare('SELECT v, at FROM votes WHERE alley_id=? AND at>=?').bind(a.id, new Date(Date.now() - 12 * 3600e3).toISOString()).all()).results;
+  const hourKey = (iso) => Math.floor((Date.parse(iso) + 9 * 3600e3) / 3600e3);
+  const nowH = hourKey(new Date().toISOString());
+  const timeline = Array.from({ length: 12 }, (_, i) => { const h = nowH - 11 + i; return { h: ((h % 24) + 24) % 24, sit: 0, visit: 0, quiet: 0, noisy: 0, k: h }; });
+  const bucket = (iso) => timeline.find((t) => t.k === hourKey(iso));
+  for (const s of sit) { const b = bucket(s.at); if (b) b.sit++; }
+  for (const v of vis) { const b = bucket(v.at); if (b) b.visit++; }
+  for (const v of vts) { const b = bucket(v.at); if (b) b[v.v === 'quiet' ? 'quiet' : 'noisy']++; }
+  // 추세: 지금까지의 기록을 같은 식에 넣은 값. 판정 기준을 채우기 전에도 보여 주되, 실제 배정은 판정이 난 뒤에만 바뀐다
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const gT = RULES.weights.guest * (avg(guestParts) ?? 0);
+  const tScore = promise == null ? null : r1(gT + neighbor + promise);
+  const tGrade = tScore == null ? 'hold' : tScore >= RULES.grade.good ? 'good' : tScore >= RULES.grade.keep ? 'keep' : 'low';
+  const tStep = tGrade === 'good' ? 1 : tGrade === 'low' ? -1 : 0;
+  const trend = {
+    guest: r1(gT), neighbor: r1(neighbor), promise: promise == null ? null : r1(promise), score: tScore, grade: tGrade,
+    provisional: grade === 'hold', need: Math.max(0, RULES.min_data.sittings - sit.length), no_members: !mem.length,
+    tables: tScore == null ? tables : Math.max(RULES.bounds.tables[0], Math.min(RULES.bounds.tables[1], tables + tStep * RULES.step.tables + (tGrade !== 'low' ? spillUp : 0))),
+    close_at: tScore == null ? close : fmt(Math.max(hm(RULES.bounds.close[0]), Math.min(hm(RULES.bounds.close[1]), hm(close) + tStep * RULES.step.minutes)))
+  };
+  return {
+    trend, timeline: timeline.map(({ k, ...t }) => t),
+    id: a.id, name: a.name, role: a.role, dong: a.dong, lat: a.lat, lng: a.lng,
+    night_share: a.night_share, tables, open_at: a.open_at || '19:00', close_at: close,
+    members: shopRows.length,
+    guest: { sittings: sit.length, visits: vis.length, gini: g == null ? null : Math.round(g * 100) / 100, multi, stay_min: stays.length ? Math.round(stays[Math.floor(stays.length / 2)]) : null, foreign, score: guest == null ? null : Math.round(guest) },
+    neighbor: { quiet: q, noisy: nz, quiet_rate: quietRate, sdot: sd, score: Math.round(neighbor) },
+    promise: { compliance, reports: reps.reduce((s, r) => s + r.n, 0), score: promise == null ? null : Math.round(promise) },
+    score, grade, why, since,
+    next: { tables: nextTables, close_at: nextClose, change: step, spill: spillUp },
+    shops: shopRows,
+    venue: a.id === VENUE.alley ? {
+      zones: VENUE.zones.map((z) => ({ ko: z.ko, sittings: sit.filter((s) => s.table_no >= z.from && s.table_no <= z.to).length })),
+      langs: Object.entries(sit.reduce((o, s) => { o[s.lang || 'en'] = (o[s.lang || 'en'] || 0) + 1; return o; }, {})).sort((x, y) => y[1] - x[1])
+    } : null
+  };
+}
+
+async function scorecard(env) {
+  const base = await baseline(env);
+  const alleys = await alleyRows(env);
+  const vs = await venueSince(env);
+  const out = [];
+  const spill = await spillOf(env);
+  for (const a of alleys) out.push(await scoreAlley(env, a, base, sinceFor(a, vs), spill));
+  const cmp = await env.DB.prepare("SELECT * FROM alleys WHERE role='compare'").all();
+  const hist = (await env.DB.prepare('SELECT * FROM weeks ORDER BY week DESC LIMIT 60').all()).results;
+  const vrow = hist.find((h) => h.alley_id === VENUE.alley && h.week === weekKey());
+  const venue = { alley: VENUE.alley, since: vs, started: Date.now() >= Date.parse(vs), label: VENUE.label, zones: VENUE.zones, entrance: VENUE.entrance, closed: vrow ? { ...JSON.parse(vrow.detail || '{}'), tables: vrow.tables, close_at: vrow.close_at, score: vrow.score } : null };
+  return J({ week: weekKey(), at: now(), rules: RULES, alleys: out, compare: cmp.results, history: hist, sources: base.sources, foreign: base.foreign, venue, spill });
+}
+
+// 주간 마감: 성적표를 저장하고 다음 주 테이블 수와 마감 시각을 적용, 3주 연속 미달 가게는 배지 정지
+// 같은 골목을 6시간 안에 두 번 마감하면 테이블이 두 번 늘거나 줄어든다. 그래서 막고, force일 때만 다시 한다
+async function closeWeek(env, body = {}) {
+  const base = await baseline(env);
+  const vs = await venueSince(env);
+  const spill = await spillOf(env);
+  const wk = weekKey();
+  const res = [];
+  for (const a of await alleyRows(env)) {
+    const prev = await env.DB.prepare('SELECT detail FROM weeks WHERE alley_id=? AND week=?').bind(a.id, wk).first();
+    const pd = prev ? JSON.parse(prev.detail || '{}') : null;
+    if (pd?.closed_at && Date.now() - Date.parse(pd.closed_at) < 6 * 3600e3 && !body.force) { res.push({ id: a.id, skipped: true, closed_at: pd.closed_at }); continue; }
+    const s = await scoreAlley(env, a, base, sinceFor(a, vs), spill);
+    const detail = { grade: s.grade, why: s.why, closed_at: now(), since: s.since, prev_tables: s.tables, prev_close: s.close_at, spill: s.next.spill, sittings: s.guest.sittings, visits: s.guest.visits, quiet: s.neighbor.quiet, noisy: s.neighbor.noisy };
+    await env.DB.prepare('INSERT OR REPLACE INTO weeks (alley_id, week, score, guest, neighbor, promise, tables, close_at, detail) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(a.id, wk, s.score, s.guest.score, s.neighbor.score, s.promise.score, s.next.tables, s.next.close_at, JSON.stringify(detail)).run();
+    await env.DB.prepare('UPDATE alleys SET tables=?, close_at=? WHERE id=?').bind(s.next.tables, s.next.close_at, a.id).run();
+    for (const sh of s.shops) {
+      const miss = sh.kept < sh.of || sh.reports > 0;
+      const b = await env.DB.prepare('SELECT miss_weeks FROM badges WHERE shop_id=?').bind(sh.id).first();
+      const mw = miss ? (b?.miss_weeks || 0) + 1 : 0;
+      await env.DB.prepare('UPDATE badges SET miss_weeks=?, state=? WHERE shop_id=?').bind(mw, mw >= RULES.badge_pause_weeks ? 'paused' : 'on', sh.id).run();
+    }
+    res.push({ id: a.id, grade: s.grade, score: s.score, tables: s.next.tables, close_at: s.next.close_at, prev_tables: s.tables, prev_close: s.close_at });
+  }
+  if (res.every((r) => r.skipped)) {
+    const t = new Date(Date.parse(res[0]?.closed_at || now()) + 9 * 3600e3).toISOString().slice(11, 16);
+    return J({ error: `이번 주는 ${t}에 이미 마감했어요. 두 번 마감하면 테이블이 두 번 바뀌어서 막아 뒀어요.`, alleys: res }, 409);
+  }
+  return J({ week: wk, alleys: res });
+}
+
+// 대회장 기록 시작: 이 시각부터 다시 센다. 팀 시험 기록과 시험 마감 결과를 비운다
+async function venueStart(env, body = {}) {
+  const at = body.since && !isNaN(Date.parse(body.since)) ? new Date(body.since).toISOString() : now();
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('venue_since', ?)").bind(at).run();
+  await env.DB.prepare("UPDATE alleys SET tables=NULL, close_at='23:00' WHERE id=?").bind(VENUE.alley).run();
+  await env.DB.prepare('DELETE FROM weeks WHERE alley_id=?').bind(VENUE.alley).run();
+  await env.DB.prepare("UPDATE badges SET miss_weeks=0, state='on' WHERE state IN ('on','paused') AND shop_id IN (SELECT shop_id FROM alley_shops WHERE alley_id=?)").bind(VENUE.alley).run();
+  return J({ ok: true, since: at });
+}
+
+// 큰 화면용 최근 기록: 누가 했는지는 남기지 않고 무엇이 언제 있었는지만
+async function feed(env, url) {
+  const a = await env.DB.prepare('SELECT * FROM alleys WHERE id=?').bind(url.searchParams.get('alley') || VENUE.alley).first();
+  if (!a) return J({ error: '골목을 찾지 못했어요' }, 404);
+  const since = sinceFor(a, await venueSince(env));
+  const n = Math.max(1, Math.min(30, +url.searchParams.get('n') || 12));
+  const sits = (await env.DB.prepare('SELECT table_no, lang, at FROM sittings WHERE alley_id=? AND at>=? ORDER BY at DESC LIMIT ?').bind(a.id, since, n).all()).results;
+  const vis = (await env.DB.prepare('SELECT s.name, t.table_no, v.at FROM visits v JOIN shops s ON s.id=v.shop_id JOIN sittings t ON t.id=v.sitting_id WHERE v.alley_id=? AND v.at>=? ORDER BY v.at DESC LIMIT ?').bind(a.id, since, n).all()).results;
+  const vts = (await env.DB.prepare('SELECT v, at FROM votes WHERE alley_id=? AND at>=? ORDER BY at DESC LIMIT ?').bind(a.id, since, n).all()).results;
+  const out = [
+    ...sits.map((x) => ({ k: 'sit', at: x.at, table: x.table_no, zone: a.id === VENUE.alley ? zoneOf(x.table_no)?.ko || null : null, lang: x.lang })),
+    ...vis.map((x) => ({ k: 'visit', at: x.at, shop: x.name, table: x.table_no })),
+    ...vts.map((x) => ({ k: x.v, at: x.at }))
+  ].sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, n);
+  return J({ alley: a.id, since, rows: out });
+}
+
+// ---------- 손님 ----------
+const CAT_EN = { kbbq: 'Korean BBQ', pocha: 'Korean pub', chimaek: 'Chicken and beer', bar: 'Bar', beer: 'Beer pub', live: 'Live music', kmeal: 'Korean food', seafood: 'Seafood', japanese: 'Japanese', chinese: 'Chinese', western: 'Western', world: 'World food', snack: 'Street snacks', cafe: 'Cafe', conv: 'Convenience store' };
+const dist = (a, b) => Math.round(Math.hypot((a.lat - b.lat) * 111000, (a.lng - b.lng) * 88200));
+
+// 지도 응답은 한 서버 안에서 15초 동안 나눠 쓴다 (손님 폰 100대가 1분마다 물어도 DB는 언어별로 15초에 한 번).
+// 바꾸는 요청(POST)이 오면 바로 비운다. 시각을 지정한 시연(at=)은 나눠 쓰지 않는다.
+const mapMemo = new Map();
+const MAP_TTL = 15000;
+async function mapView(env, url) {
+  const lang = url.searchParams.get('lang') || 'en';
+  if (url.searchParams.has('at')) return mapViewFresh(env, url);
+  const hit = mapMemo.get(lang);
+  if (hit && Date.now() - hit.t < MAP_TTL) return new Response(hit.body, { headers: hit.headers });
+  const r = await mapViewFresh(env, url);
+  if (r.ok) { const body = await r.text(); const headers = Object.fromEntries(r.headers); headers['cache-control'] = 'private, max-age=10'; mapMemo.set(lang, { t: Date.now(), body, headers }); return new Response(body, { headers }); }
+  return r;
+}
+async function mapViewFresh(env, url) {
+  const base = await baseline(env);
+  // 지금 이용 중: 최근 3시간 안에 테이블 QR을 찍은 자리 수 (자리 하나는 3시간 동안 같은 자리로 본다)
+  const busy = Object.fromEntries((await env.DB.prepare('SELECT alley_id, COUNT(*) n FROM sittings WHERE at>=? GROUP BY alley_id').bind(new Date(Date.now() - 3 * 3600e3).toISOString()).all()).results.map((r) => [r.alley_id, r.n]));
+  const alleys = [], promise = {};   // promise: 약속 가게 번호 → 골목 (지도의 불빛을 눌렀을 때 쓴다)
+  for (const a of await mapAlleyRows(env)) {
+    const mem = a.role === 'dalbit' || a.role === 'proposed' ? [] : await members(env, a.id);
+    for (const m of mem) if (m.badge === 'on') promise[m.id] = a.id;
+    alleys.push({ id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, dong: a.dong, dong_en: dongEn(a.dong), night: a.night_share == null ? null : Math.round(a.night_share * 1000) / 10, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00', shops: mem.filter((m) => m.badge === 'on').length, busy: busy[a.id] || 0 });
+  }
+  const at = url.searchParams.get('at');
+  const d = at ? new Date(at) : new Date();
+  return J({ alleys, promise, home: homeGuide(d, { lang: url.searchParams.get('lang') || 'en' }), live: await cityNow(env).catch(() => null), foreign: base.foreign });
+}
+
+async function tableMenu(env, url) {
+  const a = await env.DB.prepare('SELECT * FROM alleys WHERE id=?').bind(url.searchParams.get('alley') || '').first();
+  if (!a) return J({ error: '골목을 찾지 못했어요' }, 404);
+  const mem = (await members(env, a.id)).filter((m) => m.badge === 'on');
+  const ids = mem.map((m) => m.id);
+  const prom = await promisesOf(env, ids);
+  const items = ids.length ? (await env.DB.prepare(`SELECT * FROM menu_items WHERE shop_id IN (${ids.map(() => '?').join(',')}) ORDER BY price IS NULL, price`).bind(...ids).all()).results : [];
+  const sid = url.searchParams.get('sitting');
+  const visited = sid ? (await env.DB.prepare('SELECT shop_id, at FROM visits WHERE sitting_id=?').bind(sid).all()).results : [];
+  const shops = mem.map((m) => ({
+    id: m.id, name: m.name, name_en: romanize(m.name), cat: m.cat || '', kind: CAT_EN[m.cat] || null, floor: m.floor, walk_m: dist(m, a), lat: m.lat, lng: m.lng,
+    promises: PKEYS.filter((k) => prom[m.id]?.[k] === 'yes'),
+    menu: items.filter((i) => i.shop_id === m.id).map((i) => ({ id: i.id, ko: i.name_ko, en: i.name_en || romanize(i.name_ko), price: i.price, solo: !!i.solo })),
+    visited: visited.some((v) => v.shop_id === m.id)
+  })).sort((x, y) => (y.menu.length > 0) - (x.menu.length > 0) || x.walk_m - y.walk_m);
+  const others = (await env.DB.prepare(`SELECT COUNT(*) n FROM alley_shops a LEFT JOIN badges b ON b.shop_id=a.shop_id WHERE a.alley_id=? AND (b.state IS NULL OR b.state NOT IN ('on','paused'))`).bind(a.id).first()).n;
+  return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
+}
+
+// 테이블 QR을 찍으면 앉은 기록이 생기고, 가게에 보여 줄 4자리 번호가 나온다
+async function sit(env, body) {
+  const a = await env.DB.prepare('SELECT id FROM alleys WHERE id=?').bind(body.alley || '').first();
+  if (!a) return J({ error: '골목을 찾지 못했어요' }, 404);
+  const guest = /^[0-9a-f]{16}$/.test(String(body.g || '')) ? body.g : null;
+  // 같은 기기가 같은 골목에 3시간 안에 다시 찍으면 같은 자리로 본다
+  if (guest) {
+    const prev = await env.DB.prepare('SELECT * FROM sittings WHERE alley_id=? AND guest=? AND at>=? ORDER BY at DESC LIMIT 1').bind(a.id, guest, new Date(Date.now() - 3 * 3600e3).toISOString()).first();
+    if (prev) return J({ sitting: prev.id, code: prev.code, at: prev.at, again: true });
+  }
+  let code;
+  for (let i = 0; i < 8; i++) {
+    code = String(Math.floor(1000 + Math.random() * 9000));
+    const dup = await env.DB.prepare('SELECT 1 FROM sittings WHERE code=? AND at>=?').bind(code, new Date(Date.now() - 3 * 3600e3).toISOString()).first();
+    if (!dup) break;
+  }
+  const id = rid('T');
+  const lang = String(body.lang || 'en').slice(0, 8);
+  await env.DB.prepare('INSERT INTO sittings (id, alley_id, table_no, guest, code, lang, at) VALUES (?,?,?,?,?,?,?)').bind(id, a.id, Math.max(1, Math.min(99, +body.table || 1)), guest, code, lang, now()).run();
+  return J({ sitting: id, code, at: now() });
+}
+
+async function report(env, body) {
+  if (!PKEYS.slice(0, 4).includes(body.k)) return J({ error: 'bad promise' }, 400);
+  const s = await env.DB.prepare('SELECT alley_id, guest FROM sittings WHERE id=?').bind(body.sitting || '').first();
+  if (!s) return J({ error: '테이블 QR을 먼저 찍어 주세요' }, 400);
+  const dup = await env.DB.prepare('SELECT 1 FROM reports WHERE guest=? AND shop_id=? AND k=? AND at>=?').bind(body.sitting, body.shop, body.k, new Date(Date.now() - 12 * 3600e3).toISOString()).first();
+  if (!dup) await env.DB.prepare('INSERT INTO reports (id, alley_id, shop_id, k, guest, at) VALUES (?,?,?,?,?,?)').bind(rid('P'), s.alley_id, body.shop, body.k, body.sitting, now()).run();
+  return J({ ok: true });
+}
+
+// ---------- 가게 ----------
+// 가게 확인 버튼: 손님 화면의 4자리 번호를 넣으면 테이블 QR을 거쳐 온 손님으로 기록
+async function confirm(env, shopId, body) {
+  const al = await env.DB.prepare('SELECT alley_id FROM alley_shops WHERE shop_id=?').bind(shopId).all();
+  const ids = al.results.map((r) => r.alley_id);
+  if (!ids.length) return J({ error: '약속 골목에 등록된 가게가 아니에요' }, 400);
+  const s = await env.DB.prepare(`SELECT * FROM sittings WHERE code=? AND alley_id IN (${ids.map(() => '?').join(',')}) AND at>=? ORDER BY at DESC LIMIT 1`).bind(String(body.code || ''), ...ids, new Date(Date.now() - 3 * 3600e3).toISOString()).first();
+  if (!s) return J({ error: '이 번호의 테이블 손님이 없어요 (3시간 안에 찍은 번호만 됩니다)' }, 404);
+  const dup = await env.DB.prepare('SELECT 1 FROM visits WHERE sitting_id=? AND shop_id=?').bind(s.id, shopId).first();
+  if (!dup) await env.DB.prepare('INSERT INTO visits (id, sitting_id, shop_id, alley_id, at) VALUES (?,?,?,?,?)').bind(rid('V'), s.id, shopId, s.alley_id, now()).run();
+  const n = (await env.DB.prepare('SELECT COUNT(DISTINCT shop_id) n FROM visits WHERE sitting_id=?').bind(s.id).first()).n;
+  return J({ ok: true, again: !!dup, table: s.table_no, lang: s.lang, shops_this_sitting: n });
+}
+
+async function shopHome(env, shopId) {
+  const s = await env.DB.prepare('SELECT id, name, cat, lat, lng FROM shops WHERE id=?').bind(shopId).first();
+  const al = await env.DB.prepare('SELECT a.id, a.name, a.dong FROM alley_shops x JOIN alleys a ON a.id=x.alley_id WHERE x.shop_id=?').bind(shopId).first();
+  const p = (await promisesOf(env, [shopId]))[shopId] || {};
+  const b = await env.DB.prepare('SELECT * FROM badges WHERE shop_id=?').bind(shopId).first();
+  const day = new Date(Date.now() - 18 * 3600e3);   // 전날 18시부터
+  const v = (await env.DB.prepare('SELECT s.lang FROM visits v JOIN sittings s ON s.id=v.sitting_id WHERE v.shop_id=? AND v.at>=?').bind(shopId, day.toISOString()).all()).results;
+  const reps = (await env.DB.prepare('SELECT k, COUNT(*) n FROM reports WHERE shop_id=? AND at>=? GROUP BY k').bind(shopId, weekStart()).all()).results;
+  const items = (await env.DB.prepare('SELECT * FROM menu_items WHERE shop_id=? ORDER BY at').bind(shopId).all()).results;
+  let neighbor = null;
+  if (al) {
+    const votes = (await env.DB.prepare("SELECT v, COUNT(*) n FROM votes WHERE alley_id=? AND day=? GROUP BY v").bind(al.id, kstDay()).all()).results;
+    const base = await baseline(env);
+    neighbor = { quiet: votes.find((x) => x.v === 'quiet')?.n || 0, noisy: votes.find((x) => x.v === 'noisy')?.n || 0, sdot: base.sdot?.[al.dong] || null, dong: al.dong };
+  }
+  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null });
+}
+
+async function pledge(env, shopId, body) {
+  const al = await env.DB.prepare('SELECT 1 FROM alley_shops WHERE shop_id=?').bind(shopId).first();
+  if (!al) return J({ error: '약속 골목에 등록된 가게가 아니에요' }, 400);
+  const stmts = [];
+  for (const k of PKEYS) if (body[k] === 'yes' || body[k] === 'no') stmts.push(env.DB.prepare('INSERT OR REPLACE INTO promises (shop_id, k, v, at) VALUES (?,?,?,?)').bind(shopId, k, body[k], now()));
+  if (stmts.length) await env.DB.batch(stmts);
+  const p = (await promisesOf(env, [shopId]))[shopId] || {};
+  const all = PKEYS.every((k) => p[k] === 'yes');
+  const b = await env.DB.prepare('SELECT state FROM badges WHERE shop_id=?').bind(shopId).first();
+  if (all && !b) await env.DB.prepare("INSERT INTO badges (shop_id, state, since, miss_weeks) VALUES (?, 'on', ?, 0)").bind(shopId, now()).run();
+  if (!all && b && b.state === 'on') await env.DB.prepare("UPDATE badges SET state='left' WHERE shop_id=?").bind(shopId).run();
+  if (all && b && b.state === 'left') await env.DB.prepare("UPDATE badges SET state='on' WHERE shop_id=?").bind(shopId).run();
+  return J({ ok: true, member: all });
+}
+
+async function menuEdit(env, shopId, body) {
+  if (body.remove) { await env.DB.prepare('DELETE FROM menu_items WHERE id=? AND shop_id=?').bind(body.remove, shopId).run(); return J({ ok: true }); }
+  const ko = String(body.ko || '').trim().slice(0, 40), en = String(body.en || '').trim().slice(0, 60);
+  const price = body.price === '' || body.price == null ? null : Math.round(+String(body.price).replace(/[^\d]/g, ''));
+  if (!ko) return J({ error: '메뉴 이름을 넣어 주세요' }, 400);
+  const id = rid('M');
+  await env.DB.prepare('INSERT INTO menu_items (id, shop_id, name_ko, name_en, price, solo, at) VALUES (?,?,?,?,?,?,?)').bind(id, shopId, ko, en || null, Number.isFinite(price) ? price : null, body.solo ? 1 : 0, now()).run();
+  return J({ ok: true, id });
+}
+
+// 한 골목의 '기록 → 점수 → 다음 주 배정' (가게, 주민, 손님 화면이 함께 쓴다)
+async function loopOf(env, alleyId) {
+  const a = await env.DB.prepare('SELECT * FROM alleys WHERE id=?').bind(alleyId).first();
+  if (!a) return null;
+  const s = await scoreAlley(env, a, await baseline(env), sinceFor(a, await venueSince(env)), await spillOf(env));
+  return { name: s.name, tables: s.tables, close_at: s.close_at, sittings: s.guest.sittings, visits: s.guest.visits, quiet: s.neighbor.quiet, noisy: s.neighbor.noisy, members: s.members, trend: s.trend,
+    rules: { good: RULES.grade.good, keep: RULES.grade.keep, tables: RULES.step.tables, minutes: RULES.step.minutes, quiet_ok: RULES.quiet_ok, w: RULES.weights } };
+}
+
+// ---------- 주민 ----------
+async function vote(env, body) {
+  if (!['quiet', 'noisy', 'undo'].includes(body.v)) return J({ error: 'bad vote' }, 400);
+  const a = await env.DB.prepare('SELECT id, name, dong FROM alleys WHERE id=?').bind(body.alley || '').first();
+  if (!a) return J({ error: '골목을 찾지 못했어요' }, 404);
+  const voter = /^[0-9a-f]{16}$/.test(String(body.g || '')) ? body.g : null;
+  if (!voter) return J({ error: 'bad device' }, 400);
+  const day = kstDay();
+  const prev = await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, day).first();
+  // 잘못 눌렀을 때: 오늘 내 평가만 지우고 다시 고를 수 있다
+  if (body.v === 'undo') { if (prev) await env.DB.prepare('DELETE FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, day).run(); return residentView(env, a, voter, false); }
+  if (!prev) await env.DB.prepare('INSERT INTO votes (alley_id, voter, day, v, at) VALUES (?,?,?,?,?)').bind(a.id, voter, day, body.v, now()).run();
+  return residentView(env, a, voter, !!prev);
+}
+async function residentView(env, a, voter, already) {
+  const since = sinceFor(a, await venueSince(env));
+  const rows = (await env.DB.prepare('SELECT v, COUNT(*) n FROM votes WHERE alley_id=? AND at>=? GROUP BY v').bind(a.id, since).all()).results;
+  const mine = voter ? await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND voter=? AND day=?').bind(a.id, voter, kstDay()).first() : null;
+  const base = await baseline(env);
+  return J({ alley: { id: a.id, name: a.name, dong: a.dong, entrance: a.id === VENUE.alley ? VENUE.entrance : null, since: a.id === VENUE.alley && since !== weekStart() ? since : null }, today: mine?.v || null, already: !!already, week: { quiet: rows.find((x) => x.v === 'quiet')?.n || 0, noisy: rows.find((x) => x.v === 'noisy')?.n || 0 }, loop: await loopOf(env, a.id), sdot: base.sdot?.[a.dong] || null, sdot_period: base.sources?.find((s) => s.name.includes('S-DoT'))?.period });
+}
+
+// ---------- 실시간 도시데이터 5분 기록 (어젯밤 재생용) ----------
+// 도시데이터 시각은 한국 시간 '2026-12-17 21:20' 꼴로 온다. 다른 기록과 같은 UTC ISO로 바꿔 저장한다 (문자열 비교가 맞도록)
+export const kstIso = (t) => { const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(String(t || '')); return m ? new Date(Date.parse(`${m[1]}T${m[2]}:00+09:00`)).toISOString() : null; };
+// 돌 때마다 결과를 kv 'live_last'에 남긴다 (5분 수집이 실제로 도는지 밖에서 확인할 수 있게)
+export async function collectLive(env, by = 'cron') {
+  const out = [], err = [];
+  for (const place of ['성수카페거리', '인사동']) {
+    try {
+      const c = await cityNow(env, place);
+      if (c) {
+        await env.DB.prepare('INSERT OR IGNORE INTO live (place, at, congest, ppl_min, ppl_max, non_resident) VALUES (?,?,?,?,?,?)').bind(place, kstIso(c.at) || now(), c.congestion || null, c.people_min ?? null, c.people_max ?? null, c.non_resident_rate ?? null).run();
+        out.push(place);
+      } else err.push(`${place}: 응답 없음`);
+    } catch (e) { err.push(`${place}: ${String(e.message || e).slice(0, 120)}`); }
+  }
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k, v) VALUES ('live_last', ?)").bind(JSON.stringify({ at: now(), by, ok: out, err })).run().catch(() => {});
+  return out;
+}
+async function liveSeries(env, url) {
+  const place = url.searchParams.get('place') || '성수카페거리';
+  const since = new Date(Date.now() - 16 * 3600e3).toISOString();
+  // 예전 기록은 한국 시간 글자('2026-12-17 21:20')로 저장돼 있어 둘 다 읽고 UTC ISO로 맞춘다
+  const sinceKst = new Date(Date.parse(since) + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  const rows = (await env.DB.prepare("SELECT * FROM live WHERE place=? AND ((at LIKE '%T%' AND at>=?) OR (at NOT LIKE '%T%' AND at>=?))").bind(place, since, sinceKst).all()).results
+    .map((r) => ({ ...r, at: r.at.includes('T') ? r.at : kstIso(r.at) })).sort((x, y) => (x.at < y.at ? -1 : 1));
+  const last = await env.DB.prepare("SELECT v FROM kv WHERE k='live_last'").first();
+  const total = (await env.DB.prepare('SELECT COUNT(*) n FROM live WHERE place=?').bind(place).first()).n;
+  return J({ place, rows, total, last: last ? JSON.parse(last.v) : null });
+}
+
+// ---------- 길잡이 ----------
+export async function handle(env, request, url, body, { shopAuth }) {
+  const p = url.pathname, M = request.method;
+  if (M !== 'GET') mapMemo.clear();
+  // 기획안의 API 6개
+  // 브라우저용 Google Maps 키 (Places UI Kit). 웹 주소 제한을 건 키만 넣는다
+  // 팀이 직접 확인한 영업시간 (손님 지도가 읽는다)
+  if (p === '/api/hours' && M === 'GET') {
+    const rows = (await env.DB.prepare('SELECT shop_id, week FROM hours').all()).results;
+    return J({ rows: Object.fromEntries(rows.map((r) => [r.shop_id, JSON.parse(r.week)])) });
+  }
+  // 입력 도구용 목록: 대회장에서 가까운 순
+  if (p === '/api/hours/todo') {
+    const n = Math.min(1100, +url.searchParams.get('n') || 150);
+    // 순서: 밤 장사 업종(술집·고기·치킨·해산물) 먼저, 이름으로 보아 낮 장사 위주인 곳(김밥·포케·샌드위치 등)은 맨 뒤. 같은 묶음 안에서는 대회장에서 가까운 순
+    const rows = (await env.DB.prepare(`SELECT s.id, s.name, s.cat, s.floor, s.zone, h.week, h.by_who, CASE WHEN s.name LIKE '%포케%' OR s.name LIKE '%샐러드%' OR s.name LIKE '%샌드위치%' OR s.name LIKE '%서브웨이%' OR s.name LIKE '%브런치%' OR s.name LIKE '%베이글%' OR s.name LIKE '%베이커리%' OR s.name LIKE '%도시락%' OR s.name LIKE '%김밥%' OR s.name LIKE '%토스트%' OR s.name LIKE '%본죽%' OR s.name LIKE '%구내식당%' OR s.name LIKE '%케이터링%' OR s.name LIKE '%함바%' THEN 2 WHEN s.cat IN ('pocha','bar','beer','chimaek','kbbq','live','seafood') THEN 0 ELSE 1 END grp FROM shops s LEFT JOIN hours h ON h.shop_id=s.id WHERE s.night_candidate=1 AND (s.cat IS NULL OR s.cat NOT IN ('cafe','conv')) AND s.src_license IS NOT NULL AND s.src_sbiz IS NOT NULL ORDER BY grp, (s.lat-37.54142)*(s.lat-37.54142)+(s.lng-127.058195)*(s.lng-127.058195)*0.63 LIMIT ?`).bind(n).all()).results;
+    return J({ rows: rows.map((r) => ({ ...r, week: r.week ? JSON.parse(r.week) : null })) });
+  }
+  if (p === '/api/ops/hours' && M === 'POST') {
+    if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);
+    if (!/^S\d{5}$/.test(String(body.shop || ''))) return J({ error: 'bad shop' }, 400);
+    if (body.week == null) { await env.DB.prepare('DELETE FROM hours WHERE shop_id=?').bind(body.shop).run(); return J({ ok: true, removed: true }); }
+    if (body.week === 'gone') { await env.DB.prepare('INSERT OR REPLACE INTO hours (shop_id, week, by_who, at) VALUES (?,?,?,?)').bind(body.shop, '"gone"', String(body.by || '').slice(0, 20) || null, now()).run(); return J({ ok: true, gone: true }); }
+    const w = body.week;
+    const ok = Array.isArray(w) && w.length === 7 && w.every((d) => d === null || (Array.isArray(d) && d.length === 2 && d.every((x) => Number.isInteger(x) && x >= 0 && x <= 1440)));
+    if (!ok) return J({ error: 'bad week' }, 400);
+    await env.DB.prepare('INSERT OR REPLACE INTO hours (shop_id, week, by_who, at) VALUES (?,?,?,?)').bind(body.shop, JSON.stringify(w), String(body.by || '').slice(0, 20) || null, now()).run();
+    return J({ ok: true });
+  }
+  if (p === '/api/cfg') return J({ gmaps: env.GMAPS_KEY || null });
+  if (p === '/api/map') return mapView(env, url);
+  if (p === '/api/menu') return tableMenu(env, url);
+  if (p === '/api/visit' && M === 'POST') return sit(env, body);
+  if (p === '/api/vote' && M === 'POST') return vote(env, body);
+  if (p === '/api/vote' && M === 'GET') {
+    const a = await env.DB.prepare('SELECT id, name, dong FROM alleys WHERE id=?').bind(url.searchParams.get('alley') || '').first();
+    return a ? residentView(env, a, url.searchParams.get('g'), false) : J({ error: '골목을 찾지 못했어요' }, 404);
+  }
+  if (p === '/api/scorecard') return scorecard(env);
+  if (p === '/api/report' && M === 'POST') return report(env, body);
+  if (p === '/api/live') return liveSeries(env, url);
+  if (p === '/api/feed') return feed(env, url);
+  const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu)$/);
+  if (m) {
+    const shopId = m[1] || body.shop;
+    if (!(await shopAuth(env, shopId, request.headers.get('x-shop-pin')))) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
+    if (p === '/api/confirm' && M === 'POST') return confirm(env, shopId, body);
+    if (m[2] === 'home') return shopHome(env, shopId);
+    if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);
+    if (m[2] === 'menu' && M === 'POST') return menuEdit(env, shopId, body);
+  }
+  if (p === '/api/ops/collect-live' && M === 'POST') {
+    if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);
+    return J({ ok: await collectLive(env, 'ops') });
+  }
+  if ((p === '/api/ops/close-week' || p === '/api/ops/venue-start') && M === 'POST') {
+    if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);
+    return p === '/api/ops/close-week' ? closeWeek(env, body) : venueStart(env, body);
+  }
+  return null;
+}

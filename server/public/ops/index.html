@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<title>골목 성적표 | 밤테이블</title>
+<link rel="preload" href="/fonts/PlexKR-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="/fonts/BMEuljiro.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="/ops/ops.css">
+<link rel="stylesheet" href="/loop.css">
+</head>
+<body>
+<div class="shell">
+  <section class="mapcol">
+    <div id="map" role="region" aria-label="성수 밤테이블 골목 지도"></div>
+    <header class="bar"><div class="title">밤테이블 <small>골목 성적표, 성동구·서울시용</small></div><div class="live" id="live"></div></header>
+    <div class="maplegend" id="maplegend"></div>
+  </section>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<script type="module" src="/ops/ops.js"></script>
+</body>
+</html>

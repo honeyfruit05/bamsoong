@@ -1,0 +1,809 @@
+// 밤테이블 손님 화면: 오늘 밤 열린 골목 테이블 지도 → 테이블 QR → 약속 가게 메뉴 한 화면 → 귀가 안내
+// 테이블 QR 주소: /?t=<골목>.<테이블 번호>  (예: /?t=DEMO.3)
+import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
+const API = window.NIGHTLIGHT_API || '';
+const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
+// 사람이 쓴 5개 언어 문구 (기계 번역을 쓰지 않는다)
+const I18N = {
+  en: {
+    title: "Tonight's alley tables", sub: 'Sit at an alley table and order from the promise shops around it. Tables go only to alleys that keep their promises.',
+    tables: '{n} tables', hours: '{a} to {b}', shops: '{n} promise shops', shops1: '1 promise shop', walk: '{n} min walk', scan: 'At a table, scan the QR to see every menu in this alley on one screen.',
+    table: 'Table {n}', show: 'Show this number when you order', promised: 'Every shop here promised', p_card: 'Foreign cards', p_menu_en: 'English menu', p_solo: 'Single portions', p_price: 'Prices shown',
+    solo: 'for one', nomenu: 'Menu not listed yet. Ask at the counter.', visited: 'Ordered here', report: 'Promise not kept?', reported: 'Thanks. The district team will check it.', which: 'Which promise?',
+    notyet: '{n} other shops in this alley have not joined yet.', empty: 'No shop in this alley has joined yet.', back: 'Back', here: 'You are here', last: 'Last train {t}', leave: 'Leave by {t}',
+    demo: 'Seoul night economy hackathon venue', home: 'Getting back',
+    tableAt: '{z}, table {n}', round2: 'Alley round two: {n} shops from one seat', menuN: '{n} items', from: 'from {p}', open: 'Menu', close: 'Hide', bus: 'Night bus {r}', every: 'Every {n} min until {t}', stops: 'Stops near you', after: 'After the last train'
+  },
+  ko: {
+    title: '오늘 밤 열린 골목 야장', sub: '골목 야장 자리에 앉아 주변 약속 가게에서 주문하세요. 자리는 약속을 지킨 골목에만 나와요.',
+    tables: '테이블 {n}개', hours: '{a}~{b}', shops: '약속 가게 {n}곳', walk: '걸어서 {n}분', scan: '테이블의 QR을 찍으면 이 골목 메뉴가 한 화면에 나와요.',
+    table: '{n}번 테이블', show: '주문할 때 이 번호를 보여 주세요', promised: '이 골목 가게들의 약속', p_card: '해외카드 결제', p_menu_en: '영어 메뉴', p_solo: '1인 주문', p_price: '가격 공개',
+    solo: '1인분', nomenu: '메뉴를 아직 올리지 않았어요. 가게에서 물어보세요.', visited: '주문함', report: '약속을 안 지켰나요?', reported: '고마워요. 구청 담당자가 확인해요.', which: '어떤 약속인가요?',
+    notyet: '이 골목의 다른 가게 {n}곳은 아직 약속 전이에요.', empty: '이 골목은 아직 약속 가게가 없어요.', back: '뒤로', here: '지금 여기', last: '막차 {t}', leave: '{t}까지 출발',
+    demo: '서울 야간경제 해커톤 본선 대회장', home: '귀가 안내',
+    tableAt: '{z} {n}번 테이블', round2: '골목 2차: 한 자리에서 가게 {n}곳', menuN: '메뉴 {n}개', from: '{p}부터', open: '메뉴', close: '접기', bus: '심야버스 {r}', every: '{n}분 간격, {t}까지', stops: '가까운 정류장', after: '막차가 끊겼어요'
+  },
+  ja: {
+    title: '今夜の路地テーブル', sub: '路地のテーブル席に座り、周りの約束店で注文できます。席は約束を守った路地にだけ出ます。',
+    tables: 'テーブル{n}卓', hours: '{a}〜{b}', shops: '約束店{n}軒', walk: '徒歩{n}分', scan: 'テーブルのQRを読み取ると、この路地のメニューが一画面で見られます。',
+    table: '{n}番テーブル', show: '注文のときにこの番号を見せてください', promised: 'この路地の店の約束', p_card: '海外カード可', p_menu_en: '英語メニュー', p_solo: '1人前OK', p_price: '価格表示',
+    solo: '1人前', nomenu: 'メニュー未登録です。お店でお尋ねください。', visited: '注文済み', report: '約束が守られていませんか？', reported: 'ありがとうございます。区の担当者が確認します。', which: 'どの約束ですか？',
+    notyet: 'この路地の他の{n}軒はまだ参加していません。', empty: 'この路地にはまだ約束店がありません。', back: '戻る', here: '現在地', last: '終電 {t}', leave: '{t}までに出発',
+    demo: 'ソウル夜間経済ハッカソン本選会場', home: '帰り道',
+    tableAt: '{z} {n}番テーブル', round2: '路地の2軒目: 1つの席から{n}軒', menuN: 'メニュー{n}品', from: '{p}から', open: 'メニュー', close: '閉じる', bus: '深夜バス {r}', every: '{t}まで{n}分おき', stops: '近くの停留所', after: '終電が終わりました'
+  },
+  'zh-CN': {
+    title: '今晚的巷子夜桌', sub: '坐在巷子的夜桌，向周围的承诺店点餐。只有守约的巷子才有座位。',
+    tables: '{n}张桌', hours: '{a}至{b}', shops: '{n}家承诺店', walk: '步行{n}分钟', scan: '扫描餐桌上的二维码，一屏看完这条巷子的菜单。',
+    table: '{n}号桌', show: '点餐时出示这个号码', promised: '这里每家店都承诺', p_card: '可刷境外卡', p_menu_en: '英文菜单', p_solo: '可点单人份', p_price: '明码标价',
+    solo: '单人份', nomenu: '还没上传菜单，请到店里询问。', visited: '已点', report: '没有遵守承诺？', reported: '谢谢，区政府工作人员会核实。', which: '哪一项承诺？',
+    notyet: '这条巷子还有{n}家店尚未加入。', empty: '这条巷子还没有承诺店。', back: '返回', here: '你在这里', last: '末班车 {t}', leave: '{t}前出发',
+    demo: '首尔夜间经济黑客松决赛会场', home: '回程',
+    tableAt: '{z} {n}号桌', round2: '巷子第二摊：一个座位点了{n}家', menuN: '{n}道菜', from: '{p}起', open: '看菜单', close: '收起', bus: '夜间公交 {r}', every: '每{n}分钟一班，至{t}', stops: '附近车站', after: '末班车已过'
+  },
+  'zh-TW': {
+    title: '今晚的巷弄夜桌', sub: '坐在巷弄的夜桌，向周圍的承諾店點餐。只有守約的巷弄才有座位。',
+    tables: '{n}張桌', hours: '{a}至{b}', shops: '{n}家承諾店', walk: '步行{n}分鐘', scan: '掃描餐桌上的QR碼，一頁看完這條巷弄的菜單。',
+    table: '{n}號桌', show: '點餐時出示這個號碼', promised: '這裡每家店都承諾', p_card: '可刷境外卡', p_menu_en: '英文菜單', p_solo: '可點單人份', p_price: '明碼標價',
+    solo: '單人份', nomenu: '還沒上傳菜單，請到店裡詢問。', visited: '已點', report: '沒有遵守承諾？', reported: '謝謝，區公所人員會核實。', which: '哪一項承諾？',
+    notyet: '這條巷弄還有{n}家店尚未加入。', empty: '這條巷弄還沒有承諾店。', back: '返回', here: '你在這裡', last: '末班車 {t}', leave: '{t}前出發',
+    demo: '首爾夜間經濟黑客松決賽會場', home: '回程',
+    tableAt: '{z} {n}號桌', round2: '巷弄第二攤：一個座位點了{n}家', menuN: '{n}道菜', from: '{p}起', open: '看菜單', close: '收起', bus: '夜間公車 {r}', every: '每{n}分鐘一班，至{t}', stops: '附近站牌', after: '末班車已過'
+  }
+};
+const GUEST_P = ['card', 'menu_en', 'solo', 'price'];
+
+const q = new URLSearchParams(location.search);
+const AT = q.get('at');                 // 시연용 시각 (?at=2026-12-19T00:20:00%2B09:00)
+const T0 = performance.now();
+const nowDate = () => (AT ? new Date(Date.parse(AT) + (performance.now() - T0)) : new Date());
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ls = { get: (k) => { try { return localStorage.getItem('bt_' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('bt_' + k, v); } catch { /* 저장 불가 */ } } };
+function pickLang(c) {
+  c = String(c || 'en').toLowerCase();
+  if (/^zh-(tw|hk|mo|hant)/.test(c)) return 'zh-TW';
+  if (c.startsWith('zh')) return 'zh-CN';
+  const b = c.split('-')[0];
+  return ['en', 'ko', 'ja'].includes(b) ? b : 'en';
+}
+const GID = (() => { let g = ls.get('gid'); if (!/^[0-9a-f]{16}$/.test(g || '')) { g = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); ls.set('gid', g); } return g; })();
+const tParam = (q.get('t') || '').match(/^([A-Z0-9]+)\.(\d{1,2})$/);
+const st = { grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
+const T = (k, v = {}) => String((I18N[st.lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
+const SEP = () => (st.lang === 'ja' ? '、' : st.lang.startsWith('zh') ? '，' : st.lang === 'ko' ? ', ' : ', ');
+
+async function j(path, body) {
+  const r = await fetch(API + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || r.status);
+  return d;
+}
+
+// ---------------- 지도 ----------------
+// 바탕은 MapLibre + OpenFreeMap (두 손가락 확대, 끌기). 불빛과 골목은 GPU 층, 이름표는 지도에 붙은 표식.
+// 화면이 움직일 때 JS는 아무것도 다시 그리지 않는다. 데이터가 바뀔 때만 바뀐 것만 고친다.
+let L = null;   // lights.json (불빛 점)
+let AL = null;  // alleys.json (골목 경계)
+// WebGL2가 없는 옛 기기(iOS 15 미만 등)에서는 지도만 빼고 나머지 화면은 그대로 쓴다
+let BM = null;
+try { BM = createBamMap($('#map'), { lang: st.lang, dim: st.view === 'home' ? 0.85 : 0.4 }); } catch { $('#map').classList.add('nomap'); }
+const MAP = BM && BM.map;
+// 지도가 보이는 칸 (위쪽 줄과 아래 시트를 뺀 곳)
+function pad(extra = 0) {
+  const desk = innerWidth >= 720;
+  const sh = desk ? 0 : $('#sheet').getBoundingClientRect().height;
+  return { top: (desk ? 24 : 150) + extra, bottom: sh + 8 + extra, left: (desk ? 480 : 0) + extra, right: extra };
+}
+function fit(points) { if (!BM) return; BM.fit(points.length > 1 ? points : [points[0], [points[0][0] + 0.002, points[0][1] + 0.001]], { ...pad(56), left: pad(56).left + 40, right: 96 }); }
+
+// 표식: 처음 한 번 만들어 두고, 내용이 바뀔 때만 글자를 고친다
+const marks = new Map();   // key → { mk, el, html }
+function mark(key, lngLat, html, cls, onClick) {
+  let m = marks.get(key);
+  if (!m) {
+    const el = document.createElement('div'); el.className = 'mk';
+    if (onClick) el.addEventListener('click', onClick);
+    m = { el, mk: new Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(MAP), html: '' };
+    marks.set(key, m);
+  } else m.mk.setLngLat(lngLat);
+  const h = `<div class="pin ${cls}">${html}</div>`;
+  if (h !== m.html) { m.el.innerHTML = h; m.html = h; }
+  m.seen = true;
+  return m;
+}
+function sweep() { for (const [k, m] of marks) { if (!m.seen) { m.mk.remove(); marks.delete(k); } else m.seen = false; } }
+const ROLE_ICON = {
+  dalbit: '<svg class="ri" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M8.6 9.4A4.4 4.4 0 0 1 4.9 1.6a4.6 4.6 0 1 0 5.6 6.1 4.4 4.4 0 0 1-1.9 1.7z" fill="currentColor"/></svg>',
+  proposed: '<svg class="ri" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.4 1.6"/></svg>'
+};
+function legend() {
+  return;   // 칩 줄의 아이콘이 범례를 대신한다
+  let el = $('#rlegend');
+  if (!el) { el = document.createElement('div'); el.id = 'rlegend'; el.className = 'rlegend chrome'; el.setAttribute('aria-hidden', 'true'); sheet.after(el); }
+  el.innerHTML = `<span><i class="lg lg-pilot"></i>${esc(E('lg_pilot'))}</span><span><i class="lg lg-dalbit"></i>${esc(E('lg_dalbit'))}</span><span><i class="lg lg-prop"></i>${esc(E('lg_prop'))}</span>`;
+}
+const metersTo = (a, b) => Math.hypot((a[1] - b[1]) * 111000, (a[0] - b[0]) * 88200);
+
+function syncMap() {
+  if (!BM) return;
+  BM.setDim(st.view === 'home' ? 0.85 : 0.4);
+  BM.setLang(st.lang);
+  if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
+    const on = st.view === 'home' || a.id === st.alley;
+    // 서울 달빛야장은 달빛 은색 실선, 밤테이블 제안은 등불색 점선, 성수는 등불색 채움
+    if (a.role === 'dalbit') return { fc: '#A9B9E6', lc: '#C9D4F2', fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
+    if (a.role === 'proposed') return { fc: '#FFC478', lc: '#FFD9A0', fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
+    return { fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.55 : 0.18, dash: a.role === 'demo' ? 'long' : null };
+  }));
+  if (!L) return;
+  // 대회장 골목 이름이 '지금 여기' 바로 옆이면 '지금 여기' 글자는 빼고, 골목 이름은 점 위로 올린다
+  const nearIds = new Set(st.view === 'home' && st.map ? st.map.alleys.filter((a) => metersTo([a.lng, a.lat], L.venue) < 120).map((a) => a.id) : []);
+  if (st.view !== 'home') mark('you', L.venue, '<span class="me"></span>', 'you');
+  if (st.view === 'home' && st.map) {
+    for (const a of st.map.alleys) {
+      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}">${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(shortName(a.name))}${a.role === 'demo' ? `<small>${esc(T('here'))}</small>` : ''}</span>`, 'alley r-' + a.role, () => openAlley(a.id));
+      m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
+    }
+  }
+  if (st.view === 'table' && st.menu) {
+    st.menu.shops.forEach((s, i) => {
+      const m = mark('s:' + s.id, [s.lng, s.lat], `<span class="dot"></span><span class="tag">${esc(s.name)}</span>`, `shop${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}`, () => pickShop(i));
+      m.i = i;
+    });
+  }
+  sweep();
+  // 새로 만든 표식은 다음 그림 때 자리를 잡으므로, 겹침 계산은 그 뒤에 한다
+  requestAnimationFrame(() => requestAnimationFrame(declutter));
+}
+// 골목 이름표가 겹치거나 위쪽 줄에 가리면, 대회장에서 먼 골목부터 작은 불빛 점으로 접는다.
+// 확대해서 자리가 나면 다시 펼친다. 움직임이 끝났을 때만 계산한다 (골목은 열 곳 남짓)
+function declutterAlleys() {
+  if (!BM || st.view !== 'home') return;
+  const top = ($('#homePill').hidden ? $('.topbar') : $('#homePill')).getBoundingClientRect().bottom + 4;
+  const bottom = $('#sheet').getBoundingClientRect().top;
+  // 지금 보고 있는 묶음(서울 달빛야장, 제안 골목)의 이름표가 먼저 자리를 잡는다
+  const ROLE = { all: ['demo', 'dalbit', 'proposed', 'pilot'], near: ['demo', 'pilot'], dalbit: ['dalbit'], prop: ['proposed'] }[st.focus || 'near'];
+  const ms = [...marks.entries()].filter(([k]) => k.startsWith('a:')).map(([, m]) => m).sort((a, b) => (ROLE.includes(b.role) - ROLE.includes(a.role)) || a.d - b.d);
+  const W = innerWidth, pins = [];
+  // 지도 위에 떠 있는 단추(대회장으로, 칩 줄)도 이름표가 피해 갈 자리다
+  const kept = ['#recenter', '#chips'].map((q2) => $(q2)).filter((el) => el && el.offsetParent).map((el) => el.getBoundingClientRect());
+  const over = (r, k, g = 4) => r.left < k.right + g && r.right > k.left - g && r.top < k.bottom + g && r.bottom > k.top - g;
+  for (const m of ms) {
+    const pin = m.el.firstChild; if (!pin) continue;
+    pin.classList.remove('mini', 'hid');
+    const r = pin.getBoundingClientRect();
+    // 이름까지 펼칠 자리가 없으면(다른 이름표와 겹침, 위아래 판에 가림, 화면 밖으로 잘림) 핀만 남긴다
+    if (kept.some((k) => over(r, k)) || r.top < top || r.bottom > bottom || r.left < 4 || r.right > W - 4) {
+      pin.classList.add('mini');
+      const p = pin.getBoundingClientRect();
+      // 핀끼리도 겹치면 앞의 것만 (멀리서 본 성수처럼)
+      if (pins.some((k) => over(p, k, 1))) pin.classList.add('hid'); else pins.push(p);
+    } else { kept.push(r); pins.push(r); }
+  }
+}
+// 가게 이름표가 겹치면 위아래로 비켜 놓는다. 확대가 끝났을 때만 계산한다 (가게는 열 곳 남짓)
+function declutter() {
+  declutterAlleys();
+  if (!BM || st.view !== 'table') return;
+  const W = MAP.getContainer().clientWidth;
+  const you = MAP.project(L.venue);
+  const taken = [[you.x, you.y]];
+  const shops = [...marks.entries()].filter(([k]) => k.startsWith('s:')).sort((a, b) => (b[1].i === st.sel) - (a[1].i === st.sel));
+  for (const [, m] of shops) {
+    const p = MAP.project(m.mk.getLngLat());
+    const pin = m.el.firstChild; if (!pin) continue;
+    const left = p.x > W * 0.62;
+    let dy = 0;
+    const hit = (yy) => taken.some(([tx, ty]) => Math.abs(tx - p.x) < 130 && Math.abs(ty - yy) < 28);
+    for (const d of [0, -30, 30, -60, 60]) { dy = d; if (!hit(p.y + d)) break; }
+    taken.push([p.x, p.y + dy]);
+    pin.classList.toggle('left', left);
+    pin.style.transform = `translate(${left ? 'calc(-100% + 11px)' : '-11px'}, calc(-50% + ${dy}px))`;
+  }
+}
+MAP?.on('moveend', declutter);
+MAP?.on('dragstart', () => { if (st.view === 'home' && st.sheetOpen) { st.sheetOpen = false; sheet.classList.add('closed'); sheet.scrollTop = 0; } });
+// 골목 칸을 눌러도 그 골목이 열린다 (집 화면)
+MAP?.on('click', (e) => {
+  if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;   // 이름표, 카드를 누른 것은 지도 누르기가 아니다
+  const hits = BM.pickLights(e.point);
+  if (hits.length) return showLight(hits);
+  const had = !!card; closeLight();
+  if (had || st.view !== 'home') return;
+  const f = MAP.queryRenderedFeatures(e.point, { layers: ['alley-fill'] })[0];
+  if (f) openAlley(f.properties.id);
+});
+// 불빛 카드: 불빛을 누르면 그 가게. 가게 정보는 처음 누를 때 한 번만 받는다
+const LIGHT = {
+  ko: { promise: '약속 가게', not: '약속 전', menu: '메뉴 보기', open: '영업 중', shut: '영업 종료', until: ', {t}까지', opens: ', {t}에 열어요', checked: '팀 확인', nohours: '영업 정보 없음', gnone: 'Google 지도에서 이 가게를 찾지 못했어요', gwait: 'Google 지도에서 영업 여부 확인 중', naver: '네이버 지도', close: '닫기',
+    fl: (f) => (f === '지' ? '지하' : /^B\d+$/.test(f) ? `지하 ${f.slice(1)}층` : `${f}층`),
+    cats: { pocha: '포차', kbbq: '고기구이', chimaek: '치킨·호프', seafood: '해산물', bar: '바', beer: '맥주', live: '라이브 주점', kmeal: '한식', snack: '분식', chinese: '중식', japanese: '일식', western: '양식', world: '세계 음식', cafe: '카페', conv: '편의점', '': '음식점' } },
+  en: { promise: 'Promise shop', not: 'Not a promise shop yet', menu: 'See menu', open: 'Open now', shut: 'Closed', until: ', until {t}', opens: ', opens {t}', checked: 'checked by our team', nohours: 'Opening hours unknown', gnone: 'Not found on Google Maps', gwait: 'Checking Google Maps for opening status', naver: 'Naver Map', close: 'Close',
+    fl: (f) => (f === '지' ? 'Basement' : /^B\d+$/.test(f) ? f : `${f}F`),
+    cats: { pocha: 'Pocha (Korean pub)', kbbq: 'Korean BBQ', chimaek: 'Chicken and beer', seafood: 'Seafood', bar: 'Bar', beer: 'Beer pub', live: 'Live music bar', kmeal: 'Korean', snack: 'Korean street food', chinese: 'Chinese', japanese: 'Japanese', western: 'Western', world: 'World food', cafe: 'Cafe', conv: 'Convenience store', '': 'Restaurant' } },
+  ja: { promise: '約束店', not: '未参加', menu: 'メニューを見る', open: '営業中', shut: '営業終了', until: '、{t}まで', opens: '、{t}に開店', checked: 'チーム確認', nohours: '営業情報なし', gnone: 'Googleマップでこの店が見つかりませんでした', gwait: 'Googleマップで営業状況を確認中', naver: 'Naverマップ', close: '閉じる',
+    fl: (f) => (f === '지' ? '地下' : /^B\d+$/.test(f) ? `地下${f.slice(1)}階` : `${f}階`),
+    cats: { pocha: 'ポチャ（屋台酒場）', kbbq: '焼肉', chimaek: 'チキンとビール', seafood: '海鮮', bar: 'バー', beer: 'ビアパブ', live: 'ライブバー', kmeal: '韓国料理', snack: '粉食（軽食）', chinese: '中華', japanese: '和食', western: '洋食', world: '各国料理', cafe: 'カフェ', conv: 'コンビニ', '': '飲食店' } },
+  'zh-CN': { promise: '承诺店铺', not: '尚未加入', menu: '查看菜单', open: '营业中', shut: '已打烊', until: '，至{t}', opens: '，{t}开门', checked: '团队确认', nohours: '暂无营业信息', gnone: '在Google地图上未找到这家店', gwait: '正在通过Google地图确认营业状态', naver: 'Naver地图', close: '关闭',
+    fl: (f) => (f === '지' ? '地下' : /^B\d+$/.test(f) ? `地下${f.slice(1)}楼` : `${f}楼`),
+    cats: { pocha: '韩式大排档', kbbq: '韩式烤肉', chimaek: '炸鸡啤酒', seafood: '海鲜', bar: '酒吧', beer: '啤酒屋', live: '现场音乐酒吧', kmeal: '韩餐', snack: '韩式小吃', chinese: '中餐', japanese: '日料', western: '西餐', world: '异国料理', cafe: '咖啡馆', conv: '便利店', '': '餐厅' } },
+  'zh-TW': { promise: '承諾店家', not: '尚未加入', menu: '查看菜單', open: '營業中', shut: '已打烊', until: '，至{t}', opens: '，{t}開門', checked: '團隊確認', nohours: '暫無營業資訊', gnone: '在Google地圖上找不到這家店', gwait: '正在透過Google地圖確認營業狀態', naver: 'Naver地圖', close: '關閉',
+    fl: (f) => (f === '지' ? '地下' : /^B\d+$/.test(f) ? `地下${f.slice(1)}樓` : `${f}樓`),
+    cats: { pocha: '韓式路邊攤酒館', kbbq: '韓式烤肉', chimaek: '炸雞啤酒', seafood: '海鮮', bar: '酒吧', beer: '啤酒屋', live: '現場音樂酒吧', kmeal: '韓式料理', snack: '韓式小吃', chinese: '中式料理', japanese: '日式料理', western: '西式料理', world: '異國料理', cafe: '咖啡廳', conv: '便利商店', '': '餐廳' } }
+};
+let INFO = null, card = null;
+// 팀이 직접 확인한 영업시간: 일~토 7칸, 칸마다 [여는 분, 닫는 분] 또는 null(휴무)
+let HOURS = {};
+const hhmm = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+function openState(week) {
+  const k = new Date(nowDate().getTime() + 9 * 3600e3), d = k.getUTCDay(), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+  const y = week[(d + 6) % 7], t = week[d];
+  if (y && y[1] <= y[0] && m < y[1]) return { open: true, until: y[1] };
+  if (t) { const c = t[1] <= t[0] ? t[1] + 1440 : t[1]; if (m >= t[0] && m < c) return { open: true, until: t[1] }; if (m < t[0]) return { open: false, next: t[0] }; }
+  return { open: false };
+}
+// 영업시간을 확인한 가게 가운데 지금 영업 중인 곳 수 (확인한 곳이 없으면 null)
+// 밤테이블은 21시 이후가 무대다. 확인해 보니 어느 요일에도 21시 전에 닫는 가게, 지도에서 뺀 가게는 불빛을 그리지 않는다
+const LATE = 21 * 60;
+const offMap = (w) => w === 'gone' || (Array.isArray(w) && !w.some((d) => d && (d[1] <= d[0] || d[1] >= LATE)));
+function openCount() { const ws = Object.values(HOURS).filter((w) => Array.isArray(w) && !offMap(w)); return ws.length ? ws.filter((w) => openState(w).open).length : null; }
+async function loadHours() {
+  try { HOURS = (await j('/api/hours')).rows || {}; } catch { return; }
+  if (st.view === 'home') render();
+  if (!Object.keys(HOURS).length || !L || !BM) return;
+  const rows = (await loadInfo()).rows, states = {};
+  rows.forEach((r, i) => { const w = HOURS[r[0]]; if (offMap(w)) states[i] = -1; else if (w) states[i] = openState(w).open ? 1 : 0; });
+  BM.setOpen(L, states);
+}
+function hoursHtml(id, X) {
+  const w = HOURS[id]; if (!Array.isArray(w) || offMap(w)) return null;
+  const s = openState(w);
+  return `<span class="lnight ${s.open ? 'on' : 'off'}"><i></i><b>${esc(s.open ? X.open : X.shut)}</b>${s.open ? esc(X.until.replace('{t}', hhmm(s.until))) : s.next != null ? esc(X.opens.replace('{t}', hhmm(s.next))) : ''}<small>${esc(X.checked)}</small></span>`;
+}
+async function loadInfo() { if (!INFO) INFO = fetch('/data/lights_info.json').then((r) => r.json()); return INFO; }
+function closeLight() { if (card) { card.mk.remove(); card = null; } BM?.setPicked(null); }
+function cardHtml(list, k) {
+  const X = LIGHT[st.lang] || LIGHT.en;
+  const { hit, row: [sid, name, cat, floor, zone], alley } = list[k];
+  const hrs = hoursHtml(sid, X);
+  const meta = [X.cats[cat] || X.cats[''], floor ? X.fl(floor) : '', zone].filter(Boolean).join(SEP());
+  const more = list.length > 1 ? `<span class="lmore">${list.map((x, j) => `<button type="button" data-lk="${j}"${j === k ? ' aria-current="true"' : ''}>${x.alley ? ICON.ok : ''}${esc(x.row[1])}</button>`).join('')}</span>` : '';
+  return `<div class="lcard${alley ? ' on' : ''}" role="dialog" aria-label="${esc(name)}">
+    <button class="lx" type="button" data-lx aria-label="${esc(X.close)}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <b class="lname">${esc(name)}</b><span class="lmeta">${esc(meta)}</span>
+    ${hrs || ''}
+    ${hrs ? '' : GKEY ? `<div class="lgoogle" data-g="${k}"><span class="lgwait">${esc(X.gwait)}</span></div>` : `<span class="lnight"><i></i>${esc(X.nohours)}</span>`}
+    ${alley ? `<span class="lfoot"><em>${ICON.ok}${esc(X.promise)}</em><button type="button" data-lalley="${esc(alley)}">${esc(X.menu)}</button></span>` : `<span class="lfoot"><span class="lnot">${esc(X.not)}</span><a class="lroute" href="${esc(naverUrl(name + ' ' + (zone || '성수')))}" target="_blank" rel="noopener">${IC.route}${esc(U('route'))}</a></span>`}
+    ${more}
+  </div>`;
+}
+// Google Places UI Kit: 영업 중/영업 종료는 Google이 그린 카드 그대로 보여 준다 (우리 서버에 저장하지 않고, 누를 때마다 Google에 묻는다)
+let GKEY = null, GM = null;
+function gmaps() {
+  if (!GM) GM = new Promise((res, rej) => {
+    window.__btgm = () => google.maps.importLibrary('places').then(res, rej);
+    const sc = document.createElement('script'); sc.async = true; sc.onerror = () => { GM = null; rej(new Error('google')); };
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GKEY)}&loading=async&language=${encodeURIComponent(st.lang)}&region=KR&callback=__btgm`;
+    document.head.appendChild(sc);
+  });
+  return GM;
+}
+async function mountGoogle(box, name, lngLat) {
+  const X = LIGHT[st.lang] || LIGHT.en;
+  const fail = (t) => { if (box.isConnected) box.innerHTML = `<span class="lnight"><i></i>${esc(t)}</span>`; };
+  try {
+    await gmaps();
+    if (!box.isConnected) return;
+    const ps = document.createElement('gmp-place-search');
+    ps.innerHTML = `<template slot="details-item"><gmp-place-media lightbox-preferred></gmp-place-media><gmp-place-name></gmp-place-name><gmp-place-open-now-status></gmp-place-open-now-status></template>
+      <gmp-place-text-search-request max-result-count="1"></gmp-place-text-search-request>
+      <gmp-place-attribution light-scheme-color="white" dark-scheme-color="white"></gmp-place-attribution>`;
+    const rq = ps.querySelector('gmp-place-text-search-request');
+    const timer = setTimeout(() => { if (!ps.dataset.ok) fail(X.nohours); }, 9000);
+    ps.addEventListener('gmp-load', () => { clearTimeout(timer); ps.dataset.ok = '1'; if (!ps.places || !ps.places.length) fail(X.gnone); else box.querySelector('.lgwait')?.remove(); });
+    ps.addEventListener('gmp-error', () => { clearTimeout(timer); fail(X.nohours); });
+    box.appendChild(ps);
+    rq.locationBias = { lat: lngLat.lat, lng: lngLat.lng };
+    rq.textQuery = name;
+  } catch { fail(X.nohours); }
+}
+async function showLight(hits) {
+  const rows = (await loadInfo()).rows;
+  // 한 점에 겹친 가게: 약속 가게 먼저, 그다음 밤 영업 가능성 높은 순
+  const list = hits.map((hit) => ({ hit, row: rows[hit.i], alley: st.map?.promise?.[rows[hit.i]?.[0]] })).filter((x) => x.row && !offMap(HOURS[x.row[0]]))
+    .sort((a, b) => (!!b.alley - !!a.alley) || (b.hit.a - a.hit.a)).slice(0, 6);
+  if (!list.length) return;
+  const hit = list[0].hit;
+  const html = cardHtml(list, 0);
+  closeLight();
+  const el = document.createElement('div'); el.className = 'mkc'; el.innerHTML = html;
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target.closest('[data-lx]')) return closeLight();
+    const b = e.target.closest('[data-lalley]'); if (b) { closeLight(); openAlley(b.dataset.lalley); return; }
+    const k = e.target.closest('[data-lk]'); if (k) { el.innerHTML = cardHtml(list, +k.dataset.lk); mountG(+k.dataset.lk); }
+  });
+  const mountG = (i) => { const box = el.querySelector('[data-g]'); if (box) mountGoogle(box, list[i].row[1], list[i].hit.lngLat); };
+  card = { mk: new Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(hit.lngLat).addTo(MAP), view: st.view, lang: st.lang };
+  BM.setPicked(hit.i);
+  mountG(0);
+  // 카드가 위쪽 줄이나 화면 가장자리에 걸리면 지도를 그만큼 옮긴다
+  requestAnimationFrame(() => {
+    const r = el.firstElementChild.getBoundingClientRect(), W = innerWidth;
+    const top = $('#homePill').hidden ? $('.topbar').getBoundingClientRect().bottom + 8 : $('#homePill').getBoundingClientRect().bottom + 8;
+    const bottom = innerWidth >= 720 ? innerHeight : $('#sheet').getBoundingClientRect().top - 8;
+    const left = (innerWidth >= 720 ? 480 : 0) + 8;
+    let dx = 0, dy = 0;
+    if (r.top < top) dy = r.top - top; else if (r.bottom + 14 > bottom) dy = r.bottom + 14 - bottom;
+    if (r.left < left) dx = r.left - left; else if (r.right > W - 8) dx = r.right - (W - 8);
+    if (dx || dy) MAP.panBy([dx, dy], { duration: BM.reduce ? 0 : 300 });
+  });
+}
+function pickShop(i) { st.sel = i; render(); document.querySelector(`.shop-row[data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+
+// ---------------- 화면 ----------------
+const sheet = $('#sheet');
+const ICON = {
+  back: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ok: '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 6.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const sealChar = (name) => (String(name).match(/[가-힣]/) || [String(name).trim()[0] || '·'])[0];
+const won = (n) => (n == null ? '' : '₩' + Number(n).toLocaleString('en-US'));
+const walkMin = (m) => Math.max(1, Math.round((m * 1.3) / 75));
+const fromVenue = (a) => Math.round(Math.hypot((a.lat - L.venue[1]) * 111000, (a.lng - L.venue[0]) * 88200));
+
+// 이용 안내: 설명 문장은 여기 한곳에 모은다. 화면에는 이름과 숫자만 남긴다
+const GUIDE = {
+  ko: { btn: '이용 안내', title: '밤테이블 이용 안내', s: [
+    ['밤테이블', '성수 골목에 놓인 공용 야장 테이블이에요. 자리에 앉아 주변 약속 가게의 메뉴를 한 화면에서 보고 가게에 주문해요.'],
+    ['이용 순서', ['지도나 목록에서 오늘 밤 열린 골목을 골라요.', '테이블의 QR을 찍으면 이 골목 약속 가게 메뉴가 한 화면에 나와요.', '가게에서 주문할 때 화면의 번호를 보여 주세요.', '가게가 확인하면 도장이 찍혀요. 두 곳 이상이면 골목 2차예요.']],
+    ['약속 가게', '해외카드 결제, 영어 메뉴, 1인 주문, 가격 공개를 약속한 가게만 나와요. 약속을 안 지켰다면 가게 칸의 신고 버튼으로 알려 주세요. 구청 담당자가 확인해요.'],
+    ['테이블 자리', '서울시가 고른 서울 달빛야장 6곳과 밤테이블이 제안하는 골목에 테이블이 놓여요. 제안 골목은 저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 역 앞 골목이에요. 17~21시 외식 매출이 서울 골목상권 상위 1/3이고 21시 이후 매출 비중이 중간보다 낮은 곳을, 달빛야장이 없는 구에서 한 곳씩 골랐어요. 자료: 서울시 상권분석서비스 추정매출 2025.'],
+    ['테이블 수', '자리는 약속을 지킨 골목에만 나와요. 손님 이용, 이웃 주민 평가, 가게 약속을 매주 점수로 매겨 잘 지킨 골목은 테이블이 늘고, 못 지킨 골목은 줄어요.'],
+    ['불빛', '지도의 불빛 하나하나가 음식점 자리예요. 색은 업종이에요. 팀이 영업시간을 직접 확인한 가게는 지금 영업 중이면 밝게, 영업이 끝났으면 꺼진 듯 어둡게 보여요. 아직 확인하지 못한 가게는 흐린 불빛이고, 누르면 영업 정보 없음이라고 나와요. 약속 가게면 바로 메뉴로 갈 수 있어요. 자료: 서울시 음식점 인허가 정보, 소상공인 상가(상권)정보.'],
+    ['귀가', '위쪽 줄에 가까운 역의 막차와 출발할 시각이 나와요. 막차가 끊기면 심야버스를 알려 줘요.'],
+    ['개인 정보', '이름, 연락처, 위치는 받지 않아요.']] },
+  en: { btn: 'How it works', title: 'How Bam Table works', s: [
+    ['Bam Table', 'Shared night tables set out in Seongsu alleys. Sit down, see every menu from the promise shops nearby on one screen, and order at the shop.'],
+    ['Step by step', ['Pick an alley that is open tonight, on the map or in the list.', 'Scan the QR on your table to see every promise shop menu in that alley.', 'Show the number on your screen when you order at a shop.', 'The shop confirms it and you get a stamp. Two or more shops makes it an alley second round.']],
+    ['Promise shops', 'Only shops that promise foreign cards, an English menu, single portions and shown prices are listed. If a shop breaks a promise, tell us with the report button on its row. The district team checks every report.'],
+    ['Where the tables are', 'Tables go to the six Seoul Moonlight Outdoor Dining streets chosen by the city and to alleys proposed by Bam Table. Proposed alleys sit by subway exits and are busy at dinner but quiet after 9pm: their 5 to 9pm restaurant sales are in the top third of Seoul alleys, their share after 9pm is below the median, and we pick one per district that has no Moonlight Outdoor Dining street yet. Data: Seoul commercial district sales estimates, 2025.'],
+    ['Tables', 'Tables go only to alleys that keep their promises. Each week guests, neighbours and shop promises are scored. Alleys that do well get more tables, and alleys that fall short get fewer.'],
+    ['The lights', 'Every light on the map marks a restaurant. The colour shows the type of place. Where our team has checked the opening hours, a place glows brightly while it is open and goes dark once it closes. Places we have not checked yet stay faint, and their card says the hours are unknown. Tap a light to see its name and floor. Promise shops link straight to their menu. Data: Seoul restaurant licences and SEMAS commercial district data.'],
+    ['Getting home', 'The bar at the top shows the last train from the nearest station and when to leave. After the last train, it shows the night bus.'],
+    ['Privacy', 'We never ask for your name, contact details or location.']] },
+  ja: { btn: '使い方', title: 'パムテーブルの使い方', s: [
+    ['パムテーブル', '聖水の路地に置かれた共用の屋外テーブルです。席に座り、周りの約束店のメニューを一画面で見て、お店で注文します。'],
+    ['使い方', ['地図かリストで、今夜開いている路地を選びます。', 'テーブルのQRを読み取ると、この路地の約束店のメニューが一画面で見られます。', 'お店で注文するとき、画面の番号を見せてください。', 'お店が確認するとスタンプが押されます。2軒以上なら路地の2軒目です。']],
+    ['約束店', '海外カード、英語メニュー、1人前の注文、価格表示を約束したお店だけが出ます。約束が守られていなければ、お店の欄の報告ボタンで知らせてください。区の担当者が確認します。'],
+    ['テーブルの場所', 'ソウル市が選んだ月明かり屋外席6か所と、パムテーブルが提案する路地にテーブルを置きます。提案の路地は、夕食どきはにぎわうのに21時を過ぎると客足が引く駅前の路地です。17〜21時の外食売上がソウルの路地商圏の上位1/3で、21時以降の売上の割合が中央値より低い路地を、月明かり屋外席のない区から1か所ずつ選んでいます。データ：ソウル市商圏分析サービス推計売上2025年。'],
+    ['テーブル数', '席は約束を守った路地にだけ出ます。お客さんの利用、近隣住民の評価、お店の約束を毎週点数にし、よく守った路地はテーブルが増え、守れなかった路地は減ります。'],
+    ['灯り', '地図の灯り一つひとつが飲食店の場所です。色は業種です。チームが営業時間を確認した店は、営業中なら明るく、閉店後は消えたように暗く表示します。未確認の店は淡い灯りで、タップすると「営業情報なし」と出ます。灯りをタップすると店名と階が表示され、約束店ならそのままメニューに進めます。データ：ソウル市飲食店許認可情報、小商工人商圏情報。'],
+    ['帰り道', '上の帯に最寄り駅の終電と出発時刻が出ます。終電後は深夜バスを案内します。'],
+    ['個人情報', '名前、連絡先、位置情報はいただきません。']] },
+  'zh-CN': { btn: '使用说明', title: '夜桌使用说明', s: [
+    ['夜桌', '摆在圣水小巷里的公共夜间餐桌。坐下后，可在一个画面里看到附近承诺店铺的全部菜单，再到店里点餐。'],
+    ['使用步骤', ['在地图或列表中选择今晚开放的小巷。', '扫描桌上的二维码，即可在一个画面里看到这条小巷承诺店铺的菜单。', '在店里点餐时，请出示画面上的号码。', '店铺确认后会盖章。去了两家以上就是小巷第二轮。']],
+    ['承诺店铺', '只列出承诺可用境外银行卡、提供英文菜单、可点一人份、明码标价的店铺。如果店铺没有遵守承诺，请用该店一栏的举报按钮告诉我们，区政府负责人会核实。'],
+    ['餐桌位置', '餐桌摆在首尔市选定的6处月光露天餐座，以及夜桌提议的小巷。提议的小巷靠近地铁出口，晚餐时段热闹，过了21点客人就散去：17至21点的餐饮营业额位于首尔小巷商圈前1/3，21点以后的营业额占比低于中位数，并在还没有月光露天餐座的区里各选一处。资料：首尔市商圈分析服务2025年推估营业额。'],
+    ['餐桌数量', '只有遵守承诺的小巷才会摆出餐桌。每周根据顾客使用、周边居民评价和店铺履约打分，做得好的小巷餐桌增加，做得不好的减少。'],
+    ['灯光', '地图上的每一盏灯都是一家餐饮店的位置。颜色代表业态。团队确认过营业时间的店，营业中会亮起，打烊后会暗下去。尚未确认的店灯光较淡，点开会显示“暂无营业信息”。点一下灯光可看到店名和楼层，承诺店铺还能直接查看菜单。资料：首尔市餐饮业许可信息、小商工人商圈信息。'],
+    ['回家', '顶部一栏显示最近车站的末班车和应出发的时间。末班车结束后会提示深夜巴士。'],
+    ['个人信息', '我们不收集姓名、联系方式或位置。']] },
+  'zh-TW': { btn: '使用說明', title: '夜桌使用說明', s: [
+    ['夜桌', '擺在聖水巷弄裡的公共夜間餐桌。坐下後，可在一個畫面裡看到附近承諾店家的全部菜單，再到店裡點餐。'],
+    ['使用步驟', ['在地圖或列表中選擇今晚開放的巷弄。', '掃描桌上的QR碼，即可在一個畫面裡看到這條巷弄承諾店家的菜單。', '在店裡點餐時，請出示畫面上的號碼。', '店家確認後會蓋章。去了兩家以上就是巷弄第二攤。']],
+    ['承諾店家', '只列出承諾可用海外信用卡、提供英文菜單、可點一人份、明碼標價的店家。如果店家沒有遵守承諾，請用該店一欄的檢舉按鈕告訴我們，區公所承辦人會確認。'],
+    ['餐桌位置', '餐桌擺在首爾市選定的6處月光露天餐座，以及夜桌提議的巷弄。提議的巷弄靠近捷運出口，晚餐時段熱鬧，過了21點客人就散去：17至21點的餐飲營業額位於首爾巷弄商圈前1/3，21點以後的營業額占比低於中位數，並在還沒有月光露天餐座的區裡各選一處。資料：首爾市商圈分析服務2025年推估營業額。'],
+    ['餐桌數量', '只有遵守承諾的巷弄才會擺出餐桌。每週依顧客使用、周邊居民評價和店家履約評分，做得好的巷弄餐桌增加，做得不好的減少。'],
+    ['燈光', '地圖上的每一盞燈都是一家餐飲店的位置。顏色代表業態。團隊確認過營業時間的店，營業中會亮起，打烊後會暗下去。尚未確認的店燈光較淡，點開會顯示「暫無營業資訊」。點一下燈光可看到店名和樓層，承諾店家還能直接查看菜單。資料：首爾市餐飲業許可資訊、小商工人商圈資訊。'],
+    ['回家', '上方一欄顯示最近車站的末班車和該出發的時間。末班車結束後會提示深夜公車。'],
+    ['個人資料', '我們不蒐集姓名、聯絡方式或位置。']] }
+};
+const G = () => GUIDE[st.lang] || GUIDE.en;
+// 기성 앱 문법 (네이버 지도 장소 카드, 캐치테이블 목록, 야놀자·여기어때 쿠폰). 사람이 쓴 5개 언어
+const UI2 = {
+  ko: { on: '운영 중', until: '{t} 종료', pre: '운영 전', starts: '{t} 시작', done: '오늘 운영 끝', route: '길찾기', home: '귀가', share: '공유', guide: '안내',
+    cp: '밤테이블 주문 번호', valid: '오늘 {t}까지', left: '마감까지 {d}', hm: '{h}시간 {m}분', mm: '{m}분', stamps: '도장 {n}', copied: '주소를 복사했어요', rideOn: '{s} 막차 안내를 켰어요', rideOff: '귀가 안내를 껐어요',
+    all: '전체', near: '성수', dalbit: '달빛야장', prop: '제안 골목', recenter: '대회장으로', tag: { demo: '본선 대회장', pilot: '시범 골목', dalbit: '서울 달빛야장', proposed: '밤테이블 제안' } },
+  en: { on: 'Open now', until: 'until {t}', pre: 'Not open yet', starts: 'opens {t}', done: 'Closed for tonight', route: 'Directions', home: 'Get home', share: 'Share', guide: 'Guide',
+    cp: 'Bam Table order number', valid: 'Valid today until {t}', left: '{d} left', hm: '{h}h {m}m', mm: '{m} min', stamps: '{n} stamps', copied: 'Link copied', rideOn: 'Last-train alerts on for {s}', rideOff: 'Getting-home alerts off',
+    all: 'All', near: 'Seongsu', dalbit: 'Moonlight', prop: 'Our picks', recenter: 'Back to the venue', tag: { demo: 'Final venue', pilot: 'Pilot alley', dalbit: 'Seoul Moonlight Outdoor Dining', proposed: 'Bam Table pick' } },
+  ja: { on: '営業中', until: '{t}まで', pre: '営業前', starts: '{t}から', done: '本日の営業終了', route: '道案内', home: '帰り道', share: '共有', guide: '案内',
+    cp: 'パムテーブル注文番号', valid: '本日{t}まで有効', left: '終了まで{d}', hm: '{h}時間{m}分', mm: '{m}分', stamps: 'スタンプ{n}', copied: 'リンクをコピーしました', rideOn: '{s}の終電案内をオンにしました', rideOff: '帰り道の案内をオフにしました',
+    all: 'すべて', near: '聖水', dalbit: '月明かり', prop: '提案の路地', recenter: '会場へ戻る', tag: { demo: '本選会場', pilot: '試行路地', dalbit: 'ソウル月明かり屋外席', proposed: 'パムテーブル提案' } },
+  'zh-CN': { on: '营业中', until: '至{t}', pre: '尚未开始', starts: '{t}开始', done: '今日已结束', route: '路线', home: '回家', share: '分享', guide: '说明',
+    cp: '夜桌点餐号码', valid: '今天{t}前有效', left: '距结束{d}', hm: '{h}小时{m}分', mm: '{m}分钟', stamps: '印章{n}', copied: '已复制链接', rideOn: '已开启{s}末班车提示', rideOff: '已关闭回家提示',
+    all: '全部', near: '圣水', dalbit: '月光露天座', prop: '提议小巷', recenter: '回到会场', tag: { demo: '决赛会场', pilot: '试点小巷', dalbit: '首尔月光露天餐座', proposed: '夜桌提议' } },
+  'zh-TW': { on: '營業中', until: '至{t}', pre: '尚未開始', starts: '{t}開始', done: '今日已結束', route: '路線', home: '回家', share: '分享', guide: '說明',
+    cp: '夜桌點餐號碼', valid: '今天{t}前有效', left: '距結束{d}', hm: '{h}小時{m}分', mm: '{m}分鐘', stamps: '印章{n}', copied: '已複製連結', rideOn: '已開啟{s}末班車提示', rideOff: '已關閉回家提示',
+    all: '全部', near: '聖水', dalbit: '月光露天座', prop: '提議巷弄', recenter: '回到會場', tag: { demo: '決賽會場', pilot: '試行巷弄', dalbit: '首爾月光露天餐座', proposed: '夜桌提議' } }
+};
+const U = (k, v) => { let t = (UI2[st.lang] || UI2.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
+const tagOf = (role) => (UI2[st.lang] || UI2.en).tag[role] || '';
+// 운영 상태 (한국 시간). 마감이 자정을 넘기는 골목도 센다
+const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + m; };
+function statusOf(a) {
+  const d = nowDate(), k = new Date(d.getTime() + 9 * 3600e3), now = k.getUTCHours() * 60 + k.getUTCMinutes();
+  let o = toMin(a.open_at), c = toMin(a.close_at); if (c <= o) c += 1440;
+  const n = now < o && now + 1440 < c ? now + 1440 : now;
+  if (n >= o && n < c) { const left = c - n; return { k: 'on', text: `${U('on')}${SEP()}${U('until', { t: a.close_at })}`, left }; }
+  if (n < o) return { k: 'pre', text: `${U('pre')}${SEP()}${U('starts', { t: a.open_at })}` };
+  return { k: 'done', text: U('done') };
+}
+const dur = (m) => (m >= 60 ? U('hm', { h: Math.floor(m / 60), m: m % 60 }) : U('mm', { m }));
+const naverUrl = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
+const IC = {
+  route: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.8 16.2 9 9 16.2 1.8 9z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.4 10.4V8.6c0-.6.4-1 1-1h3.6m-1.6-1.6L11 7.6 9.4 9.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  home: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="4" y="2.2" width="10" height="10.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 8h10M6.8 15.6l-1.1 1.2M11.2 15.6l1.1 1.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="6.8" cy="10.4" r=".9" fill="currentColor"/><circle cx="11.2" cy="10.4" r=".9" fill="currentColor"/></svg>',
+  share: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2.4v8.4M5.8 5.4 9 2.2l3.2 3.2M4.2 8.6v5.6c0 .8.6 1.4 1.4 1.4h6.8c.8 0 1.4-.6 1.4-1.4V8.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  guide: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9 8.2v4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="5.6" r="1" fill="currentColor"/></svg>',
+  target: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="9" r="1.8" fill="currentColor"/><path d="M9 1.5v2.2M9 14.3v2.2M1.5 9h2.2M14.3 9h2.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+};
+// 화면 아래 짧은 알림 (2.4초)
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); $('#app').appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+async function shareAlley(a) {
+  const url = `${location.origin}/?a=${encodeURIComponent(a.id)}`;
+  try { if (navigator.share) { await navigator.share({ title: `밤테이블 ${a.name}`, url }); return; } } catch { return; }
+  try { await navigator.clipboard.writeText(url); toast(U('copied')); } catch { toast(url); }
+}
+// 지도 위 칩 (네이버 지도 검색창 아래 칩 줄처럼)과 대회장으로 돌아가는 단추
+function chips() {
+  let el = $('#chips');
+  if (!el) {
+    el = document.createElement('nav'); el.id = 'chips'; el.className = 'mchips';
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (!b) return; st.focus = b.dataset.chip; chips(); fitAll(st.focus); });
+    $('.topbar').after(el);
+    const f = document.createElement('button'); f.id = 'recenter'; f.className = 'fab chrome'; f.type = 'button'; f.innerHTML = IC.target;
+    f.addEventListener('click', () => { st.focus = 'near'; chips(); fitAll('near'); });
+    $('#app').appendChild(f);
+  }
+  const cur = st.focus || 'near';
+  el.innerHTML = ['all', 'near', 'dalbit', 'prop'].map((k) => `<button type="button" data-chip="${k}" aria-pressed="${k === cur}">${k === 'dalbit' ? ROLE_ICON.dalbit : k === 'prop' ? ROLE_ICON.proposed : ''}${esc(U(k))}</button>`).join('');
+  $('#recenter').setAttribute('aria-label', U('recenter'));
+}
+
+// 귀가 안내, QR 첫 화면, 범례, 제안 골목 카드 (사람이 쓴 5개 언어)
+const EXTRA = {
+  ko: { gomap: '지도 보기', ride: '귀가 안내', pick: '어느 역에서 타나요?', only: '지금은 성수 일대 역만 안내해요. 다른 골목의 역은 막차 시간표를 넣는 대로 늘어나요.', off: '귀가 안내 끄기',
+    stn: (t) => `${t.station_ko}역`, toward: (t) => `${t.to_ko} 방향`, line: '{n}호선', walkv: '대회장에서 걸어서 {n}분', busl: '막차 뒤에는 심야버스 {r} ({h})',
+    lang: '언어', cancel: '취소', busy: '최근 3시간 {n}팀 이용', stamped: '도장이 찍혔어요: {s}', lscore: '이번 주 골목 점수 {s}', lnext: '다음 주 테이블 {a} → {b}개, {c} 마감', lhow: '손님 이용, 주민 평가, 가게 약속으로 매주 다시 정해요', recruit: '약속 가게 모집 중', nowtables: '오늘 밤 테이블 {n}개', nowshops: '약속 가게 {n}곳', nowopen: '지금 영업 중 {n}곳', go: '메뉴 보기', cnt: '{n}곳', lg_pilot: '성수 시범 골목', lg_dalbit: '서울 달빛야장', lg_prop: '밤테이블 제안',
+    why_d: '서울시가 키우는 밤 골목이에요. 늦게까지 머물 수 있게 거리와 조명, 화장실을 정비하고, 상인과 주민이 함께 정한 운영 수칙을 지켜요.', why_p: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 골목이라 밤테이블이 제안해요.', why_s: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 성수 골목이라, 밤테이블이 먼저 테이블을 놓아 보는 시범 골목이에요.', night_l: '21시 이후 외식 매출 비중', rank_p: '서울 골목상권 중간보다 낮음 (8.5~15.7%)', shops_l: '골목 음식점', shops_v: '{n}곳', join: '가게 참여', src: '서울시 상권분석서비스 추정매출 2025, 소상공인 상가정보 2026.9' },
+  en: { gomap: 'See the map', ride: 'Getting home', pick: 'Which station will you take?', only: 'Only stations around Seongsu for now. More stations will follow as we add their last-train timetables.', off: 'Turn off', 
+    stn: (t) => `${t.station} Stn.`, toward: (t) => `toward ${t.to}`, line: 'Line {n}', walkv: '{n} min walk from the venue', busl: 'After the last train: night bus {r} ({h})',
+    lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', stamped: 'Stamped: {s}', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
+    why_d: 'A night street backed by the City of Seoul. The city is upgrading its walkways, lighting and restrooms so you can stay late, and merchants and residents keep house rules they agreed on together.', why_p: 'Busy at dinner but quiet after 9pm, so Bam Table proposes tables here.', why_s: 'A Seongsu alley that is busy at dinner but quiet after 9pm, so Bam Table pilots its tables here first.', night_l: 'Restaurant sales after 9pm', rank_p: 'Below the Seoul alley median (8.5 to 15.7%)', shops_l: 'Restaurants in this alley', shops_v: '{n}', join: 'Join as a shop', src: 'Seoul commercial district sales estimates 2025, SEMAS store data 2026.9' },
+  ja: { gomap: '地図を見る', ride: '帰り道', pick: 'どの駅から乗りますか？', only: '今は聖水周辺の駅だけです。ほかの路地の駅は終電の時刻表を入れしだい増えます。', off: '帰り道の案内をオフ',
+    stn: (t) => `${t.station}駅`, toward: (t) => `${t.to}方面`, line: '{n}号線', walkv: '会場から徒歩{n}分', busl: '終電のあとは深夜バス {r}（{h}）',
+    lang: '言語', cancel: 'キャンセル', busy: '直近3時間で{n}組が利用', stamped: 'スタンプが押されました：{s}', lscore: '今週の路地スコア {s}', lnext: '来週のテーブル {a} → {b}卓、{c}まで', lhow: '利用、住民の評価、店の約束で毎週決め直します', recruit: '約束店を募集中', nowtables: '今夜のテーブル{n}卓', nowshops: '約束店{n}軒', nowopen: '営業中{n}軒', go: 'メニューを見る', cnt: '{n}か所', lg_pilot: '聖水の試行路地', lg_dalbit: 'ソウル月明かり屋外席', lg_prop: 'パムテーブル提案',
+    why_d: 'ソウル市が育てる夜の路地です。遅くまで過ごせるよう道や照明、トイレを整え、店と住民が一緒に決めた運営ルールを守ります。', why_p: '夕食どきはにぎわうのに21時を過ぎると客足が引く路地なので、パムテーブルが提案しています。', why_s: '夕食どきはにぎわうのに21時を過ぎると客足が引く聖水の路地なので、パムテーブルが先にテーブルを置いてみる試行路地です。', night_l: '21時以降の外食売上の割合', rank_p: 'ソウルの路地商圏の中央値より低い（8.5〜15.7%）', shops_l: '路地の飲食店', shops_v: '{n}軒', join: 'お店として参加', src: 'ソウル市商圏分析サービス推計売上2025年、小商工人商圏情報2026年9月' },
+  'zh-CN': { gomap: '查看地图', ride: '回家', pick: '您从哪个车站上车？', only: '目前只提供圣水一带的车站。其他小巷的车站会随着末班车时刻表的加入而增加。', off: '关闭回家提示',
+    stn: (t) => `${t.station}站`, toward: (t) => `开往${t.to}`, line: '{n}号线', walkv: '从会场步行{n}分钟', busl: '末班车之后：深夜巴士 {r}（{h}）',
+    lang: '语言', cancel: '取消', busy: '近3小时{n}组客人', stamped: '已盖章：{s}', lscore: '本周小巷得分 {s}', lnext: '下周餐桌 {a} → {b}张，营业至{c}', lhow: '根据客人使用、居民评价和店铺承诺每周重新决定', recruit: '正在招募承诺店铺', nowtables: '今晚{n}张桌', nowshops: '{n}家承诺店', nowopen: '{n}家营业中', go: '查看菜单', cnt: '{n}处', lg_pilot: '圣水试点小巷', lg_dalbit: '首尔月光露天餐座', lg_prop: '夜桌提议',
+    why_d: '首尔市重点培育的夜间小巷。正在改善步道、照明和厕所，方便你待到深夜；商家和居民遵守共同商定的营业守则。', why_p: '晚餐时段很热闹，过了21点客人就散去的小巷，所以夜桌提议在这里摆桌。', why_s: '晚餐时段热闹、过了21点客人就散去的圣水小巷，夜桌先在这里试点摆桌。', night_l: '21点以后餐饮营业额占比', rank_p: '低于首尔小巷商圈中位数（8.5%至15.7%）', shops_l: '小巷里的餐饮店', shops_v: '{n}家', join: '店铺加入', src: '首尔市商圈分析服务2025年推估营业额、小商工人商圈信息2026年9月' },
+  'zh-TW': { gomap: '查看地圖', ride: '回家', pick: '您從哪個車站上車？', only: '目前只提供聖水一帶的車站。其他巷弄的車站會隨著末班車時刻表的加入而增加。', off: '關閉回家提示',
+    stn: (t) => `${t.station}站`, toward: (t) => `開往${t.to}`, line: '{n}號線', walkv: '從會場步行{n}分鐘', busl: '末班車之後：深夜公車 {r}（{h}）',
+    lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
+    why_d: '首爾市重點培育的夜間巷弄。正在改善步道、照明和廁所，讓你能待到深夜；店家和居民遵守共同商定的營業守則。', why_p: '晚餐時段很熱鬧，過了21點客人就散去的巷弄，所以夜桌提議在這裡擺桌。', why_s: '晚餐時段熱鬧、過了21點客人就散去的聖水巷弄，夜桌先在這裡試行擺桌。', night_l: '21點以後餐飲營業額占比', rank_p: '低於首爾巷弄商圈中位數（8.5%至15.7%）', shops_l: '巷弄裡的餐飲店', shops_v: '{n}家', join: '店家加入', src: '首爾市商圈分析服務2025年推估營業額、小商工人商圈資訊2026年9月' }
+};
+const E = (k, v) => { let t = (EXTRA[st.lang] || EXTRA.en)[k]; if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
+
+const SECT = {
+  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', nightp: '21시 이후 매출 {p}%' },
+  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', nightp: '{p}% of sales after 9pm' },
+  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', nightp: '21時以降の売上{p}%' },
+  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', nightp: '21点后营业额{p}%' },
+  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', nightp: '21點後營業額{p}%' }
+};
+const X2 = (k, v) => { let t = (SECT[st.lang] || SECT.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
+
+function viewGuide() {
+  const g = G();
+  const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
+  return `<div class="grab"></div><div class="head">${back}<h2>${esc(g.title)}</h2></div>
+  <div class="guide">${g.s.map(([h, b]) => `<section><h3>${esc(h)}</h3>${Array.isArray(b) ? `<ol>${b.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p>${esc(b)}</p>`}</section>`).join('')}</div>`;
+}
+
+function render() {
+  if (st.sheetFor !== st.view) { st.sheetFor = st.view; st.sheetOpen = st.view !== 'home'; }
+  if (card && (card.view !== st.view || card.lang !== st.lang)) closeLight();
+  $('#app').dataset.view = st.view;
+  document.documentElement.lang = st.lang;
+  $('#langCode').textContent = { 'zh-CN': '简', 'zh-TW': '繁' }[st.lang] || st.lang.toUpperCase();
+  chips();
+  sheet.innerHTML = st.view === 'table' ? viewTable() : st.view === 'guide' ? viewGuide() : st.view === 'ride' ? viewRide() : viewHome();
+  legend();
+  sheet.classList.toggle('closed', !st.sheetOpen);
+  if (!st.sheetOpen) sheet.scrollTop = 0;
+  homePill();
+  syncMap();
+}
+
+const NEAR_M = 3000;   // 대회장에서 이 거리 안의 골목은 '성수' 묶음
+const shortName = (n) => n.replace(' 시연 골목', '').replace(/\s*\([^)]*\)\s*$/, '');
+function groupsOf(m) {
+  const near = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot').sort((a, b) => (b.role === 'demo') - (a.role === 'demo') || (b.shops > 0) - (a.shops > 0) || (L ? fromVenue(a) - fromVenue(b) : 0));
+  return [['near', near], ['dalbit', m.alleys.filter((a) => a.role === 'dalbit')], ['prop', m.alleys.filter((a) => a.role === 'proposed')]].filter(([, xs]) => xs.length);
+}
+function alleyRow(a) {
+  const far = L && fromVenue(a) > NEAR_M;
+  const sub = a.role === 'demo' ? T('demo') : [st.lang === 'ko' ? a.dong : a.name_en, a.night != null ? X2('nightp', { p: a.night }) : null].filter(Boolean).join(SEP());
+  const sa = statusOf(a);
+  const meta = [sa.text, a.busy ? E('busy', { n: a.busy }) : null,
+    a.role === 'dalbit' || a.role === 'proposed' ? null : (a.shops === 0 ? E('recruit') : a.shops === 1 && I18N[st.lang]?.shops1 ? T('shops1') : T('shops', { n: a.shops })),
+    L && !far ? T('walk', { n: walkMin(fromVenue(a)) }) : null].filter(Boolean).join(SEP());
+  return `<li class="alley-row" data-alley="${a.id}">
+      <div class="nrow"><span class="name">${esc(shortName(a.name))}</span><span class="tcount num">${esc(T('tables', { n: a.tables }))}</span></div>
+      ${sub ? `<div class="roman">${esc(sub)}</div>` : ''}
+      <div class="meta num"><i class="sdot ${sa.k}"></i>${esc(meta)}</div>
+    </li>`;
+}
+function viewHome() {
+  const m = st.map;
+  const head = (f = '') => `<div class="grab"></div><div class="hrow"><h1>${esc(T('title'))}</h1>${f}<button class="guide-btn" type="button" data-go="guide">${esc(G().btn)}</button></div>`;
+  if (!m) return head() + '<p class="muted">…</p>';
+  const fold = `<span class="fold num" aria-hidden="true">${esc(E('cnt', { n: m.alleys.length }))}<svg width="12" height="12" viewBox="0 0 12 12"><path d="m3 7.5 3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+  const live = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot');
+  const nShops = live.reduce((s, a) => s + a.shops, 0), nTables = live.reduce((s, a) => s + a.tables, 0), nOpen = openCount();
+  const now = `<p class="nowline num"><span>${esc(E('nowtables', { n: nTables }))}</span><span>${esc(E('nowshops', { n: nShops }))}</span>${nOpen != null ? `<span class="on"><i></i>${esc(E('nowopen', { n: nOpen }))}</span>` : ''}</p>`;
+  return head(fold) + now + groupsOf(m).map(([k, xs]) => {
+    const folded = k !== 'near' && !st.grp.has(k);
+    return `<section class="grp">
+    <div class="grp-h">${k === 'near' ? `<h3>${esc(X2(k))}</h3>` : `<button type="button" class="grp-t" data-grp="${k}" aria-expanded="${!folded}"><h3>${esc(X2(k))}${k === 'dalbit' ? `<small>${esc(X2('dalbit_by'))}</small>` : ''}</h3><span class="num">${esc(E('cnt', { n: xs.length }))}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`}</div>
+    ${folded ? '' : `<ol class="alleys">${xs.map(alleyRow).join('')}</ol>`}</section>`;
+  }).join('');
+}
+
+// 대회장 골목은 테이블 번호로 층을 알려 준다 (3층 라운지 1~20, 1층 커넥트홀 21~40)
+function tableName() {
+  const z = st.menu?.venue?.zones?.find((x) => st.tableNo >= x.from && st.tableNo <= x.to);
+  return z ? T('tableAt', { z: z[st.lang] || z.en, n: st.tableNo }) : T('table', { n: st.tableNo });
+}
+
+function facts(a) {
+  // 골목 카드: 21시 이후 외식 매출 비중만 작은 원그래프와 함께 (설명은 이용 안내에 있다)
+  if (!['dalbit', 'proposed', 'pilot'].includes(a.role)) return '';
+  const x = st.map?.alleys.find((y) => y.id === a.id);
+  if (x?.night == null) return '';
+  const f = Math.min(1, x.night / 100), r = 7, c = 2 * Math.PI * r;
+  return `<p class="nshare num" title="${esc(E('src'))}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="${r}" fill="none" stroke="rgba(233,236,242,.16)" stroke-width="5"/><circle cx="11" cy="11" r="${r}" fill="none" stroke="#FFD9A0" stroke-width="5" stroke-dasharray="${(c * f).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 11 11)"/></svg>${esc(X2('nightp', { p: x.night }))}</p>`;
+}
+// 이 골목의 이번 주 점수와 다음 주 배정 (성적표와 같은 값)
+function loopLine(l) {
+  if (!l || l.trend.score == null) return '';
+  const t = l.trend, d = t.tables - l.tables;
+  return `<p class="loopline num"><b>${esc(E('lscore', { s: t.score.toFixed(1) }))}</b><span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(E('lnext', { a: l.tables, b: t.tables, c: t.close_at }))}</span><small>${esc(E('lhow'))}</small></p>`;
+}
+function viewTable() {
+  const m = st.menu;
+  const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
+  if (!m) return `<div class="grab"></div><div class="head">${back}</div><p class="muted">…</p>`;
+  const a = m.alley;
+  const done = m.shops.filter((s) => s.visited);
+  const seals = done.length ? `<div class="seals">${done.map((s, i) => `<span class="seal mini" style="--r:${-14 + i * 9}deg" title="${esc(s.name)}"><b>${esc(sealChar(s.name))}</b></span>`).join('')}${done.length >= 2 ? `<span class="round2">${esc(T('round2', { n: done.length }))}</span>` : ''}</div>` : '';
+  const sa = statusOf(a);
+  const stub = done.length ? done.slice(0, 3).map((s, i) => `<span class="seal mini${st.fresh?.has(s.id) ? ' fresh' : ''}" style="--r:${-14 + i * 11}deg" title="${esc(s.name)}"><b>${esc(sealChar(s.name))}</b></span>`).join('') : '<span class="cp-empty" aria-hidden="true"></span>';
+  const ticket = st.code ? `<div class="coupon" role="group" aria-label="${esc(U('cp'))}">
+      <div class="cp-main">
+        <span class="cp-brand">${esc(U('cp'))}</span>
+        <span class="code num" aria-label="${esc(st.code)}">${esc(st.code)}</span>
+        <span class="cp-how">${esc(T('show'))}</span>
+        <span class="cp-meta num">${esc(st.tableNo ? tableName() : a.name)}</span>
+        <span class="cp-valid num">${esc(U('valid', { t: a.close_at }))}${sa.k === 'on' ? `<em>${esc(U('left', { d: dur(sa.left) }))}</em>` : ''}</span>
+      </div>
+      <div class="cp-stub"><div class="cp-seals">${stub}</div><span class="num">${esc(U('stamps', { n: done.length }))}</span></div>
+    </div>${done.length >= 2 ? `<p class="round2">${esc(T('round2', { n: done.length }))}</p>` : ''}` : '';
+  const promised = `<p class="promised"><span>${esc(T('promised'))}</span>${GUEST_P.map((k) => `<em>${ICON.ok}${esc(T('p_' + k))}</em>`).join('')}</p>`;
+  const shops = m.shops.length ? `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p>`;
+  return `<div class="grab"></div>
+  <div class="head place">${back}<div class="pt"><h2>${esc(shortName(a.name))}</h2><span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
+  <p class="pstat num"><i class="sdot ${sa.k}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
+  <div class="acts">
+    <a class="act" href="${esc(naverUrl(a.role === 'demo' ? '상상플래닛 성수' : shortName(a.name)))}" target="_blank" rel="noopener">${IC.route}<span>${esc(U('route'))}</span></a>
+    <button class="act" type="button" data-act="home">${IC.home}<span>${esc(U('home'))}</span></button>
+    <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
+    <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
+  </div>
+  ${ticket}${facts(a)}${loopLine(m.loop)}${shops}
+  ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
+  ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
+}
+
+function shopRow(s, i) {
+  const meta = [(LIGHT[st.lang] || LIGHT.en).cats[s.cat] || s.kind, T('walk', { n: walkMin(s.walk_m) })].filter(Boolean).join(SEP());
+  const open = st.open.has(s.id);
+  const prices = s.menu.map((x) => x.price).filter((x) => x != null);
+  const sum = s.menu.length ? [T('menuN', { n: s.menu.length }), prices.length ? T('from', { p: won(Math.min(...prices)) }) : null].filter(Boolean).join(SEP()) : T('nomenu');
+  const toggle = s.menu.length ? `<button class="mtoggle" type="button" data-toggle="${s.id}" aria-expanded="${open}">${esc(open ? T('close') : T('open'))}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : '';
+  const menu = !open ? '' : s.menu.length ? `<ul class="menu">${s.menu.map((x) => `<li><span class="mn">${esc(st.lang === 'ko' ? x.ko : x.en || x.ko)}${st.lang !== 'ko' && x.en ? `<small>${esc(x.ko)}</small>` : ''}</span><span class="mp num">${esc(won(x.price))}${x.solo ? `<small>${esc(T('solo'))}</small>` : ''}</span></li>`).join('')}</ul>` : `<p class="nomenu">${esc(T('nomenu'))}</p>`;
+  const rep = st.reportFor === s.id
+    ? `<div class="rep"><span>${esc(T('which'))}</span>${GUEST_P.map((k) => `<button type="button" data-rep="${k}" data-shop="${s.id}">${esc(T('p_' + k))}</button>`).join('')}<button type="button" class="repx" data-repx>${esc(E('cancel'))}</button></div>`
+    : (st.sitting ? `<button class="replink" type="button" data-repopen="${s.id}">${esc(T('report'))}</button>` : '');
+  const pchips = (s.promises || []).filter((k) => GUEST_P.includes(k)).map((k) => `<span class="pchip">${esc(T('p_' + k))}</span>`).join('');
+  return `<li class="shop-row${i === st.sel ? ' on' : ''}${s.visited ? ' done' : ''}" data-i="${i}">
+    <span class="stile${s.visited ? ' sealed' : ''}" aria-hidden="true"><b>${esc(sealChar(s.name))}</b></span>
+    <div class="sbody">
+      <div class="srow"><span class="sname">${esc(s.name)}</span>${s.visited ? `<span class="vtag">${esc(T('visited'))}</span>` : ''}</div>
+      <div class="meta num">${esc(meta)}</div>
+      ${pchips ? `<div class="pchips">${pchips}</div>` : ''}
+      <div class="msum num"><span>${esc(sum)}</span>${toggle}</div>
+      ${menu}${open || !s.menu.length ? rep : ''}
+    </div>
+  </li>`;
+}
+
+function homePill() {
+  const p = $('#homePill'), h = st.map?.home;
+  $('#rideBtn').classList.toggle('on', !!st.ride);
+  $('#rideBtn').setAttribute('aria-label', E('ride'));
+  const ts = h ? h.trains.filter((t) => t.station_ko === st.ride) : [];
+  if (!st.ride || !h || !ts.length) { p.hidden = true; return; }
+  const live = ts.filter((t) => t.status !== 'missed').sort((a, b) => a.minutes_left - b.minutes_left)[0];
+  p.hidden = false;
+  p.classList.toggle('hurry', !!live && live.status === 'hurry');
+  $('#homePillText').innerHTML = live ? `<span class="num">${esc(T('last', { t: live.last_train }))}</span><span class="sub num">${esc(T('leave', { t: live.leave_by }))}</span>` : `<span>${esc(T('bus', { r: h.night_bus.route }))}</span>`;
+}
+function viewRide() {
+  const h = st.map?.home;
+  const back = `<button class="back" type="button" data-go="back" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
+  if (!h) return `<div class="grab"></div><div class="head">${back}<h2>${esc(E('ride'))}</h2></div><p class="muted">…</p>`;
+  const by = {};
+  for (const t of h.trains) (by[t.station_ko] ||= []).push(t);
+  const rows = Object.entries(by).map(([ko, ts]) => `<li><button type="button" class="ride-row${st.ride === ko ? ' on' : ''}" data-ride="${esc(ko)}">
+      <span class="rn"><b>${esc(E('stn', ts[0]))}</b><span class="ln2">${esc(E('line', { n: ts[0].line }))}</span>${st.ride === ko ? ICON.ok : ''}</span>
+      <span class="rd num">${ts.map((t) => `<span>${esc(E('toward', t))}: ${esc(T('last', { t: t.last_train }))}</span>`).join('')}</span>
+      <span class="rw">${esc(E('walkv', { n: ts[0].walk_min }))}</span></button></li>`).join('');
+  return `<div class="grab"></div><div class="head">${back}<h2>${esc(E('ride'))}</h2></div>
+    <p class="ride-q">${esc(E('pick'))}</p><ol class="rides">${rows}</ol>
+    <p class="hint">${esc(E('busl', { r: h.night_bus.route, h: h.night_bus.hours }))}</p>
+    <p class="hint">${esc(E('only'))}</p>
+    ${st.ride ? `<button type="button" class="ride-off" data-ride="">${esc(E('off'))}</button>` : ''}`;
+}
+// ---------- 화면 이동과 뒤로가기 ----------
+// 화면을 옮길 때마다 떠나는 화면을 쌓아 둔다. 화면의 뒤로 단추, 안드로이드 뒤로 단추, iOS 쓸어넘기기가 모두 한 단계씩 같은 길로 돌아간다
+const trail = [];
+const snap = () => ({ view: st.view, alley: st.alley, menu: st.menu, code: st.code, sitting: st.sitting, tableNo: st.tableNo, focus: st.focus, open: st.open });
+function go(fn) { trail.push(snap()); try { history.pushState({ bt: trail.length }, ''); } catch { /* 기록을 못 쓰는 브라우저 */ } fn(); }
+function restore() {
+  const s = trail.pop(); if (!s) return;
+  Object.assign(st, s, { sel: -1, reportFor: null, msg: '' });
+  render(); sheet.scrollTop = 0;
+  if (st.view === 'table' && st.menu) fitTable(); else if (st.view === 'home') fitAll(st.focus || 'near');
+}
+function goHome() { st.focus = 'near'; st.view = 'home'; st.sel = -1; render(); fitAll(); }
+function back() { if (trail.length) { try { history.back(); return; } catch { /* 아래로 */ } restore(); } else if (st.view !== 'home') go(goHome); }
+addEventListener('popstate', () => { menuEl.hidden = true; if (card) closeLight(); restore(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!menuEl.hidden) { menuEl.hidden = true; return; }
+  if (card) return closeLight();
+  if (st.reportFor) { st.reportFor = null; return render(); }
+  if (st.view !== 'home') back();
+});
+const openRide = () => { if (st.view !== 'ride') go(() => { st.view = 'ride'; render(); sheet.scrollTop = 0; }); };
+$('#rideBtn').addEventListener('click', openRide);
+$('#homePill').addEventListener('click', openRide);
+
+// ---------- QR 첫 화면: 언어 고르기와 짧은 설명 (한 번만) ----------
+// 안내판·숙소·공연장 QR로 지도에 처음 들어오면 골목 고르기부터 네 단계, 테이블 QR이면 그 뒤 세 단계
+function introHtml() {
+  const atTable = st.view === 'table';
+  const steps = atTable ? G().s[1][1].slice(1) : G().s[1][1];
+  return `<div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="introT">
+    <div class="intro-brand"><span class="brand-ko">밤테이블</span><span id="introT">${esc(atTable ? tableName() : T('title'))}</span></div>
+    <p class="intro-l">${esc(E('lang'))}</p>
+    <div class="intro-langs" role="radiogroup">${LANGS.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === st.lang}" data-ilang="${k}">${esc(n)}</button>`).join('')}</div>
+    <ol class="intro-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    <button type="button" class="intro-go" data-igo>${esc(st.view === 'table' ? E('go') : E('gomap'))}</button>
+  </div>`;
+}
+function showIntro() {
+  const el = document.createElement('div'); el.className = 'intro'; el.id = 'intro'; el.innerHTML = introHtml();
+  el.addEventListener('click', (e) => {
+    const l = e.target.closest('[data-ilang]');
+    if (l) { st.lang = l.dataset.ilang; ls.set('lang', st.lang); el.innerHTML = introHtml(); render(); loadMap(); el.querySelector(`[data-ilang="${st.lang}"]`)?.focus(); return; }
+    if (e.target.closest('[data-igo]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); }
+  });
+  $('#app').appendChild(el);
+  requestAnimationFrame(() => el.querySelector('[aria-checked="true"]')?.focus());
+}
+
+// ---------------- 동작 ----------------
+sheet.addEventListener('click', async (e) => {
+  // 손잡이, 제목 줄을 누르면 목록을 펼치고 접는다. 접혀 있을 때는 어디를 눌러도 펼친다 (단추 빼고)
+  const fold = e.target.closest('.grab, .hrow h1, .head h2');
+  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
+  const b = e.target.closest('button, li.alley-row, li.shop-row');
+  if (!b) return;
+  if (b.dataset.act === 'share' && st.menu) return shareAlley(st.menu.alley);
+  if (b.dataset.act === 'home') return openRide();
+  if (b.dataset.go === 'back') return back();
+  if (b.dataset.grp) { st.grp.has(b.dataset.grp) ? st.grp.delete(b.dataset.grp) : st.grp.add(b.dataset.grp); return render(); }
+  if (b.dataset.repx !== undefined) { st.reportFor = null; return render(); }
+  if (b.dataset.ride !== undefined) { st.ride = b.dataset.ride; ls.set('ride', st.ride); back(); toast(st.ride ? U('rideOn', { s: E('stn', st.map.home.trains.find((t) => t.station_ko === st.ride)) }) : U('rideOff')); return; }
+  if (b.dataset.see) { e.stopPropagation(); st.focus = b.dataset.see; return fitAll(b.dataset.see); }
+  if (b.dataset.go === 'guide') return go(() => { st.view = 'guide'; render(); sheet.scrollTop = 0; });
+  if (b.dataset.go === 'home') return back();
+  if (b.dataset.alley) return openAlley(b.dataset.alley);
+  if (b.dataset.repopen) { st.reportFor = b.dataset.repopen; return render(); }
+  if (b.dataset.toggle) { const id = b.dataset.toggle; st.open.has(id) ? st.open.delete(id) : st.open.add(id); st.sel = st.menu.shops.findIndex((x) => x.id === id); return render(); }
+  if (b.dataset.rep) {
+    try { await j('/api/report', { sitting: st.sitting, shop: b.dataset.shop, k: b.dataset.rep }); toast(T('reported')); } catch (err) { toast(String(err.message || err)); }
+    st.reportFor = null; return render();
+  }
+  if (b.matches('li.shop-row')) { st.sel = +b.dataset.i; const s = st.menu.shops[st.sel]; if (s && s.menu.length) st.open.add(s.id); render(); if (s && BM) BM.ease(s.lng, s.lat, Math.max(MAP.getZoom(), 16.7), pad(40)); }
+});
+
+async function openAlley(id, push = true) {
+  if (push) { trail.push(snap()); try { history.pushState({ bt: trail.length }, ''); } catch { /* */ } }
+  st.alley = id; st.view = 'table'; st.sel = -1; st.menu = null; st.code = null; st.sitting = null; st.msg = ''; st.open = new Set();
+  render();
+  await loadMenu();
+}
+async function loadMenu() {
+  try { st.menu = await j(`/api/menu?alley=${encodeURIComponent(st.alley)}${st.sitting ? '&sitting=' + st.sitting : ''}`); } catch (err) { st.msg = String(err.message || err); }
+  render();
+  if (st.menu) fitTable();
+}
+function fitTable() {
+  const pts = [[st.menu.alley.lng, st.menu.alley.lat], ...st.menu.shops.map((s) => [s.lng, s.lat])];
+  requestAnimationFrame(() => fit(pts));
+}
+function fitAll(k = 'near') {
+  if (!st.map || !L) return;
+  const xs = k === 'all' ? st.map.alleys : (groupsOf(st.map).find(([g]) => g === k) || [, []])[1];
+  requestAnimationFrame(() => fit(k === 'near' ? [L.venue, ...xs.map((a) => [a.lng, a.lat])] : xs.map((a) => [a.lng, a.lat])));
+}
+// 테이블 QR로 들어오면 앉은 기록을 만들고 번호를 받는다. 가게가 확인하면 도장이 찍힌다
+async function sitDown() {
+  try {
+    const s = await j('/api/visit', { alley: st.alley, table: st.tableNo, g: GID, lang: st.lang });
+    st.sitting = s.sitting; st.code = s.code;
+  } catch (err) { st.msg = String(err.message || err); }
+  await loadMenu();
+  every(3000, async () => { if (st.view === 'table' && st.sitting) { const before = JSON.stringify(st.menu?.shops.map((x) => x.visited)); try { const m = await j(`/api/menu?alley=${st.alley}&sitting=${st.sitting}`); if (JSON.stringify(m.shops.map((x) => x.visited)) !== before) {
+      // 가게가 방금 번호를 확인했다: 도장이 찍히는 순간을 보여 준다
+      const was = new Set((st.menu?.shops || []).filter((x) => x.visited).map((x) => x.id));
+      const fresh = m.shops.filter((x) => x.visited && !was.has(x.id));
+      st.menu = m; st.fresh = new Set(fresh.map((x) => x.id)); render();
+      if (fresh.length) { toast(E('stamped', { s: fresh[0].name })); try { navigator.vibrate?.(60); } catch { /* */ } setTimeout(() => { st.fresh = new Set(); }, 1600); }
+    } } catch { /* 다음에 */ } } });
+}
+
+const menuEl = $('#langMenu');
+$('#langBtn').addEventListener('click', () => {
+  menuEl.innerHTML = LANGS.map(([k, n]) => `<li><button type="button" role="option" data-lang="${k}" aria-selected="${k === st.lang}">${esc(n)}<span>${k}</span></button></li>`).join('');
+  menuEl.hidden = !menuEl.hidden;
+});
+menuEl.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) { menuEl.hidden = true; st.lang = b.dataset.lang; ls.set('lang', st.lang); render(); loadMap(); } });
+document.addEventListener('click', (e) => { if (!menuEl.hidden && !e.target.closest('#langMenu, #langBtn')) menuEl.hidden = true; });
+
+
+function tick() { $('#clock').textContent = nowDate().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }); }
+let mapJson = '';
+async function loadMap() {
+  lastPoll = Date.now();
+  try { const m = await j(`/api/map?lang=${encodeURIComponent(st.lang === 'ko' ? 'ko' : 'en')}${AT ? '&at=' + encodeURIComponent(nowDate().toISOString()) : ''}`); const k = JSON.stringify(m); if (k === mapJson) return; mapJson = k; st.map = m; } catch { return; /* 지도 없이도 테이블 화면은 된다 */ }
+  render();
+}
+
+// 실시간 값 받기: 화면이 꺼져 있거나 다른 앱을 보고 있으면 쉬고, 돌아오면 바로 한 번 받는다
+let lastPoll = 0;
+function every(ms, fn) { setInterval(() => { if (!document.hidden) fn(); }, ms); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastPoll > 30000) loadMap(); });
+(async () => {
+  render(); tick(); setInterval(tick, 10000);
+  try { [L, AL] = await Promise.all([fetch('/data/lights.json').then((r) => r.json()), fetch('/data/alleys.json').then((r) => r.json())]); } catch { /* 지도 없이 */ }
+  if (L && BM) BM.addLights(L);
+  await loadMap();
+  loadHours(); every(60000, loadHours);
+  fetch('/api/cfg').then((r) => r.json()).then((c) => { GKEY = c.gmaps || null; }).catch(() => {});
+  if (q.has('intro') || !ls.get(st.view === 'table' ? 'intro1' : 'intro0')) showIntro();
+  if (st.view === 'table') await sitDown(); else if (q.get('a') && st.map?.alleys.some((x) => x.id === q.get('a'))) await openAlley(q.get('a'), false); else fitAll();
+  every(60000, loadMap);
+})();

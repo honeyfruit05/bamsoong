@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+__pycache__/
+*.log
+# 가게 PIN이 들어 있는 파일은 올리지 않는다 (팀 안에서만 따로 전달)
+*PRIVATE*
+server/seed/seed.sql
+.dev.vars

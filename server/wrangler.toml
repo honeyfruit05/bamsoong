@@ -1,0 +1,26 @@
+name = "nightlight-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nightlight"
+database_id = "872bbb51-0f96-4cec-ae7b-9d30a4bb8543"
+
+# 다국어: 규칙이 모르는 언어(스페인어, 베트남어, 태국어 등)를 영어로 번역하고, 응답 라벨을 손님 언어로 바꾼다
+[ai]
+binding = "AI"
+
+# 비밀값은 파일에 적지 않고 터미널에서 직접 넣어요:
+#   wrangler secret put OPS_TOKEN          (공직자 화면 접속 토큰, 아무 긴 문자열)
+#   wrangler secret put ANTHROPIC_API_KEY  (선택. 없으면 다국어 키워드 규칙으로 동작)
+#   wrangler secret put SEOUL_KEY          (선택. 열린데이터광장 인증키, 실시간 도시데이터)
+#   wrangler secret put DATA_GO_KR_KEY     (선택. 공공데이터포털 인증키, N73 정류소 도착)
+
+# 손님 앱(/)과 운영 프로그램(/ops/) 화면 파일
+[assets]
+directory = "./public"
+
+# 5분마다 성수카페거리와 인사동 실시간 도시데이터 기록 (밤테이블 성적표 비교, 어젯밤 재생)
+[triggers]
+crons = ["*/5 * * * *"]

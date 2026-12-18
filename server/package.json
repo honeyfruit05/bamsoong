@@ -1,0 +1,1 @@
+{ "name": "nightlight-api", "private": true, "type": "module", "scripts": { "test": "node --test test/*.test.mjs", "seed": "python3 seed/make_seed.py ../stores/out/shops_cat.json seed/seed.sql seed/pins_PRIVATE.csv" } }

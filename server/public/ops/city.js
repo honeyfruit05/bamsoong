@@ -38,14 +38,14 @@ function spark(line, col, rg = [0, 1], w = 96, h = 26) {
 // ---------- 맨 위: 오늘 밤 요약 한 줄 (큰 숫자는 하나) ----------
 function headline(t) {
   const A = t.alleys, sum = (k) => A.reduce((s, a) => s + (a[k] || 0), 0);
-  const occ = sum('occupied'), tab = sum('tables'), ton = sum('tonight'), conf = sum('confirmed'), q = sum('quiet'), nz = sum('noisy'), nt = sum('next_tables');
+  const occ = sum('occupied'), tab = sum('tables'), ton = sum('tonight'), conf = sum('confirmed'), nz = sum('noisy'), nt = sum('next_tables');
   const cell = (label, val, sub = '') => `<div><dt>${label}</dt><dd class="num">${val}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
   return `<section class="cy-head">
     <div class="cy-hero"><p class="cy-cap">오늘 밤 테이블 QR <small>${kst(t.from)}부터, 시범 야장 ${A.length}곳</small></p><p class="cy-big num"><b>${ton}</b><small>팀</small></p></div>
     <dl class="cy-kpi">
       ${cell('지금 앉은 테이블', `${occ}<i>/</i>${tab}`, `최근 ${t.recent_min}분`)}
       ${cell('가게 번호 확인', pc(conf, ton) == null ? '–' : pc(conf, ton) + '%', `${conf}/${ton}팀`)}
-      ${cell('주민 조용해요', pc(q, q + nz) == null ? '–' : pc(q, q + nz) + '%', `${q}:${nz}`)}
+      ${cell('주민 소음 신고', `${nz}`, '건, 이번 주')}
       ${cell('다음 주 테이블', `${tab}→${nt}`, nt - tab ? (nt > tab ? `+${nt - tab}` : `−${tab - nt}`) : '변동 없음')}
     </dl></section>`;
 }
@@ -55,7 +55,7 @@ function table(t, sel) {
   const rg = actRange(t), C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
   const rows = t.rank.map((r) => {
     const a = by[r.id], mv = r.base - r.rank, [sl, sc] = seatOf(a.seat), dn = a.next_tables - a.tables;
-    const qn = a.quiet + a.noisy, ty = a.char?.type;
+    const ty = a.char?.type;
     const parts = [['guest', 40, '#F3E3C3'], ['neighbor', 35, '#7FB6F0'], ['promise', 25, '#9AA5BC']];
     return `<tr data-cy="${esc(a.id)}" class="${sel === a.id ? 'on' : sel && sel !== 'all' ? 'dim' : ''}">
       <td class="rk num">${r.rank}</td><td class="mv num">${mv > 0 ? `<span class="cy-up">▲${mv}</span>` : mv < 0 ? `<span class="cy-dn">▼${-mv}</span>` : '<span class="cy-eq">–</span>'}</td>
@@ -63,13 +63,13 @@ function table(t, sel) {
       <td class="ac"><span class="acw"><span class="num"><b>${Math.round((a.act || 0) * 100)}</b></span>${spark(a.act_line, C[a.id], rg)}</span></td>
       <td class="num"><b>${a.occupied}</b><i>/</i>${a.tables}<span class="seat" style="--c:${sc}">${sl}</span></td>
       <td class="num">${a.tonight ? `<b>${pc(a.confirmed, a.tonight)}%</b><small>${a.confirmed}/${a.tonight}</small>` : '–'}</td>
-      <td class="num">${qn ? `<b>${pc(a.quiet, qn)}%</b><small>${a.quiet}:${a.noisy}</small>` : '–'}</td>
+      <td class="num"><b>${a.noisy}</b><small>건</small></td>
       <td class="sc num"><span class="cy-stk" role="img" aria-label="손님 ${a.parts.guest ?? '–'}, 이웃 ${a.parts.neighbor ?? '–'}, 약속 ${a.parts.promise ?? '–'}">${parts.map(([k, , c]) => `<i style="width:${a.parts[k] || 0}%;background:${c}"></i>`).join('')}</span><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : ''}</td>
       <td class="nx num">${a.tables}→<b>${a.next_tables}</b> ${delta(dn)}</td></tr>`;
   }).join('');
   return `<section class="cy-sec cy-tbl"><h2>야장 비교 <small>${kst(t.at)} 기준</small></h2>
     <div class="cy-scroll"><table class="cy-t">
-      <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>18시부터</small></th><th>앉은 테이블</th><th>번호 확인</th><th>조용해요</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
+      <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>18시부터</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     <p class="cy-note">▲▼ 잔여석 반영 · 점수 <i style="background:#F3E3C3"></i>손님 40 <i style="background:#7FB6F0"></i>이웃 35 <i style="background:#9AA5BC"></i>약속 25</p></section>`;
 }

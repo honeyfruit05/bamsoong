@@ -49,7 +49,7 @@ export function rateHtml({ char, charMin, mine, quiet, noisy, again, qLabel = '�
   return `<section class="sec mn"><h2>평가 <small>${qLabel}</small></h2>
     <ul class="mn-split">
       ${mine ? split('우리 가게 손님', mine.good, mine.bad, '좋았어요', '아쉬워요') : ''}
-      ${split('주민', quiet, noisy, '조용해요', '시끄러워요')}
+      <li class="mn-nz"><span class="l">주민 소음 신고</span><span class="v num"><b>${noisy}</b>건 · 신고 1건마다 −2점</span></li>
     </ul>
     <div class="mn-char">${src ? `<img src="${src}" alt="" width="52" height="52">` : '<span class="ph" aria-hidden="true">?</span>'}
       <p>${char?.type ? `골목 유형 <b style="color:${TCOL[char.type]}">${esc(typeName(char.type, 'ko'))}</b> <small>${esc(typeLetters(char.type, 'ko'))}</small>` : `골목 유형은 손님 평가 ${charMin}건부터 <small class="num">지금 ${char?.an ?? 0}건</small>`}

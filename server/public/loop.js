@@ -14,9 +14,9 @@ export function timelineHtml(tl, title = '시간대별 기록, 최근 12시간')
   const bars = tl.map((t, i) => {
     const x = L + i * cw, bw = Math.min(14, cw * 0.3), gx = x + cw / 2 - bw - 1.5, nx = x + cw / 2 + 1.5, base = H - B;
     const r = (xx, v0, v, c) => (v ? `<rect x="${xx.toFixed(1)}" y="${(base - y(v0 + v)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, y(v)).toFixed(1)}" rx="2" fill="${c}"/>` : '');
-    return `<g><title>${t.h}시: 테이블 QR ${t.sit}, 가게 확인 ${t.visit}, 조용해요 ${t.quiet}, 시끄러워요 ${t.noisy}</title>${r(gx, 0, t.sit, '#FFD9A0')}${r(gx, t.sit, t.visit, '#FF9A3C')}${r(nx, 0, t.quiet, '#8FC9E8')}${r(nx, t.quiet, t.noisy, '#FF8C6E')}<text x="${(x + cw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${t.h}</text></g>`;
+    return `<g><title>${t.h}시: 테이블 QR ${t.sit}, 가게 확인 ${t.visit}, 소음 신고 ${t.noisy}</title>${r(gx, 0, t.sit, '#FFD9A0')}${r(gx, t.sit, t.visit, '#FF9A3C')}${r(nx, 0, t.quiet, '#8FC9E8')}${r(nx, t.quiet, t.noisy, '#FF8C6E')}<text x="${(x + cw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${t.h}</text></g>`;
   }).join('');
-  return `<figure class="tline"><figcaption>${esc(title)}<span class="lg"><i style="background:#FFD9A0"></i>테이블 QR<i style="background:#FF9A3C"></i>가게 확인<i style="background:#8FC9E8"></i>조용해요<i style="background:#FF8C6E"></i>시끄러워요</span></figcaption>
+  return `<figure class="tline"><figcaption>${esc(title)}<span class="lg"><i style="background:#FFD9A0"></i>테이블 QR<i style="background:#FF9A3C"></i>가게 확인<i style="background:#FF8C6E"></i>소음 신고</span></figcaption>
     ${total ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><line x1="${L}" y1="${H - B}" x2="${W - L}" y2="${H - B}" stroke="rgba(233,236,242,.18)"/><text x="${L}" y="${T + 2}" class="mx">최대 ${max}건</text>${bars}</svg>` : '<p class="empty">아직 기록이 없어요. 테이블 QR이나 주민 평가가 들어오면 시간대별로 쌓여요.</p>'}</figure>`;
 }
 export function loopHtml(l, { mark = '', delta = null } = {}) {
@@ -31,7 +31,7 @@ export function loopHtml(l, { mark = '', delta = null } = {}) {
     : `<b class="num">테이블 ${l.tables} → <u class="${dT > 0 ? 'up' : dT < 0 ? 'down' : ''}">${t.tables}</u>개, 마감 ${esc(l.close_at)} → <u class="${dT > 0 ? 'up' : dT < 0 ? 'down' : ''}">${esc(t.close_at)}</u></b>`;
   const note = t.no_members ? '' : t.provisional ? `<span>지금 추세예요. 테이블 QR ${t.need}회가 더 쌓이면 주간 마감 때 그대로 적용돼요</span>` : '<span>주간 마감 때 그대로 적용돼요</span>';
   return `<div class="loopc"><section class="loop" aria-label="이번 주 기록이 다음 주 배정이 되는 과정">
-    <div class="lp"><h3>이번 주 기록</h3><b class="num">테이블 QR ${l.sittings}회, 가게 확인 ${l.visits}건</b><span class="num"><em${hl('neighbor')}>조용해요 ${l.quiet}, 시끄러워요 ${l.noisy}</em></span></div>
+    <div class="lp"><h3>이번 주 기록</h3><b class="num">테이블 QR ${l.sittings}회, 가게 확인 ${l.visits}건</b><span class="num"><em${hl('neighbor')}>소음 신고 ${l.noisy}건</em></span></div>
     <div class="lp"><h3>점수</h3>${score}</div>
     <div class="lp"><h3>다음 주 배정</h3>${next}${note}</div>
     <p class="lrule num">${R.good}점 이상이면 테이블 +${R.tables}개와 마감 +${R.minutes}분, ${R.keep}점 미만이면 그만큼 줄어요. 손님 ${R.w.guest} + 이웃 ${R.w.neighbor} + 약속 ${R.w.promise}점.</p>

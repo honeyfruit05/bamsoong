@@ -63,7 +63,7 @@ function render() {
       <div><dt>지금 활기</dt><dd><b>${ta ? Math.round((ta.act || 0) * 100) : '–'}</b></dd></div>
       <div><dt>남은 테이블</dt><dd><b>${ta ? ta.free : '–'}</b><small>/${ta ? ta.tables : '–'}</small></dd></div>
       <div><dt>다음 주</dt><dd>${T ? `${L.tables}→<b>${T.tables}</b>${dn ? `<span class="${dn > 0 ? 'mn-up' : 'mn-dn'}">${dn > 0 ? '▲' : '▼'}</span>` : ''}` : '–'}</dd></div>
-      <div><dt>주민</dt><dd>${L ? `<b>${L.quiet}</b><small>:${L.noisy}</small>` : '–'}</dd></div>
+      <div><dt>소음 신고</dt><dd>${L ? `<b>${L.noisy}</b><small>건</small>` : '–'}</dd></div>
     </dl>`;
   const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비']];
   const tab = st.tab || 'menu';
@@ -91,7 +91,7 @@ function render() {
       <h3 class="kicker mn-k" style="margin-top:14px">손님 번호 확인 <span>테이블 QR 화면의 4자리</span></h3>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${msg('top')}
-      ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 시끄러워요 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
+      ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 소음 신고 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
     </section>
     <section class="sec mn-mg"><div class="mn-tabs" role="tablist" aria-label="가게 관리">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(t)}</button>`).join('')}</div>
       ${msg('manage')}

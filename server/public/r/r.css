@@ -20,3 +20,4 @@ body.page { overflow: auto; }
 .done .undo { margin-left: 6px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: inherit; min-height: 32px; }
 
 .lh { font-size: 13.5px; font-weight: 600; color: var(--ink); margin: 22px 0 0; }
+.votes:has(> button:only-child) { grid-template-columns: 1fr; }

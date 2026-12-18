@@ -31,11 +31,11 @@ const ok = await call('POST', '/api/confirm', { shop: 'S99901', code: sit.json.c
 assert.equal(ok.status, 200);
 assert.equal(ok.json.table, 7);
 assert.equal((await call('POST', '/api/rate', { sitting: sit.json.sitting, again: true, vibes: ['cozy'], shops: { S99901: true }, lang: 'en' })).status, 200);
-assert.equal((await call('POST', '/api/vote', { alley: 'DEMO', v: 'quiet', g })).status, 200);
+assert.equal((await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g })).status, 200);
 const after = (await call('GET', '/api/menu?alley=DEMO')).json.loop;
 assert.equal(after.sittings, before.sittings + 1);
 assert.equal(after.visits, before.visits + 1);
-assert.equal(after.quiet, before.quiet + 1);
+assert.equal(after.noisy, before.noisy + 1);
 assert.equal(after.rating.n, before.rating.n + 1);
 assert.deepEqual(after.rating.tags, [{ k: 'cozy', n: 1 }]);
 assert.notEqual(after.trend.score, before.trend.score);

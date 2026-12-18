@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { gini, weekStart, baseTables, sinceFor, zoneOf, VENUE, kstIso, openNow, matchShop, cleanPicks } from '../src/bamtable.js';
+import { neighborScore, gini, weekStart, baseTables, sinceFor, zoneOf, VENUE, kstIso, openNow, matchShop, cleanPicks } from '../src/bamtable.js';
 
 const DB = makeD1();
 for (const f of ['../schema.sql', '../seed/seed.sql', '../seed/bamtable.sql', '../seed/seoul.sql', '../seed/demo_shop_PRIVATE.sql']) DB.exec(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
@@ -117,11 +117,23 @@ assert.equal((await call('POST', '/api/confirm', { shop: 'S99901', code: '0000' 
 menu = await call('GET', '/api/menu?alley=DEMO&sitting=' + codes[0].sitting);
 assert.equal(menu.json.shops.filter((s) => s.visited).length, 2);
 
-// 주민: 하루 한 번
-for (let i = 0; i < 4; i++) await call('POST', '/api/vote', { alley: 'DEMO', v: i < 3 ? 'quiet' : 'noisy', g: G(100 + i) });
+// 이웃 점수: S-DoT 몫 × 35 에서 신고 1건마다 -2, 0 밑으로는 안 간다. S-DoT 가 없으면 만점에서 뺀다
+assert.equal(neighborScore(1, 0), 35);
+assert.equal(neighborScore(0.5, 2), 13.5);
+assert.equal(neighborScore(null, 1), 33);
+assert.equal(neighborScore(0.1, 9), 0);
+// 주민: '시끄러워요' 신고만, 하루 한 번 (12/19). '조용해요'는 받지 않는다
+assert.equal((await call('POST', '/api/vote', { alley: 'DEMO', v: 'quiet', g: G(99) })).status, 400);
+await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g: G(100) });
 const dupv = await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g: G(100) });
 assert.equal(dupv.json.already, true);
-assert.deepEqual(dupv.json.week, { quiet: 3, noisy: 1 });
+assert.deepEqual(dupv.json.week, { quiet: 0, noisy: 1 });
+// 약속 가게 바로 옆(30m 안) 기기가 보낸 신고는 세지 않는다
+const shopAt = await DB.prepare("SELECT lat, lng FROM shops WHERE id='S99901'").first();
+const nearv = await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g: G(101), lat: shopAt.lat, lng: shopAt.lng });
+assert.deepEqual(nearv.json.week, { quiet: 0, noisy: 1 }, '가게 옆 신고는 안 센다');
+const farv = await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g: G(102), lat: shopAt.lat + 0.002, lng: shopAt.lng });
+assert.deepEqual(farv.json.week, { quiet: 0, noisy: 2 }, '200m 떨어진 신고는 센다');
 assert.ok(dupv.json.sdot && dupv.json.sdot.mean > 30);
 
 // 성적표
@@ -131,7 +143,8 @@ assert.equal(d.guest.sittings, 6);
 assert.equal(d.guest.visits, 8);
 assert.equal(Math.round(d.guest.multi * 100), 33);
 assert.equal(Math.round(d.guest.foreign * 100), 67);
-assert.equal(d.neighbor.quiet_rate, 0.75);
+assert.equal(d.neighbor.quiet_rate, 0);
+assert.equal(d.neighbor.noisy, 2);
 assert.equal(d.promise.compliance, 1);
 assert.ok(d.score > 0 && d.grade !== 'hold');
 const before = d.score;
@@ -195,17 +208,17 @@ const v1 = await call('POST', '/api/visit', { alley: 'DEMO', table: 7, g: G(300)
 const v2 = await call('POST', '/api/visit', { alley: 'DEMO', table: 23, g: G(301), lang: 'en' });
 assert.notEqual(v1.json.code, v2.json.code);
 await call('POST', '/api/confirm', { shop: 'S99901', code: v2.json.code }, { 'x-shop-pin': await pin('S99901') });
-await call('POST', '/api/vote', { alley: 'DEMO', v: 'quiet', g: G(302) });
+await call('POST', '/api/vote', { alley: 'DEMO', v: 'noisy', g: G(302) });
 sc = await call('GET', '/api/scorecard');
 d = sc.json.alleys.find((a) => a.id === 'DEMO');
 assert.deepEqual(d.venue.zones.map((z) => z.sittings), [1, 1]);
 assert.equal(d.guest.sittings, 2);
-assert.equal(d.neighbor.quiet, 1);
+assert.equal(d.neighbor.noisy, 1);
 fd = await call('GET', '/api/feed?alley=DEMO');
 assert.equal(fd.json.rows.length, 4);
 assert.equal(fd.json.rows.find((r) => r.k === 'sit' && r.table === 23).zone, '1층 커넥트홀');
 const rv = await call('GET', '/api/vote?alley=DEMO');
-assert.deepEqual(rv.json.week, { quiet: 1, noisy: 0 });
+assert.deepEqual(rv.json.week, { quiet: 0, noisy: 1 });
 assert.equal(rv.json.alley.entrance, '3층 개발장 입구');
 assert.equal(rv.json.alley.dong, '성수2가1동');
 menu = await call('GET', '/api/menu?alley=DEMO');

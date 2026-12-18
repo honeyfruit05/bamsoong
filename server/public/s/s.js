@@ -38,7 +38,7 @@ function seats(x) {
 }
 function kinds(x) {
   if (!x) return '';
-  return `<h3 class="kicker" style="margin-top:12px">좌석 설비</h3>
+  return `<p class="foot" style="margin-top:0">손님 화면에 날씨 걱정 없이 앉을 수 있는지로 나가요</p>
     <div class="seatbtns kinds" role="group" aria-label="좌석 설비">${KINDS.map(([k, t, sub]) => `<button type="button" data-kind="${k}" aria-pressed="${x.kind === k}">${t}<small>${sub}</small></button>`).join('')}</div>`;
 }
 function render() {
@@ -56,38 +56,52 @@ function render() {
   const P = (side) => d.promises.filter((p) => p.side === side).map((p) => `<li><span>${esc(p.ko)}</span><span class="tg" role="group" aria-label="${esc(p.ko)}"><button type="button" data-p="${p.k}" data-v="yes" aria-pressed="${st.draft[p.k] === 'yes'}">지켜요</button><button type="button" data-p="${p.k}" data-v="no" aria-pressed="${st.draft[p.k] !== 'yes'}">아직</button></span></li>`).join('');
   const reps = d.reports.length ? d.reports.map((r) => `${esc(d.promises.find((p) => p.k === r.k)?.ko || r.k)} ${r.n}건`).join(', ') : '없음';
   const L = d.loop, T = L?.trend, tw = st.tower, ta = tw && d.alley ? tw.alleys.find((x) => x.id === d.alley.id) : null, tr = ta ? tw.rank.find((x) => x.id === ta.id) : null;
-  const me = st.data?.rank?.find((x) => x.id === d.shop.id);
+  const kept = d.promises.filter((p) => p.v === 'yes').length, dn = T ? T.tables - L.tables : 0;
+  const msg = (w) => (st.msg && (st.where || 'top') === w ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : '');
+  // 현황은 한 줄로 작게. 자세한 숫자는 맨 아래 '자세히'에 접어 둔다
+  const mini = `<dl class="mn-mini num">
+      <div><dt>지금 활기</dt><dd><b>${ta ? Math.round((ta.act || 0) * 100) : '–'}</b></dd></div>
+      <div><dt>남은 테이블</dt><dd><b>${ta ? ta.free : '–'}</b><small>/${ta ? ta.tables : '–'}</small></dd></div>
+      <div><dt>다음 주</dt><dd>${T ? `${L.tables}→<b>${T.tables}</b>${dn ? `<span class="${dn > 0 ? 'mn-up' : 'mn-dn'}">${dn > 0 ? '▲' : '▼'}</span>` : ''}` : '–'}</dd></div>
+      <div><dt>주민</dt><dd>${L ? `<b>${L.quiet}</b><small>:${L.noisy}</small>` : '–'}</dd></div>
+    </dl>`;
+  const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비']];
+  const tab = st.tab || 'menu';
+  const body = {
+    menu: `<ul class="menu-ed">${d.menu.map((m) => `<li><span>${esc(m.name_ko)}<small>${esc(m.name_en || '영어 이름 없음')}${m.solo ? ', 1인분' : ''}${m.src ? ', ' + esc(m.src) : ''}</small></span><span class="num">${esc(won(m.price))} ${st.rm === m.id ? `<button class="x no" type="button" data-rmok="${m.id}">지울게요</button><button class="x" type="button" data-rmx>취소</button>` : `<button class="x" type="button" data-rm="${m.id}">지우기</button>`}</span></li>`).join('') || '<li><span class="foot" style="margin:0">아직 메뉴가 없어요</span></li>'}</ul>
+      <form class="addm" id="addm"><input type="text" name="ko" placeholder="메뉴 이름" aria-label="메뉴 이름"><input type="text" name="en" placeholder="영어 이름" aria-label="영어 이름"><input name="price" inputmode="numeric" placeholder="가격 (원)" aria-label="가격"><label><input type="checkbox" name="solo"> 1인분</label><button class="btn">메뉴 올리기</button></form>
+      <p class="foot" style="margin-top:6px">손님 테이블 화면에 영어 이름과 함께 나가요</p>`,
+    pledge: `<p class="mn-pst"><span class="state ${state[1]}">${state[0]}</span><span>이번 주 손님 신고 ${reps}</span></p>
+      <h3 class="kicker" style="margin-top:8px">손님과의 약속</h3><ul class="plist">${P('guest')}</ul>
+      <h3 class="kicker" style="margin-top:10px">이웃과의 약속</h3><ul class="plist">${P('neighbor')}</ul>
+      <p style="margin-top:10px"><button class="btn sm" type="button" id="save">약속 저장</button>${d.promises.some((p) => (p.v || 'no') !== st.draft[p.k]) ? ' <button class="btn sm ghost" type="button" id="revert">되돌리기</button>' : ''}</p>
+      <p class="foot" style="margin-top:6px">일곱 가지 모두 지키면 약속 가게, 3주 연속 미달이면 배지 정지</p>`,
+    full: `<p class="foot" style="margin-top:0">이 QR이나 주소를 보여 주면 가까운 골목 테이블이 먼저 나와요</p>
+      ${QR_SHOP.test(d.shop.id) ? `<img class="fromqr" src="/qr/from-${esc(d.shop.id)}.svg" alt="골목 테이블로 안내하는 QR" width="144" height="144">` : ''}
+      <p class="fromurl num">${esc(fromUrl(d.shop.id))}</p>
+      <p><button class="btn sm ghost" type="button" id="copyfrom">${st.copied ? '복사했어요' : '주소 복사'}</button></p>`,
+    kind: kinds(d.seats)
+  }[tab];
   $('#main').innerHTML = `
-    <p class="kicker"><b>밤테이블</b> 사장님${d.alley ? ', ' + esc(d.alley.name) : ''}</p>
-    <h1>${esc(d.shop.name)}</h1>
-    ${st.demo ? '<p class="foot" style="margin-top:0">예시 가게예요. 손님 번호 확인만 해 볼 수 있고, 남는 기록은 시연 기록이에요. <a class="backlink" href="/demo/">시연 안내로</a></p>' : ''}
-    <section class="sec mn-now"><h2>지금 할 일</h2>
+    <header class="mn-hd"><p class="kicker"><b>밤테이블</b> 사장님${d.alley ? ', ' + esc(d.alley.name) : ''}</p><h1>${esc(d.shop.name)}</h1></header>
+    ${st.demo ? '<p class="foot" style="margin:0 0 6px">예시 가게, 손님 번호 확인만 돼요. 남는 기록은 시연 기록이에요. <a class="backlink" href="/demo/">시연 안내</a></p>' : ''}
+    ${mini}
+    <section class="sec mn-now">
       ${seats(d.seats)}
-      <h3 class="kicker mn-k" style="margin-top:16px">손님 번호 확인 <span>테이블 QR 화면의 4자리</span></h3>
+      <h3 class="kicker mn-k" style="margin-top:14px">손님 번호 확인 <span>테이블 QR 화면의 4자리</span></h3>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
-      ${st.msg && st.where !== 'manage' ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
+      ${msg('top')}
       ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 시끄러워요 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
     </section>
-    ${nightHtml(ta, tr, tw?.alleys.length || 0, me ? `<p class="foot" style="margin-top:6px">우리 가게는 골목 안 손님 화면에서 <b class="num">${me.rank}</b>번째${me.base !== me.rank ? ` (잔여석 때문에 ${me.base > me.rank ? '▲' : '▼'}${Math.abs(me.base - me.rank)})` : ''}</p>` : '')}
-    ${L ? rateHtml({ char: ta?.char || L.rating, charMin: tw?.char_min ?? 3, mine: st.data?.mine && !st.data.mine.not_member ? st.data.mine : null, quiet: L.quiet, noisy: L.noisy, again: L.rating?.n ? L.rating.again : null }) : ''}
-    ${T ? nextHtml({ tables: L.tables, next: T.tables, close: L.close_at, nextClose: T.close_at, parts: T, score: T.score, hold: T.provisional, need: T.need, rules: L.rules }) : ''}
-    ${shopNumsHtml(st.data?.mine, d.today)}
-    <details class="sec mn-manage" data-keep="manage"${st.open.manage ? ' open' : ''}><summary>가게 관리 <span>약속 ${d.promises.filter((p) => p.v === 'yes').length}/${d.promises.length}, 메뉴 ${d.menu.length}개, <span class="state ${state[1]}">${state[0]}</span></span></summary>
-      ${st.msg && st.where === 'manage' ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
-      <h3 class="kicker" style="margin-top:12px">일곱 가지 약속</h3>
-      <p class="foot" style="margin-top:4px">모두 지키면 약속 가게가 되고 손님 테이블 화면에 메뉴가 올라가요. 3주 연속 기준 미달이면 배지가 멈춰요. 이번 주 손님 신고: ${reps}</p>
-      <h3 class="kicker" style="margin-top:12px">손님과의 약속</h3><ul class="plist">${P('guest')}</ul>
-      <h3 class="kicker" style="margin-top:12px">이웃과의 약속</h3><ul class="plist">${P('neighbor')}</ul>
-      <p style="margin-top:12px"><button class="btn sm" type="button" id="save">약속 저장</button>${d.promises.some((p) => (p.v || 'no') !== st.draft[p.k]) ? ' <button class="btn sm ghost" type="button" id="revert">바꾼 것 되돌리기</button>' : ''}</p>
-      <h3 class="kicker" style="margin-top:20px">메뉴 <span class="mn-sub">손님 화면에 영어로 나가요</span></h3>
-      <ul class="menu-ed">${d.menu.map((m) => `<li><span>${esc(m.name_ko)}<small>${esc(m.name_en || '영어 이름 없음')}${m.solo ? ', 1인분' : ''}${m.src ? ', ' + esc(m.src) : ''}</small></span><span class="num">${esc(won(m.price))} ${st.rm === m.id ? `<button class="x no" type="button" data-rmok="${m.id}">지울게요</button><button class="x" type="button" data-rmx>취소</button>` : `<button class="x" type="button" data-rm="${m.id}">지우기</button>`}</span></li>`).join('') || '<li><span class="foot" style="margin:0">아직 메뉴가 없어요</span></li>'}</ul>
-      <form class="addm" id="addm"><input type="text" name="ko" placeholder="메뉴 이름" aria-label="메뉴 이름"><input type="text" name="en" placeholder="영어 이름" aria-label="영어 이름"><input name="price" inputmode="numeric" placeholder="가격 (원)" aria-label="가격"><label><input type="checkbox" name="solo"> 1인분</label><button class="btn">메뉴 올리기</button></form>
-      <h3 class="kicker" style="margin-top:20px">자리가 없을 때 <span class="mn-sub">손님에게 보여 주세요</span></h3>
-      <p class="foot" style="margin-top:4px">이 주소를 열면 우리 가게에서 가까운 골목 테이블이 먼저 나와요.</p>
-      ${QR_SHOP.test(d.shop.id) ? `<img class="fromqr" src="/qr/from-${esc(d.shop.id)}.svg" alt="골목 테이블로 안내하는 QR" width="164" height="164">` : ''}
-      <p class="fromurl num">${esc(fromUrl(d.shop.id))}</p>
-      <p><button class="btn sm ghost" type="button" id="copyfrom">${st.copied ? '복사했어요' : '주소 복사'}</button></p>
-      ${kinds(d.seats)}
+    <section class="sec mn-mg"><div class="mn-tabs" role="tablist" aria-label="가게 관리">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(t)}</button>`).join('')}</div>
+      ${msg('manage')}
+      <div class="mn-tb" role="tabpanel">${body}</div>
+    </section>
+    <details class="sec mn-more" data-keep="more"${st.open.more ? ' open' : ''}><summary>자세히 <span>오늘 밤 흐름, 평가, 다음 주 점수, 우리 가게 숫자</span></summary>
+      ${nightHtml(ta, tr, tw?.alleys.length || 0)}
+      ${L ? rateHtml({ char: ta?.char || L.rating, charMin: tw?.char_min ?? 3, mine: st.data?.mine && !st.data.mine.not_member ? st.data.mine : null, quiet: L.quiet, noisy: L.noisy, again: L.rating?.n ? L.rating.again : null }) : ''}
+      ${T ? nextHtml({ tables: L.tables, next: T.tables, close: L.close_at, nextClose: T.close_at, parts: T, score: T.score, hold: T.provisional, need: T.need, rules: L.rules }) : ''}
+      ${shopNumsHtml(st.data?.mine, d.today)}
     </details>
     <p class="foot"><button class="btn sm ghost" type="button" id="out">나가기</button> <a class="backlink" href="/">손님 지도 보기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
 }
@@ -105,6 +119,8 @@ document.addEventListener('submit', async (e) => {
 });
 document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-help]')) return openIntro('shop', INTRO.shop);
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { st.tab = tb.dataset.tab; st.msg = ''; return render(); }
   const t = e.target.closest('[data-p]');
   if (t) { st.draft[t.dataset.p] = t.dataset.v; return render(); }
   const sb = e.target.closest('[data-seat],[data-kind]');

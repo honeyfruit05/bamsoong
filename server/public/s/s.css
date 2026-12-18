@@ -97,3 +97,26 @@ details.mn-manage summary > span { font-size: 12.5px; font-weight: 400; color: v
 details.mn-manage summary .state { font-size: 12px; padding: 2px 8px; }
 .mn-row dd small, .mn-char p small { display: inline; }
 .mn .tw-tabs, .join .tw-tabs { margin: 14px 0 4px; }
+/* 사장님 화면 오밀조밀하게 (12/19 은수): 현황 한 줄, 손님 맞이, 관리 탭 */
+.mn-hd h1 { font-size: 26px; margin: 2px 0 10px; }
+.mn-mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.mn-mini div + div { border-left: 1px solid var(--line); padding-left: 10px; }
+.mn-mini dt { font-size: 11.5px; color: var(--ink-3); }
+.mn-mini dd { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.mn-mini dd b { font-size: 18px; font-weight: 600; color: var(--ink); }
+.mn-mini dd small { font-size: 12px; color: var(--ink-3); display: inline; }
+.mn-mini dd span { font-size: 11px; margin-left: 2px; }
+.mn-now.sec, .mn-mg.sec { padding: 14px 0; }
+.mn-now .mn-k { margin-bottom: 6px; }
+.mn-now .seatbtns button { min-height: 48px; }
+.mn-now .codein input, .mn-now .codein .btn { height: 52px; }
+.mn-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: rgba(226, 232, 245, 0.06); margin-bottom: 12px; }
+.mn-tabs button { min-height: 40px; border-radius: 9px; font-size: 13.5px; color: var(--ink-2); padding: 0 4px; white-space: nowrap; word-break: keep-all; }
+.mn-tabs button[aria-selected='true'] { background: #3B82F6; color: #fff; font-weight: 600; }
+.mn-tb .plist li { padding: 7px 0; font-size: 14.5px; }
+.mn-pst { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--ink-3); }
+.mn-tb .fromqr { margin: 8px 0; }
+details.mn-more summary { cursor: pointer; font-size: 15px; font-weight: 600; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+details.mn-more summary span { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+details.mn-more .sec { padding: 14px 0; }
+html:not([data-theme='night']) .mn-tb .addm .btn, html:not([data-theme='night']) .mn-tb #save { background: rgba(226, 232, 245, 0.1); color: var(--ink); box-shadow: none; }

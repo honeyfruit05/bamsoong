@@ -25,12 +25,12 @@ function line(pts, W = 340, H = 92) {
 // 오늘 밤 우리 야장: a = /api/tower 의 골목 하나, r = 그 골목의 추천 순위, n = 시범 야장 수
 export function nightHtml(a, r, n, extra = '') {
   if (!a) return '';
-  const [sl, sc] = SEAT[a.seat] || SEAT.free, mv = r ? r.base - r.rank : 0;
+  const [sl, sc] = SEAT[a.seat] || SEAT.free;
   return `<section class="sec mn"><h2>오늘 밤 ${esc(a.name)}${a.demo ? ' <em class="mn-demo">시연 기록</em>' : ''} <small>${kst(a.act_line?.at(-1)?.t || new Date().toISOString())} 기준</small></h2>
     <dl class="mn-row num">
       <div><dt>활기</dt><dd><b>${Math.round((a.act || 0) * 100)}</b><small>/100</small></dd></div>
       <div><dt>앉은 테이블</dt><dd><b>${a.occupied}</b><small>/${a.tables}</small><span class="mn-seat" style="--c:${sc}">${sl}</span></dd></div>
-      <div><dt>손님 앱 순서</dt><dd><b>${r ? r.rank : '–'}</b><small>/${n}위</small>${mv ? `<span class="${mv > 0 ? 'mn-up' : 'mn-dn'}">${mv > 0 ? '▲' + mv : '▼' + -mv}</span>` : ''}</dd></div>
+      <div><dt>남은 테이블</dt><dd><b>${a.free}</b><small>/${a.tables}</small></dd></div>
     </dl>
     ${line(a.act_line)}${extra}</section>`;
 }

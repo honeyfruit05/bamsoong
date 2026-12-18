@@ -65,3 +65,12 @@
 .paper .jf2 p.pinnote { text-align: center; font-size: 13.5px; color: var(--ink-2); margin: 22px 0 0; }
 .jf2 .btn.go { width: 100%; height: 56px; font-size: 18px; }
 .jf2 .agr label span { word-break: keep-all; overflow-wrap: break-word; }
+/* 내 신청 진행 단계 (12/19): app.css 의 .steps 와 겹쳐 선이 어긋나던 것을 신청 화면에서만 한 줄 스텝으로 정리 */
+.apply .sec:has(.steps) { border-top: 0; padding-top: 0; }
+.apply .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0 12px; padding: 0; }
+.apply .steps li { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 0 0; border: 0; border-top: 3px solid var(--line-2); font-size: 13.5px; font-weight: 400; color: var(--ink-3); line-height: 1.3; overflow-wrap: normal; word-break: keep-all; }
+.apply .steps li i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-2); font-size: 12px; font-style: normal; text-align: center; }
+.apply .steps li.done { border-top-color: var(--ink-2); color: var(--ink-2); }
+.apply .steps li.done i { background: var(--ink-2); border-color: var(--ink-2); color: var(--night, #141B2A); }
+.apply .steps li.now { border-top-color: #3B82F6; color: var(--ink); font-weight: 600; }
+.apply .steps li.now i { background: #3B82F6; border-color: #3B82F6; color: #fff; }

@@ -40,7 +40,7 @@ function headline(t) {
     </dl></section>`;
 }
 
-// ---------- 야장 비교표: 손님 앱 추천 순서대로 ----------
+// ---------- 야장 비교표: 손님 첫 화면 순서대로 ----------
 function table(t, sel) {
   const C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
   const rows = t.rank.map((r) => {
@@ -57,11 +57,11 @@ function table(t, sel) {
       <td class="sc num"><span class="cy-stk" role="img" aria-label="손님 ${a.parts.guest ?? '–'}, 이웃 ${a.parts.neighbor ?? '–'}, 약속 ${a.parts.promise ?? '–'}">${parts.map(([k, , c]) => `<i style="width:${a.parts[k] || 0}%;background:${c}"></i>`).join('')}</span><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : ''}</td>
       <td class="nx num">${a.tables}→<b>${a.next_tables}</b> ${delta(dn)}</td></tr>`;
   }).join('');
-  return `<section class="cy-sec cy-tbl"><h2>야장 비교 <small>손님 앱 추천 순서, ${kst(t.at)} 기준</small></h2>
+  return `<section class="cy-sec cy-tbl"><h2>야장 비교 <small>${kst(t.at)} 기준</small></h2>
     <div class="cy-scroll"><table class="cy-t">
       <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>18시부터</small></th><th>앉은 테이블</th><th>번호 확인</th><th>조용해요</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="cy-note">▲▼ 잔여석 때문에 바뀐 자리 · 점수 <i style="background:#F3E3C3"></i>손님 40 <i style="background:#7FB6F0"></i>이웃 35 <i style="background:#9AA5BC"></i>약속 25 · ${t.rules.good}점 이상 +${t.rules.step}, ${t.rules.keep}점 미만 −${t.rules.step} · 보류는 지금 추세로 본 예상</p></section>`;
+    <p class="cy-note">▲▼ 잔여석 반영 · 점수 <i style="background:#F3E3C3"></i>손님 40 <i style="background:#7FB6F0"></i>이웃 35 <i style="background:#9AA5BC"></i>약속 25</p></section>`;
 }
 
 // ---------- 활기 추이: 큰 선 그래프, 끝에 이름 ----------
@@ -71,7 +71,7 @@ function trend(t, sel) {
   // 끝 이름표가 겹치지 않게 14px 씩 벌린다
   const ends = t.alleys.map((a) => ({ a, y: Y(a.act_line?.at(-1)?.act ?? 0) })).sort((p, q) => p.y - q.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
-  return `<section class="cy-sec"><h2>활기 추이 <small>0~100, 30분마다, 손님 첫 화면과 같은 계산</small></h2>
+  return `<section class="cy-sec"><h2>활기 추이 <small>30분마다</small></h2>
     <svg class="cy-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="활기 추이: ${t.alleys.map((a) => `${esc(a.name)} 지금 ${Math.round((a.act || 0) * 100)}`).join(', ')}">
     ${[0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${Y(f)}" y2="${Y(f)}" stroke="rgba(226,232,245,.08)"/><text x="${L - 6}" y="${Y(f) + 4}" text-anchor="end" class="ax">${f * 100}</text>`).join('')}
     ${pts.map((p, i) => (kst(p.t).endsWith(':00') ? `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="ax">${+kst(p.t).slice(0, 2)}시</text>` : '')).join('')}
@@ -108,7 +108,7 @@ function congestion(live, from) {
 function spillLine(d) {
   const sp = d?.spill, R = d?.rules?.spill;
   if (!sp || !R) return '';
-  return `<p class="cy-note num">${R.hours[0]}~${R.hours[1] + 1}시 ${esc(sp.place)} 약간 붐빔 이상 <b>${sp.rate == null ? '기록 부족' : Math.round(sp.rate * 100) + '%'}</b> (${sp.crowded}/${sp.records}건), ${Math.round(R.ok * 100)}% 넘으면 시범 야장 다음 주 +${R.tables}</p>`;
+  return `<p class="cy-note num">${R.hours[0]}~${R.hours[1] + 1}시 ${esc(sp.place)} 약간 붐빔 이상 <b>${sp.rate == null ? '기록 부족' : Math.round(sp.rate * 100) + '%'}</b> (${sp.crowded}/${sp.records}건)</p>`;
 }
 // S-DoT 밤 소음: 동마다 22~01시 평균 dB 을 30~70 dB 눈금 위 점으로
 function sdot(d) {

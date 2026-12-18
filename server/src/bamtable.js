@@ -862,7 +862,7 @@ export const PLANS = {
   plus: { ko: '플러스', price: 50000, fee: 0.035, label: '월 5만 원 + 앱 매출 3.5%', has: ['기본 전부', '매출과 고객 보고서 (이용 팀, 외국어 손님, 넘긴 손님)'] }
 };
 // 홍보: 클릭당 150원 고정가, 경매 없음, 가게마다 월 상한, 같은 기기 반복 클릭은 세지 않는다
-export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '값은 고정이고 가게마다 한 달 상한이 있어요. 같은 기기에서 다시 누른 건 세지 않아요.' };
+export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '값은 고정이에요. 가게마다 한 달 상한을 두고, 같은 기기에서 다시 누른 건 세지 않을 예정이에요.' };
 const JOIN_ID = /^J[0-9a-f]{12}$/;
 const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');

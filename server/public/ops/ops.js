@@ -131,7 +131,7 @@ function venue(a, v) {
   const c = v.closed;
   const res = c ? `<p class="rxout"><span>${esc(kst(c.closed_at, true))} 마감: 테이블 ${c.prev_tables} → <b>${c.tables}</b>, 마감 시각 ${esc(c.prev_close)} → <b>${esc(c.close_at)}</b></span><span class="d num">마감 때 기록: 테이블 QR ${c.sittings}회, 가게 확인 ${c.visits}건, 주민 소음 신고 ${c.noisy}건, ${c.score == null ? '판정 보류' : c.score + '점, ' + GRADE[c.grade]}</span></p>` : '';
   return `<section class="sec"><h2>${esc(v.label)} <span class="num" style="font-size:12.5px">${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00 시작'}</span></h2>
-    <p class="sub" style="margin:-6px 0 12px">참가자가 손님(라운지와 커넥트홀 테이블 QR)과 주민(${esc(v.entrance)} QR)이 되어 만든 기록이에요. 실제 성수 골목에서 잰 값이 아니에요.</p>
+    <p class="sub" style="margin:-6px 0 12px">시연용으로 만든 예시 기록이 들어 있어요. 실제 성수 골목에서 잰 값이 아니에요.</p>
     <dl class="rows num">
       ${a.venue.zones.map((z) => row(esc(z.ko), `${z.sittings}회`, '', null)).join('')}
       ${row('화면 언어', a.venue.langs.length ? a.venue.langs.map(([k, n]) => `${esc(LANG[k] || k)} ${n}`).join(', ') : '-', '', null)}
@@ -235,7 +235,7 @@ function screen(a) {
     : '<p class="sub">아직 기록이 없어요. 테이블 QR을 찍으면 여기에 바로 나와요.</p>';
   return `
     <header class="sh"><p class="kicker"><b>밤테이블</b> 골목 성적표${SCREEN ? ' <a class="sback" href="/ops/">관제판으로</a>' : ''}</p><h1>${esc(a.name)} <span class="sc num">${a.score == null ? GRADE.hold : a.score + '점, ' + GRADE[a.grade]}</span></h1>
-      <p class="sub">${esc(v.label)}, ${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00부터 셉니다'}. 참가자가 손님과 주민이 되어 만든 기록이에요.</p></header>
+      <p class="sub">${esc(v.label)}, ${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00부터 셉니다'}. 시연용으로 만든 예시 기록이 들어 있어요.</p></header>
     <div class="sparts">
       ${part('손님', g.score, R.weights.guest, `테이블 QR ${g.sittings}회, 가게 확인 ${g.visits}건, 골목 2차 ${pct(g.multi)}`)}
       ${part('이웃', n.score, R.weights.neighbor, `개발장 주민 소음 신고 ${n.noisy}건${n.sdot ? `, ${a.dong} S-DoT 22~01시 평균 ${n.sdot.mean}dB` : ''}`)}

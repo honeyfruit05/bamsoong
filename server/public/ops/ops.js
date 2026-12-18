@@ -70,7 +70,7 @@ function render() {
   $('#live').innerHTML = `<i></i>실시간, ${esc(kst(d.at))} 기준`;
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(140,150,175)"></i>판정 보류</span></div>
-    <div class="note">점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
+    <div class="note">시범 골목의 선은 우리가 제안하는 구간이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 선 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
   $('#panel').innerHTML = `
     <div class="headrow"><div><h1>골목 성적표</h1><p class="sub num">${esc(d.week)} 주 (월요일부터 지금까지)${d.venue.started ? `, 대회장 골목은 ${esc(kst(d.venue.since, true))}부터` : ''}</p></div><button type="button" class="btn sm ghost" data-help style="margin-right:6px">안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></div>
     ${totals(d)}
@@ -136,6 +136,7 @@ function detail(a) {
   const g = a.guest, n = a.neighbor, p = a.promise, R = st.d.rules;
   const sd = n.sdot;
   return `<section class="sec"><h2>${esc(a.name)} <span class="num">${a.score == null ? GRADE.hold : a.score + ' / 100'}</span></h2>
+    ${st.AL?.streets?.[a.id] ? `<p class="sub num" style="margin:-6px 0 10px">${esc(st.AL.streets[a.id].road)} ${st.AL.streets[a.id].m}m 구간 (우리 제안)</p>` : ''}
     ${loopHtml(loopFrom(a, R), { delta: deltaOf(a) })}
     ${timelineHtml(a.timeline)}
     <div class="parts">
@@ -336,6 +337,7 @@ document.addEventListener('submit', async (e) => {
 (async () => {
   if (SCREEN) document.body.classList.add('screen');
   [L, st.AL] = await Promise.all([fetch('/data/lights.json').then((r) => r.json()), fetch('/data/alleys.json').then((r) => r.json())]);
+  st.AL.streets = await fetch('/data/streets.json').then((r) => r.json()).then((d) => d.alleys).catch(() => null);   // 없으면 예전처럼 구역으로 그린다
   const v = st.AL.alleys.find((x) => x.id === st.sel);
   try { map = createBamMap($('#map'), { L, lang: 'ko', dim: 0.55, attrib: 'bottom-right',
     center: SCREEN && v ? [v.lng, v.lat] : [127.0560, 37.5445], zoom: SCREEN && v ? 17.1 : 15.5 }); } catch { map = null; }

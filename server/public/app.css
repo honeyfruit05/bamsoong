@@ -603,6 +603,8 @@ input, textarea { font: inherit; color: inherit; }
 .nshare { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 14px; color: var(--ink); }
 .nshare svg { flex: none; }
 
+.street { display: grid; gap: 2px; margin: 12px 0 4px; font-size: 14px; color: var(--ink); }
+.street b { font-weight: 600; } .street small { font-size: 12px; line-height: 1.45; color: var(--ink-2); }
 .loopline { display: grid; gap: 2px; margin: 10px 0 6px; padding: 10px 12px; border-radius: 12px; border: var(--hair); background: rgba(255,255,255,.03); font-size: 13.5px; }
 .loopline b { font-weight: 600; color: var(--ink); }
 .loopline span { color: var(--ink-2); } .loopline span.up { color: #8FD9A8; } .loopline span.down { color: #FF9A8A; }

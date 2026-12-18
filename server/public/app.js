@@ -494,11 +494,11 @@ const EXTRA = {
 const E = (k, v) => { let t = (EXTRA[st.lang] || EXTRA.en)[k]; if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
 const SECT = {
-  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', nightp: '21시 이후 매출 {p}%' },
-  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', nightp: '{p}% of sales after 9pm' },
-  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', nightp: '21時以降の売上{p}%' },
-  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', nightp: '21点后营业额{p}%' },
-  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', nightp: '21點後營業額{p}%' }
+  'ko': { near: '성수, 대회장 근처', dalbit: '서울 달빛야장', dalbit_by: '서울시 선정', prop: '밤테이블 제안 골목', see: '지도에서 보기', nightp: '21시 이후 매출 {p}%', st_name: '{r} {m}m 구간', st_ours: '우리가 제안하는 구간이에요. 밤 장사 가게가 가장 모인 길을 직접 계산했어요.', st_dots: '점은 테이블 자리의 대략적인 위치예요.', st_city: '서울시가 정한 구간이 아니에요. 상권 안에서 밤 가게가 가장 모인 길이에요.' },
+  'en': { near: 'Seongsu, near the venue', dalbit: 'Seoul Moonlight Outdoor Dining', dalbit_by: 'chosen by Seoul', prop: 'Proposed by Bam Table', see: 'Show on map', nightp: '{p}% of sales after 9pm', st_name: '{r}, {m} m stretch', st_ours: 'This stretch is our proposal: the street with the most night shops, by our own calculation.', st_dots: 'Dots show roughly where tables go.', st_city: 'Not a stretch set by the city. It is the street in this area with the most night shops.' },
+  'ja': { near: '聖水（会場の近く）', dalbit: 'ソウル月明かり屋外席', dalbit_by: 'ソウル市選定', prop: 'パムテーブル提案の路地', see: '地図で見る', nightp: '21時以降の売上{p}%', st_name: '{r} {m}mの区間', st_ours: '私たちが提案する区間です。夜営業の店が最も集まる通りを独自に計算しました。', st_dots: '点はテーブルのおおよその位置です。', st_city: 'ソウル市が決めた区間ではありません。このエリアで夜の店が最も集まる通りです。' },
+  'zh-CN': { near: '圣水（会场附近）', dalbit: '首尔月光露天餐座', dalbit_by: '首尔市选定', prop: '夜桌提议的小巷', see: '在地图上看', nightp: '21点后营业额{p}%', st_name: '{r} {m}米路段', st_ours: '这是我们提议的路段，由我们自行计算得出，是夜间店铺最集中的街道。', st_dots: '圆点是餐桌的大致位置。', st_city: '这不是首尔市划定的路段，而是该商圈内夜间店铺最集中的街道。' },
+  'zh-TW': { near: '聖水（會場附近）', dalbit: '首爾月光露天餐座', dalbit_by: '首爾市選定', prop: '夜桌提議的巷弄', see: '在地圖上看', nightp: '21點後營業額{p}%', st_name: '{r} {m}公尺路段', st_ours: '這是我們提議的路段，由我們自行計算得出，是夜間店家最集中的街道。', st_dots: '圓點是餐桌的大致位置。', st_city: '這不是首爾市劃定的路段，而是該商圈內夜間店家最集中的街道。' }
 };
 const X2 = (k, v) => { let t = (SECT[st.lang] || SECT.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
@@ -627,6 +627,12 @@ function facts(a) {
   const f = Math.min(1, x.night / 100), r = 7, c = 2 * Math.PI * r;
   return `<p class="nshare num" title="${esc(E('src'))}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="${r}" fill="none" stroke="rgba(233,236,242,.16)" stroke-width="5"/><circle cx="11" cy="11" r="${r}" fill="none" stroke="#FFD9A0" stroke-width="5" stroke-dasharray="${(c * f).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 11 11)"/></svg>${esc(X2('nightp', { p: x.night }))}</p>`;
 }
+// 지도의 선이 어느 길인지, 누가 정한 구간인지
+function streetLine(a) {
+  const s = AL?.streets?.[a.id]; if (!s) return '';
+  const note = a.role === 'dalbit' ? X2('st_city') : X2('st_ours') + (a.role === 'pilot' ? ' ' + X2('st_dots') : '');
+  return `<p class="street num"><b>${esc(X2('st_name', { r: s.road, m: s.m }))}</b><small>${esc(note)}</small></p>`;
+}
 // 이 골목의 이번 주 점수와 다음 주 배정 (성적표와 같은 값)
 function loopLine(l) {
   if (!l || l.trend.score == null) return '';
@@ -663,7 +669,7 @@ function viewTable() {
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${ticket}${facts(a)}${loopLine(m.loop)}${shops}
+  ${ticket}${streetLine(a)}${facts(a)}${loopLine(m.loop)}${shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }
@@ -810,7 +816,7 @@ async function loadMenu() {
   if (st.menu) fitTable();
 }
 function fitTable() {
-  const pts = [[st.menu.alley.lng, st.menu.alley.lat], ...st.menu.shops.map((s) => [s.lng, s.lat])];
+  const pts = [[st.menu.alley.lng, st.menu.alley.lat], ...st.menu.shops.map((s) => [s.lng, s.lat]), ...(AL?.streets?.[st.alley]?.line || [])];
   requestAnimationFrame(() => fit(pts));
 }
 function fitAll(k = 'near') {
@@ -858,6 +864,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
 (async () => {
   render(); tick(); setInterval(tick, 10000);
   try { [L, AL] = await Promise.all([fetch('/data/lights.json').then((r) => r.json()), fetch('/data/alleys.json').then((r) => r.json())]); } catch { /* 지도 없이 */ }
+  if (AL) AL.streets = await fetch('/data/streets.json').then((r) => r.json()).then((d) => d.alleys).catch(() => null);   // 없으면 예전처럼 구역으로 그린다
   if (L && BM) BM.addLights(L);
   await loadMap();
   loadHours(); every(60000, loadHours);

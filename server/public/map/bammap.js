@@ -131,11 +131,15 @@ function addLights(map, L, dim, reveal = false) {
 function addAlleys(map) {
   map.addSource('alleys', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   const color = ['coalesce', ['get', 'lc'], '#FFD9A0'], width = ['coalesce', ['get', 'lw'], 1.2];
-  map.addLayer({ id: 'alley-fill', type: 'fill', source: 'alleys', paint: { 'fill-color': ['coalesce', ['get', 'fc'], '#FFC478'], 'fill-opacity': ['get', 'fo'] } });
+  map.addLayer({ id: 'alley-fill', type: 'fill', source: 'alleys', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': ['coalesce', ['get', 'fc'], '#FFC478'], 'fill-opacity': ['get', 'fo'] } });
   map.addLayer({ id: 'alley-glow', type: 'line', source: 'alleys', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': color, 'line-width': 7, 'line-blur': 6, 'line-opacity': ['*', ['get', 'lo'], 0.35] } });
   map.addLayer({ id: 'alley-line', type: 'line', source: 'alleys', layout: { 'line-join': 'round', 'line-cap': 'round' }, filter: ['!', ['has', 'dash']], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'] } });
   map.addLayer({ id: 'alley-line-long', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'long'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [3, 3] } });
   map.addLayer({ id: 'alley-line-dot', type: 'line', source: 'alleys', filter: ['==', ['get', 'dash'], 'dot'], paint: { 'line-color': color, 'line-width': width, 'line-opacity': ['get', 'lo'], 'line-dasharray': [1, 3] } });
+  // 길 위의 테이블 자리: 번지는 가게 불빛과 달리 테두리가 또렷한 점
+  map.addLayer({ id: 'alley-spot', type: 'circle', source: 'alleys', minzoom: 14, filter: ['==', ['geometry-type'], 'Point'], paint: {
+    'circle-color': '#FFF4E2', 'circle-opacity': ['get', 'so'], 'circle-stroke-color': '#1C1307', 'circle-stroke-opacity': ['get', 'so'],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 1.4, 16, 3, 18, 6], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 1.5] } });
 }
 
 function circleRing(lng, lat, m) {
@@ -157,15 +161,24 @@ function roundRing(ring, r = 18) {
   out.push(out[0]);
   return out;
 }
+// 길 자료(streets.json)가 있는 골목은 구역을 아주 옅게만 두고 고른 길을 선으로, 시범 골목은 테이블 수만큼 자리를 점으로 그린다
 export function alleyFeatures(AL, alleys, look) {
   return {
     type: 'FeatureCollection',
-    features: alleys.map((a) => {
+    features: alleys.flatMap((a) => {
       const g = AL?.alleys.find((x) => x.id === a.id);
       const rings = g && g.rings ? g.rings.map((r) => roundRing(r)) : [circleRing(a.lng, a.lat, 150)];
       const props = { id: a.id, ...look(a) };
       for (const k of Object.keys(props)) if (props[k] == null) delete props[k];
-      return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: rings.map((r) => [r]) }, properties: props };
+      const area = (p) => ({ type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: rings.map((r) => [r]) }, properties: p });
+      const s = AL?.streets?.[a.id];
+      if (!s) return [area(props)];
+      const spots = a.role === 'pilot' ? s.spots.slice(0, a.tables || 0) : [];
+      return [
+        area({ ...props, fo: Math.min(props.fo, 0.03), lo: 0 }),
+        { type: 'Feature', geometry: { type: 'LineString', coordinates: s.line }, properties: props.dash ? { ...props, lw: 3, dash: 'long' } : { ...props, lw: 4 } },   // 짧은 길은 성긴 점선이면 두 토막으로만 보인다
+        ...spots.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { id: a.id, so: props.lo } }))
+      ];
     })
   };
 }

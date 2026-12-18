@@ -626,7 +626,7 @@ export async function walkRoute(url, fetcher = fetch) {
     if (!res.ok) return J({ route: null });
     const o = await res.json(), rt = o?.routes?.[0];
     if (!rt?.geometry?.coordinates?.length) return J({ route: null });
-    return J({ route: { coords: rt.geometry.coordinates, m: Math.round(rt.distance), s: Math.round(rt.duration) }, by: 'OSRM · FOSSGIS · OpenStreetMap' });
+    return J({ route: { coords: rt.geometry.coordinates, m: Math.round(rt.distance), s: Math.round(rt.duration) }, by: 'OSRM, FOSSGIS, OpenStreetMap' });
   } catch { return J({ route: null }); }
 }
 export function demoGlow(row) {
@@ -857,11 +857,11 @@ export const HELPS = {
 // 기본: 월 0원, 앱을 거친 예약·주문·대기 매출의 3.5% (광고를 거친 주문에는 수수료를 겹쳐 매기지 않는다)
 // 가입해야 손님이 야장 불빛을 눌렀을 때 그 범위 안 가게로 나온다 (이것이 유료 기능)
 export const PLANS = {
-  basic: { ko: '기본', price: 0, fee: 0.035, label: '월 0원 + 앱 매출 3.5%', has: ['야장 불빛을 누르면 우리 가게가 나와요', '앱으로 들어온 예약·주문·대기 매출에서만 3.5%', '테이블 QR 손님 번호 확인, 다음 주 테이블 배정'] },
-  plus: { ko: '플러스', price: 50000, fee: 0.035, label: '월 5만 원 + 앱 매출 3.5%', has: ['기본 전부', '매출·고객 보고서 (이용 팀, 외국어 손님, 넘긴 손님)'] }
+  basic: { ko: '기본', price: 0, fee: 0.035, label: '월 0원 + 앱 매출 3.5%', has: ['야장 불빛을 누르면 우리 가게가 나와요', '앱으로 들어온 예약, 주문, 대기 매출에만 3.5%', '손님 번호 확인과 다음 주 테이블 배정'] },
+  plus: { ko: '플러스', price: 50000, fee: 0.035, label: '월 5만 원 + 앱 매출 3.5%', has: ['기본 전부', '매출과 고객 보고서 (이용 팀, 외국어 손님, 넘긴 손님)'] }
 };
 // 홍보: 클릭당 150원 고정가, 경매 없음, 가게마다 월 상한, 같은 기기 반복 클릭은 세지 않는다
-export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '고정가, 가게마다 월 상한, 같은 기기에서 다시 누른 건 빼요' };
+export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '값은 고정이고 가게마다 한 달 상한이 있어요. 같은 기기에서 다시 누른 건 세지 않아요.' };
 const JOIN_ID = /^J[0-9a-f]{12}$/;
 const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');

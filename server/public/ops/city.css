@@ -115,3 +115,18 @@ body:not(.screen) details.jn { grid-area: jn; }
 .cy-dots .tr { height: 18px; } .cy-dots .tr::before { top: 7px; height: 4px; } .cy-dots .m50 { height: 18px; } .cy-dots .pt { top: 3px; width: 12px; height: 12px; margin-left: -6px; }
 .cy-bins { gap: 3px; height: 170px; }
 .cy-bins .c i { border-radius: 2px 2px 0 0; }
+
+/* 12/19 04시: 얇은 선·끝까지 뻗은 막대 대신 숫자 */
+.cy-t td.sc small { display: block; color: var(--ink-3); font-size: 11px; margin-top: 2px; }
+.cy-cg .cy-cnt, .cy-cnt { justify-content: flex-start; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 12px; font-size: 13px; }
+.cy-cnt span { display: inline-flex; align-items: center; gap: 5px; }
+.cy-cnt span.mute { opacity: .45; }
+.cy-cnt i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+.cy-cnt b { font-weight: 600; }
+.cy-mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cy-mini th { font-weight: 400; color: var(--ink-3); font-size: 12px; text-align: right; padding: 4px 0 6px 8px; }
+.cy-mini td { text-align: right; padding: 7px 0 7px 8px; border-top: 1px solid rgba(226,232,245,.06); }
+.cy-mini .l { text-align: left; padding-left: 0; }
+.cy-mini td small { color: var(--ink-3); margin-left: 2px; }
+.cy-mini tr.dim { opacity: .35; }
+.cy-mini th, .cy-mini td.l { white-space: nowrap; }

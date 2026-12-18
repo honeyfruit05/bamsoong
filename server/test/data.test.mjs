@@ -70,3 +70,21 @@ assert.equal(other.mine.visits, 1); assert.equal(other.mine.rank, 2);
 // 골목에 없는 가게는 404
 assert.equal((await call('GET', '/api/bshop/S90403/data', null, 'pin-c')).status, 404);
 console.log('data ok');
+
+// 홍보 신청: promos 표가 없으면 503(화면은 준비 중), 표가 있으면 켜고 끄기. PIN 필요, 참여 가게만
+let h = (await call('GET', '/api/bshop/S90401/home', null, 'pin-a')).json;
+assert.deepEqual(h.promo, { ready: false, on: false, until: null });
+assert.equal((await call('POST', '/api/bshop/S90401/promo', { on: true }, 'pin-a')).status, 503);
+DB.exec("CREATE TABLE IF NOT EXISTS promos (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, alley_id TEXT, state TEXT NOT NULL, start_at TEXT, end_at TEXT, at TEXT NOT NULL)");
+assert.equal((await call('POST', '/api/bshop/S90401/promo', { on: true }, 'pin-b')).status, 401);
+assert.equal((await call('POST', '/api/bshop/S90401/promo', { on: 'yes' }, 'pin-a')).status, 400);
+assert.equal((await call('POST', '/api/bshop/S90403/promo', { on: true }, 'pin-c')).status, 400, '참여 가게 아님');
+let pr = (await call('POST', '/api/bshop/S90401/promo', { on: true }, 'pin-a')).json.promo;
+assert.equal(pr.on, true); assert.ok(Date.parse(pr.until) - Date.now() > 6.9 * 864e5);
+await call('POST', '/api/bshop/S90401/promo', { on: true }, 'pin-a');
+assert.equal((await DB.prepare("SELECT COUNT(*) n FROM promos WHERE shop_id='S90401' AND state='on'").first()).n, 1, '다시 눌러도 켜진 건 하나');
+assert.equal((await DB.prepare("SELECT alley_id FROM promos WHERE shop_id='S90401' AND state='on'").first()).alley_id, 'DEMO');
+pr = (await call('POST', '/api/bshop/S90401/promo', { on: false }, 'pin-a')).json.promo;
+assert.equal(pr.on, false);
+console.log('promo ok');
+

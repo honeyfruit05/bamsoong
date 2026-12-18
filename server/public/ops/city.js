@@ -27,13 +27,6 @@ export function actRange(t) {
   return [lo, hi];
 }
 // 작은 활기 선 (모든 야장이 같은 눈금)
-function spark(line, col, rg = [0, 1], w = 96, h = 26) {
-  if (!line || line.length < 2) return '';
-  const N = (v) => (v - rg[0]) / (rg[1] - rg[0] || 1);
-  const X = (i) => 1 + (i / (line.length - 1)) * (w - 4), Y = (v) => 2 + (1 - N(v)) * (h - 4);
-  const last = line.at(-1);
-  return `<svg class="cy-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${Y(0.5)}" y2="${Y(0.5)}" stroke="rgba(226,232,245,.08)"/><polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${line.map((p, i) => `${X(i).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/><circle cx="${X(line.length - 1)}" cy="${Y(last.act)}" r="3" fill="${col}"/></svg>`;
-}
 
 // ---------- 맨 위: 오늘 밤 요약 한 줄 (큰 숫자는 하나) ----------
 function headline(t) {
@@ -52,26 +45,26 @@ function headline(t) {
 
 // ---------- 야장 비교표: 손님 첫 화면 순서대로 ----------
 function table(t, sel) {
-  const rg = actRange(t), C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
+  const C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
   const rows = t.rank.map((r) => {
     const a = by[r.id], mv = r.base - r.rank, [sl, sc] = seatOf(a.seat), dn = a.next_tables - a.tables;
     const ty = a.char?.type;
-    const parts = [['guest', 40, '#F3E3C3'], ['neighbor', 35, '#7FB6F0'], ['promise', 25, '#9AA5BC']];
+    const parts = [['guest'], ['neighbor'], ['promise']];
     return `<tr data-cy="${esc(a.id)}" class="${sel === a.id ? 'on' : sel && sel !== 'all' ? 'dim' : ''}">
       <td class="rk num">${r.rank}</td><td class="mv num">${mv > 0 ? `<span class="cy-up">▲${mv}</span>` : mv < 0 ? `<span class="cy-dn">▼${-mv}</span>` : '<span class="cy-eq">–</span>'}</td>
       <td class="nm"><i class="dot" style="background:${C[a.id]}"></i><b>${esc(short(a.name))}</b>${a.demo ? '<em>시연 기록</em>' : ''}${ty ? `<small style="color:${TCOL[ty]}">${esc(typeName(ty, 'ko'))}</small>` : `<small class="mute">평가 ${a.char?.an ?? 0}/${t.char_min}</small>`}</td>
-      <td class="ac"><span class="acw"><span class="num"><b>${Math.round((a.act || 0) * 100)}</b></span>${spark(a.act_line, C[a.id], rg)}</span></td>
+      <td class="ac num"><b>${Math.round((a.act || 0) * 100)}</b></td>
       <td class="num"><b>${a.occupied}</b><i>/</i>${a.tables}<span class="seat" style="--c:${sc}">${sl}</span></td>
       <td class="num">${a.tonight ? `<b>${pc(a.confirmed, a.tonight)}%</b><small>${a.confirmed}/${a.tonight}</small>` : '–'}</td>
       <td class="num"><b>${a.noisy}</b><small>건</small></td>
-      <td class="sc num"><span class="cy-stk" role="img" aria-label="손님 ${a.parts.guest ?? '–'}, 이웃 ${a.parts.neighbor ?? '–'}, 약속 ${a.parts.promise ?? '–'}">${parts.map(([k, , c]) => `<i style="width:${a.parts[k] || 0}%;background:${c}"></i>`).join('')}</span><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : ''}</td>
+      <td class="sc num"><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : `<small>${parts.map(([k]) => (a.parts[k] == null ? '–' : Math.round(a.parts[k]))).join(' · ')}</small>`}</td>
       <td class="nx num">${a.tables}→<b>${a.next_tables}</b> ${delta(dn)}</td></tr>`;
   }).join('');
   return `<section class="cy-sec cy-tbl"><h2>야장 비교 <small>${kst(t.at)} 기준</small></h2>
     <div class="cy-scroll"><table class="cy-t">
-      <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>18시부터</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
+      <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>지금</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="cy-note">▲▼ 잔여석 반영 · 점수 <i style="background:#F3E3C3"></i>손님 40 <i style="background:#7FB6F0"></i>이웃 35 <i style="background:#9AA5BC"></i>약속 25</p></section>`;
+    <p class="cy-note">▲▼ 잔여석 반영 · 골목 점수 아래 숫자는 손님(40) · 이웃(35) · 약속(25)</p></section>`;
 }
 
 // ---------- 활기 추이: 큰 선 그래프, 끝에 이름 ----------
@@ -110,11 +103,11 @@ function congestion(live, from) {
     const d = live[place], rows = (d?.rows || []).filter((r) => Date.parse(r.at) >= Date.parse(from)), last = d?.rows?.at(-1);
     const lv = (r) => CONG.indexOf(CONG_EN[r.congest] || r.congest);
     return `<div class="cy-cg"><p><b>${esc(place)}</b><span class="num">${last ? `${esc(CONG_EN[last.congest] || last.congest)}${last.ppl_min ? `, ${(last.ppl_min / 10000).toFixed(1)}~${(last.ppl_max / 10000).toFixed(1)}만 명` : ''} <small>${kst(last.at)}</small>` : '기록 없음'}</span></p>
-      <div class="cy-strip" role="img" aria-label="${esc(place)} 오늘 밤 혼잡도 ${rows.length}건">${rows.map((r) => { const k = lv(r); return `<i style="background:${k < 0 ? 'rgba(226,232,245,.08)' : CCOL[k]}" title="${kst(r.at)} ${esc(CONG_EN[r.congest] || r.congest)}"></i>`; }).join('') || '<span class="mute">오늘 밤 기록 없음</span>'}</div></div>`;
+      ${rows.length ? `<p class="cy-cnt num">${CONG.map((c, i) => { const n = rows.filter((r) => lv(r) === i).length; return `<span class="${n ? '' : 'mute'}"><i style="background:${CCOL[i]}"></i>${c} <b>${n}</b></span>`; }).join('')}</p>` : '<p class="cy-cnt mute">오늘 밤 기록 없음</p>'}</div>`;
   };
   return `<section class="cy-sec"><h2>실시간 혼잡도 <small>서울시 실시간 도시데이터, 5분 수집</small></h2>
     ${strip('성수카페거리')}${strip('인사동')}
-    <p class="cy-leg">${CONG.map((c, i) => `<span><i style="background:${CCOL[i]}"></i>${c}</span>`).join('')}</p></section>`;
+    <p class="cy-note">18시부터 5분 기록 건수</p></section>`;
 }
 function spillLine(d) {
   const sp = d?.spill, R = d?.rules?.spill;
@@ -125,18 +118,16 @@ function spillLine(d) {
 function sdot(d) {
   const seen = new Set(), rows = (d?.alleys || []).filter((a) => a.neighbor?.sdot && !seen.has(a.dong) && seen.add(a.dong));
   if (!rows.length) return '';
-  const lo = 30, hi = 70, X = (v) => ((Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * 100;
   return `<section class="cy-sec"><h2>밤 소음 <small>S-DoT 동 단위, 22~01시 평균</small></h2>
-    <ul class="cy-dots">${rows.map((a) => { const s = a.neighbor.sdot; return `<li><span class="l">${esc(a.dong)}</span><span class="tr"><i class="m50" style="left:${X(50)}%"></i><i class="pt" style="left:${X(s.mean)}%"></i></span><b class="num">${s.mean}dB</b><small class="num">50dB 넘은 시간 ${Math.round((s.over50 || 0) * 100)}%</small></li>`; }).join('')}</ul>
-    <p class="cy-note num">눈금 ${lo}~${hi}dB, 세로선 50dB. 센서 ${rows.map((a) => `${esc(a.dong)} ${a.neighbor.sdot.sensors}개`).join(', ')}</p></section>`;
+    <table class="cy-mini"><thead><tr><th class="l">동</th><th>평균</th><th>50dB 넘은 시간</th><th>센서</th></tr></thead><tbody>${rows.map((a) => { const s = a.neighbor.sdot; return `<tr><td class="l">${esc(a.dong)}</td><td class="num"><b>${s.mean}</b><small>dB</small></td><td class="num ${(s.over50 || 0) >= 0.3 ? 'cy-dn' : ''}">${Math.round((s.over50 || 0) * 100)}%</td><td class="num">${s.sensors}</td></tr>`; }).join('')}</tbody></table></section>`;
 }
 // 지금 활기를 세 자료의 몫으로. 없는 자료는 빼고 나머지 비중으로 나눈다 (서버 actOf 와 같다)
 const SRC = [['qr', '테이블 QR', '#F3E3C3'], ['city', '서울시 혼잡도', '#5b95e0'], ['sdot', 'S-DoT 소음', '#9AA5BC']];
 function mix(t, sel) {
   return `<section class="cy-sec"><h2>활기는 어디서 <small>지금 값을 세 자료의 몫으로</small></h2>
-    <ul class="cy-bars">${t.alleys.map((a) => { const src = a.src || {}, ks = SRC.filter(([k]) => src[k] != null), Wt = ks.reduce((s, [k]) => s + t.weights[k], 0) || 1;
-      return `<li class="${sel && sel !== 'all' && sel !== a.id ? 'dim' : ''}"><span class="l">${esc(short(a.name))}</span><span class="b">${ks.map(([k, l, c]) => `<i style="width:${((t.weights[k] * Math.max(0, Math.min(1, src[k]))) / Wt) * 100}%;background:${c}" title="${l}"></i>`).join('')}</span><b class="num">${Math.round((a.act || 0) * 100)}</b></li>`; }).join('')}</ul>
-    <p class="cy-leg">${SRC.map(([k, l, c]) => `<span><i style="background:${c}"></i>${l} ${Math.round(t.weights[k] * 100)}%</span>`).join('')}</p></section>`;
+    <table class="cy-mini"><thead><tr><th class="l">야장</th>${SRC.map(([k]) => `<th>${{ qr: '테이블 QR', city: '혼잡도', sdot: '소음' }[k]} <small>${Math.round(t.weights[k] * 100)}%</small></th>`).join('')}<th>활기</th></tr></thead><tbody>${t.alleys.map((a) => { const src = a.src || {}, ks = SRC.filter(([k]) => src[k] != null), Wt = ks.reduce((s, [k]) => s + t.weights[k], 0) || 1;
+      return `<tr class="${sel && sel !== 'all' && sel !== a.id ? 'dim' : ''}"><td class="l">${esc(short(a.name))}</td>${SRC.map(([k]) => `<td class="num">${src[k] == null ? '–' : Math.round(((t.weights[k] * Math.max(0, Math.min(1, src[k]))) / Wt) * 100)}</td>`).join('')}<td class="num"><b>${Math.round((a.act || 0) * 100)}</b></td></tr>`; }).join('')}</tbody></table>
+    <p class="cy-note">세 몫을 더하면 활기</p></section>`;
 }
 
 export function cityHtml({ t, d, live = {}, sel = 'all' }) {

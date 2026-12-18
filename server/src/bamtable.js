@@ -737,7 +737,28 @@ async function shopHome(env, shopId) {
     const base = await baseline(env);
     neighbor = { quiet: votes.find((x) => x.v === 'quiet')?.n || 0, noisy: votes.find((x) => x.v === 'noisy')?.n || 0, sdot: base.sdot?.[al.dong] || null, dong: al.dong };
   }
-  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null, seats: seatView((await seatsOf(env, [shopId]))[shopId]), orders: await ordersOf(env, shopId, day.toISOString()) });
+  return J({ promo: await promoOf(env, shopId), plans: PLANS, promoPrice: PROMO, shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null, seats: seatView((await seatsOf(env, [shopId]))[shopId]), orders: await ordersOf(env, shopId, day.toISOString()) });
+}
+
+// 홍보 신청 (12/19). 표 promos 는 손님 쓰레드의 migration 이 만든다 (손님 /api/now 가 state='on' 이고 기간 안인 것을 읽는다)
+// 표가 아직 없으면 화면은 "준비 중"으로 두고 깨지지 않는다. 결제는 없다
+async function promoOf(env, shopId) {
+  try {
+    const r = await env.DB.prepare("SELECT start_at, end_at FROM promos WHERE shop_id=? AND state='on' AND end_at>? ORDER BY at DESC LIMIT 1").bind(shopId, now()).first();
+    return { ready: true, on: !!r, until: r?.end_at || null };
+  } catch { return { ready: false, on: false, until: null }; }
+}
+async function promoEdit(env, shopId, body) {
+  const al = await env.DB.prepare('SELECT alley_id FROM alley_shops WHERE shop_id=?').bind(shopId).first();
+  if (!al) return J({ error: '참여 골목에 등록된 가게만 홍보할 수 있어요' }, 400);
+  if (typeof body.on !== 'boolean') return J({ error: '홍보를 켤지 끌지 골라 주세요' }, 400);
+  try {
+    const t = now();
+    await env.DB.prepare("UPDATE promos SET state='off' WHERE shop_id=? AND state='on'").bind(shopId).run();
+    if (body.on) await env.DB.prepare("INSERT INTO promos (id, shop_id, alley_id, state, start_at, end_at, at) VALUES (?,?,?,'on',?,?,?)")
+      .bind(rid('P'), shopId, al.alley_id, t, new Date(Date.now() + PROMO.days * 864e5).toISOString(), t).run();
+  } catch { return J({ error: '홍보 기능을 준비하고 있어요' }, 503); }
+  return J({ ok: true, promo: await promoOf(env, shopId) });
 }
 
 async function pledge(env, shopId, body) {
@@ -793,7 +814,7 @@ async function seatsEdit(env, shopId, body) {
 }
 
 // ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
-// 등록은 무료. 유료 도움은 요금을 정하지 않았고 관심만 받는다 (결제 없음)
+// 참여는 유료 요금제 (12/19 은수). 결제는 만들지 않고 요금 표시와 신청만 받는다. 단가는 아래 PLANS, PROMO 한 곳에서 바꾼다
 // 승인 전 신청은 손님 화면, 지도, 추천 어디에도 나오지 않는다 (join_requests 표에만 있다)
 // 누구나 남의 가게 이름으로 신청할 수 있어서, 승인과 현장 확인은 이름에 "(예시)"가 붙은 가게만 끝까지 간다. 실제 가게는 "본인 확인 뒤 처리"(held)로 멈춘다
 // 연락처, 사업자번호 같은 개인정보 칸은 없다. 신청할 수 있는 골목은 테이블을 내는 대회장 골목과 시범 골목뿐이다
@@ -802,6 +823,12 @@ export const HELPS = {
   setup: { ko: '야장 차리기 도움', sub: '테이블, 조명, 신고 서류를 함께 준비해요' },
   group: { ko: '단체 야장 도움', sub: '회식, 동호회 손님의 자리를 골목 테이블에 묶어 잡아요' }
 };
+// 요금 (원). null 이면 화면에 "단가 확정 전". 단가 파일이 오면 여기 숫자만 바꾼다
+export const PLANS = {
+  basic: { ko: '기본', price: null, per: '월', has: ['손님 앱 목록·지도에 우리 가게', '테이블 QR 손님 번호 확인', '골목 점수와 다음 주 테이블'] },
+  plus: { ko: '플러스', price: null, per: '월', has: ['기본 전부', '우리 가게 숫자 (이용 팀, 외국어 손님, 넘긴 손님)', '대기 서비스, 단체 야장 도움'] }
+};
+export const PROMO = { ko: '홍보', price: null, per: '7일', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요' };
 const JOIN_ID = /^J[0-9a-f]{12}$/;
 const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');
@@ -810,7 +837,7 @@ async function joinInfo(env) {
   const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'pilot' THEN 0 ELSE 1 END, id").all()).results;
   const alleys = [];
   for (const r of rows) { const l = await loopOf(env, r.id); if (l) alleys.push({ id: r.id, role: r.role, name: l.name, tables: l.tables, close_at: l.close_at, sittings: l.sittings, quiet: l.quiet, noisy: l.noisy, members: l.members }); }
-  return J({ alleys, promises: PROMISES, helps: HELPS, tables: JOIN_TABLES, close: JOIN_CLOSE, agree: JOIN_AGREE });
+  return J({ alleys, promises: PROMISES, helps: HELPS, plans: PLANS, tables: JOIN_TABLES, close: JOIN_CLOSE, agree: JOIN_AGREE });
 }
 async function joinShops(env, q) {
   q = cut(q, 20);
@@ -836,7 +863,9 @@ async function joinApply(env, body) {
     if (!Number.isInteger(tables) || tables < JOIN_TABLES[0] || tables > JOIN_TABLES[1]) return J({ error: `내놓을 테이블은 ${JOIN_TABLES[0]}~${JOIN_TABLES[1]}개예요` }, 400);
     if (!JOIN_CLOSE.includes(close)) return J({ error: '야장 마감 시각을 골라 주세요' }, 400);
     if (!JOIN_AGREE.every((k) => agree.has(k))) return J({ error: '참여하면 하는 일 세 가지에 모두 동의해 주세요' }, 400);
-    body = { ...body, hours: `테이블 ${tables}개, 마감 ${close}`, menu: [] };
+    const plan = body.plan == null ? 'basic' : String(body.plan);
+    if (!PLANS[plan]) return J({ error: '요금제를 골라 주세요' }, 400);
+    body = { ...body, hours: `테이블 ${tables}개, 마감 ${close}, 요금제 ${PLANS[plan].ko}`, menu: [] };
   }
   const menu = (Array.isArray(body.menu) ? body.menu : []).slice(0, 3).map((m) => {
     const ko = cut(m && m.ko, 30);
@@ -1076,7 +1105,7 @@ async function ask(env, body) {
 // 3분 체험(/tour/)에서 PIN 없이 여는 가상 가게 한 곳. 첫 화면 보기, 골목 데이터 보기(읽기만), 손님 번호 확인만 열고, 약속과 메뉴는 PIN이 있어야 한다.
 // PIN을 보냈다면 이 가게도 평소처럼 확인한다 (틀린 PIN은 401)
 const TOUR_SHOP = 'S99901';
-const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'data' && M === 'GET') || (what === 'confirm' && M === 'POST'));
+const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'data' && M === 'GET') || (what === 'confirm' && M === 'POST') || (what === 'promo' && M === 'POST'));
 
 export async function handle(env, request, url, body, { shopAuth }) {
   const p = url.pathname, M = request.method;
@@ -1136,7 +1165,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (p === '/api/report' && M === 'POST') return report(env, body);
   if (p === '/api/live') return liveSeries(env, url);
   if (p === '/api/feed') return feed(env, url);
-  const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu|seats|data)$/);
+  const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu|seats|data|promo)$/);
   if (m) {
     const shopId = m[1] || body.shop;
     const pin = request.headers.get('x-shop-pin');
@@ -1148,6 +1177,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
     if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);
     if (m[2] === 'menu' && M === 'POST') return menuEdit(env, shopId, body);
     if (m[2] === 'seats' && M === 'POST') return seatsEdit(env, shopId, body);
+    if (m[2] === 'promo' && M === 'POST') return promoEdit(env, shopId, body);
     if (m[2] === 'data' && M === 'GET') {
       const al = await env.DB.prepare('SELECT alley_id FROM alley_shops WHERE shop_id=?').bind(shopId).first();
       const d = al ? await alleyData(env, al.alley_id, shopId) : null;

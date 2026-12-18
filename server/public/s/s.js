@@ -41,13 +41,27 @@ function kinds(x) {
   return `<p class="foot" style="margin-top:0">손님 화면에 날씨 걱정 없이 앉을 수 있는지로 나가요</p>
     <div class="seatbtns kinds" role="group" aria-label="좌석 설비">${KINDS.map(([k, t, sub]) => `<button type="button" data-kind="${k}" aria-pressed="${x.kind === k}">${t}<small>${sub}</small></button>`).join('')}</div>`;
 }
+// 홍보 신청과 요금제 (결제 없음, 단가는 서버 PLANS·PROMO 한 곳)
+const price = (x) => (x?.price == null ? '단가 확정 전' : `${x.per} ${Number(x.price).toLocaleString('ko-KR')}원`);
+const mmdd = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(5, 10).replace('-', '/');
+function promoTab(d) {
+  const p = d.promo || {}, P = d.promoPrice || {};
+  return `<div class="mn-pro">
+      <p class="mn-pst"><span class="state ${p.on ? 'on' : 'off'}">${p.on ? `홍보 중 · ${mmdd(p.until)}까지` : '홍보 안 함'}</span><span class="num">${esc(price(P))}</span></p>
+      <p class="foot" style="margin:6px 0 10px">${esc(P.sub || '')}${P.days ? `, 한 번에 ${P.days}일` : ''}</p>
+      ${p.ready === false ? '<p class="foot">홍보 기능을 준비하고 있어요</p>' : p.on ? '<button class="btn sm ghost" type="button" data-promo="off">홍보 그만하기</button>' : '<button class="btn sm" type="button" data-promo="on">홍보해 주세요</button>'}
+    </div>
+    <h3 class="kicker" style="margin-top:16px">요금제 <span class="mn-k-sub">지금: 기본</span></h3>
+    <dl class="mn-plans">${Object.entries(d.plans || {}).map(([k, x]) => `<div class="${k === 'basic' ? 'cur' : ''}"><dt><b>${esc(x.ko)}</b><span class="num">${esc(price(x))}</span></dt><dd>${x.has.map(esc).join(' · ')}</dd></div>`).join('')}</dl>
+    <p class="foot" style="margin-top:6px">서울시 공식 앱에 실리는 가게예요. 결제는 담당자 확인 뒤 따로 안내해요</p>`;
+}
 function render() {
   if (!st.shop || !st.d) {
     $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 가게</p><h1>가게 확인</h1>
       <p>테이블 QR을 거쳐 온 손님의 번호를 확인하고, 약속과 메뉴를 관리해요.</p>
       <form class="field" id="login"><input name="shopid" placeholder="가게 번호 (예: S99901)" autocomplete="off" aria-label="가게 번호"><input name="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off" aria-label="PIN"><button class="btn">들어가기</button></form>
       ${st.msg ? `<p class="msg no">${esc(st.msg)}</p>` : ''}
-      <p class="foot">아직 참여 가게가 아니라면 <a class="backlink" href="/s/apply/">참여 신청 (무료)</a></p>
+      <p class="foot">아직 참여 가게가 아니라면 <a class="backlink" href="/s/apply/">참여 신청</a></p>
       <p class="foot"><a class="backlink" href="/">손님 지도로 돌아가기</a> <button type="button" class="xhelp" data-help>이 화면 안내</button></p>`;
     return;
   }
@@ -65,7 +79,7 @@ function render() {
       <div><dt>다음 주</dt><dd>${T ? `${L.tables}→<b>${T.tables}</b>${dn ? `<span class="${dn > 0 ? 'mn-up' : 'mn-dn'}">${dn > 0 ? '▲' : '▼'}</span>` : ''}` : '–'}</dd></div>
       <div><dt>소음 신고</dt><dd>${L ? `<b>${L.noisy}</b><small>건</small>` : '–'}</dd></div>
     </dl>`;
-  const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비']];
+  const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비'], ['promo', d.promo?.on ? '홍보 중' : '홍보·요금']];
   const tab = st.tab || 'menu';
   const body = {
     menu: `<ul class="menu-ed">${d.menu.map((m) => `<li><span>${esc(m.name_ko)}<small>${esc(m.name_en || '영어 이름 없음')}${m.solo ? ', 1인분' : ''}${m.src ? ', ' + esc(m.src) : ''}</small></span><span class="num">${esc(won(m.price))} ${st.rm === m.id ? `<button class="x no" type="button" data-rmok="${m.id}">지울게요</button><button class="x" type="button" data-rmx>취소</button>` : `<button class="x" type="button" data-rm="${m.id}">지우기</button>`}</span></li>`).join('') || '<li><span class="foot" style="margin:0">아직 메뉴가 없어요</span></li>'}</ul>
@@ -80,7 +94,8 @@ function render() {
       ${QR_SHOP.test(d.shop.id) ? `<img class="fromqr" src="/qr/from-${esc(d.shop.id)}.svg" alt="골목 테이블로 안내하는 QR" width="144" height="144">` : ''}
       <p class="fromurl num">${esc(fromUrl(d.shop.id))}</p>
       <p><button class="btn sm ghost" type="button" id="copyfrom">${st.copied ? '복사했어요' : '주소 복사'}</button></p>`,
-    kind: kinds(d.seats)
+    kind: kinds(d.seats),
+    promo: promoTab(d)
   }[tab];
   $('#main').innerHTML = `
     <header class="mn-hd"><p class="kicker"><b>밤테이블</b> 사장님${d.alley ? ', ' + esc(d.alley.name) : ''}</p><h1>${esc(d.shop.name)}</h1></header>
@@ -130,6 +145,8 @@ document.addEventListener('click', async (e) => {
   if (e.target.id === 'save') { st.where = 'manage'; try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
   if (e.target.id === 'copyfrom') { try { await navigator.clipboard.writeText(fromUrl(st.d.shop.id)); st.copied = true; render(); setTimeout(() => { st.copied = false; if (st.d) render(); }, 2000); } catch { getSelection().selectAllChildren($('.fromurl')); } return; }
   if (e.target.id === 'revert') { st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); return render(); }
+  const pb = e.target.closest('[data-promo]');
+  if (pb) { st.where = 'manage'; try { await api(`/api/bshop/${st.shop}/promo`, { on: pb.dataset.promo === 'on' }); st.ok = true; st.msg = pb.dataset.promo === 'on' ? '홍보를 시작했어요. 손님 앱 목록과 지도에 "홍보"로 보여요.' : '홍보를 껐어요.'; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
   const rm = e.target.closest('[data-rm]');
   if (rm) { st.rm = rm.dataset.rm; return render(); }
   if (e.target.closest('[data-rmx]')) { st.rm = null; return render(); }

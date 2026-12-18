@@ -38,10 +38,10 @@ export function nightHtml(a, r, n, extra = '') {
     ${line(a.act_line)}${extra}</section>`;
 }
 
-// 두 값을 나눈 막대 한 줄 (좋음은 초록, 아쉬움은 주황, 글자로도 적는다)
+// 두 값을 한 줄 숫자로 (화면 끝까지 뻗은 막대는 12/19 은수 요청으로 뺌)
 const split = (label, good, bad, gl, bl) => {
   const t = good + bad;
-  return `<li><span class="l">${label}</span><span class="b">${t ? `<i style="width:${(good / t) * 100}%;background:#0aac23"></i><i style="width:${(bad / t) * 100}%;background:#f18a59"></i>` : ''}</span><span class="v num">${t ? `${gl} <b>${good}</b> · ${bl} <b>${bad}</b>` : '아직 없음'}</span></li>`;
+  return `<li><span class="l">${label}</span><span class="v num">${t ? `${gl} <b>${good}</b> · ${bl} <b>${bad}</b>` : '아직 없음'}</span></li>`;
 };
 // 평가: 우리 가게 손님 평가(가입 가게만), 주민, 골목 유형
 export function rateHtml({ char, charMin, mine, quiet, noisy, again, qLabel = '이번 주' }) {
@@ -63,7 +63,6 @@ export function nextHtml({ tables, next, close, nextClose, parts, score, hold, n
   return `<section class="sec mn"><h2>다음 주 테이블 ${hold ? '<small>지금 추세로 본 예상</small>' : '<small>주간 마감 때 바뀜</small>'}</h2>
     <p class="mn-next num"><span>${tables}</span><i>→</i><b>${next}</b><small>개</small>${d ? `<em class="${d > 0 ? 'mn-up' : 'mn-dn'}">${d > 0 ? '▲ +' + d : '▼ −' + -d}</em>` : '<em class="mn-eq">그대로</em>'}</p>
     <p class="mn-close num">마감 ${esc(close)}${nextClose && nextClose !== close ? ` → <b>${esc(nextClose)}</b>` : ' 그대로'}</p>
-    <div class="mn-stk" role="img" aria-label="골목 점수 ${score ?? '계산 전'}">${P.map(([, v, , c]) => `<i style="width:${v || 0}%;background:${c}"></i>`).join('')}</div>
     <ul class="mn-leg num">${P.map(([l, v, m, c]) => `<li><i style="background:${c}"></i>${l} <b>${v ?? '–'}</b>/${m}</li>`).join('')}<li class="t">골목 점수 <b>${score == null ? '–' : Math.round(score)}</b></li></ul>
     <p class="foot" style="margin-top:8px">${rules ? `${rules.good}점 이상이면 +${rules.step ?? rules.tables}개, ${rules.keep}점 미만이면 −${rules.step ?? rules.tables}개.` : ''}${need ? ` 판정까지 손님 ${need}팀 더.` : ''}</p>
   </section>`;

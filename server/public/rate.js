@@ -63,6 +63,8 @@ export const AXT = {
     by: '由{n}則客人評價決定', rule: '一方達到50%即取該字。評價增加後可能改變。', grid: '8種巷弄類型', wait: '已有{n}則評價。再有{m}則就會出現類型。', foot: '評價會用於這條巷弄的特色和下週的餐桌分配（客人40分）' },
 };
 const AX = (lang) => AXT[lang] || AXT.en;
+// 유형 색 칸 위에 캐릭터 그림 (/char/{유형}.svg). 그림이 없으면 색 칸만 남는다. 이름은 옆 글자가 말하므로 alt는 비운다
+const sw = (k, cls = 'tysw') => `<span class="${cls}" style="--t:${TCOL[k]}" aria-hidden="true"><img src="/char/${k}.svg" alt="" onerror="this.remove()"></span>`;
 export const typeName = (k, lang) => { const i = TK.indexOf(k); return i < 0 ? '' : (T8[lang] || T8.en)[i] + AX(lang).suf; };
 export const typeLetters = (k, lang) => k.split('-').map((x) => AX(lang).sh[x]).join('·');
 export const axesKey = (a) => (a && Object.keys(AXK).every((k) => a[k]) ? `${a.s}-${a.c}-${a.g}` : null);
@@ -73,9 +75,9 @@ export function typeHtml(c, lang, alleyName, demo) {
   if (!c || !c.an) return '';
   const A = AX(lang);
   const bars = `<div class="tybars">${Object.keys(AXK).map((k) => `<span class="tyl">${esc(A.bar[AXK[k][0]])}</span><span class="tyb" aria-hidden="true"><i style="width:${Math.round((c.axes?.[k] ?? 0) * 100)}%"></i></span><span class="tyr">${esc(A.bar[AXK[k][1]])}</span>`).join('')}</div>`;
-  const grid = `<details class="tygrid"><summary>${esc(A.grid)}</summary><ul>${TK.map((k) => `<li style="--t:${TCOL[k]}"${k === c.type ? ' class="on"' : ''}><b>${esc(typeName(k, lang))}</b><small>${esc(typeLetters(k, lang))}</small></li>`).join('')}</ul></details>`;
+  const grid = `<details class="tygrid"><summary>${esc(A.grid)}</summary><ul>${TK.map((k) => `<li style="--t:${TCOL[k]}"${k === c.type ? ' class="on"' : ''}><img src="/char/${k}.svg" alt="" onerror="this.remove()"><b>${esc(typeName(k, lang))}</b><small>${esc(typeLetters(k, lang))}</small></li>`).join('')}</ul></details>`;
   if (!c.type) return `<section class="ty num"><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3><p class="tywait">${esc(fill(A.wait, { n: c.an, m: Math.max(1, 3 - c.an) }))}</p>${bars}${grid}</section>`;
-  return `<section class="ty num"><div class="tyhead"><span class="tysw" style="--t:${TCOL[c.type]}" aria-hidden="true"></span><div><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3>
+  return `<section class="ty num"><div class="tyhead">${sw(c.type)}<div><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3>
     <b>${esc(typeName(c.type, lang))}</b><small>${esc(typeLetters(c.type, lang))} · ${esc(fill(A.by, { n: c.an }))}</small></div></div>
     ${bars}<p class="tyrule">${esc(A.rule)}</p>${grid}</section>`;
 }
@@ -97,7 +99,7 @@ export function rateHtml(r, shops, lang, busy, alleyName = '') {
     ${Object.keys(AXK).map((x) => `<p>${esc(A[x])}</p><div class="rtb two ax" role="group" aria-label="${esc(A[x])}">${AXK[x].map((v) => b(`ax:${x}:${v}`, A[v], r.axes[x] === v)).join('')}</div>`).join('')}
     <p>${esc(R.again)}</p><div class="rtb two" role="group" aria-label="${esc(R.again)}">${b('again:1', R.yes, r.again === true)}${b('again:0', R.no, r.again === false)}</div>
     ${shops.length ? `<p>${esc(R.shop)}</p>${shops.map((s) => `<div class="rts"><span>${esc(s.name)}</span><div class="rtb" role="group" aria-label="${esc(s.name)}">${b(`s:${s.id}:1`, R.good, r.shops[s.id] === true)}${b(`s:${s.id}:0`, R.bad, r.shops[s.id] === false)}</div></div>`).join('')}` : ''}
-    ${k ? `<div class="mine"><span class="tysw" style="--t:${TCOL[k]}" aria-hidden="true"></span><b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b></div>` : ''}
+    ${k ? `<div class="mine">${sw(k)}<b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b></div>` : ''}
     <small class="rtfoot">${esc(A.foot)}</small>
     <button type="button" class="rtgo" data-rt="send" ${busy || !ready ? 'disabled' : ''}>${esc(busy ? R.sending : R.send)}</button></section>`;
 }
@@ -105,7 +107,7 @@ export function rateHtml(r, shops, lang, busy, alleyName = '') {
 export function minedHtml(k, same, lang) {
   if (!k) return '';
   const A = AX(lang);
-  return `<div class="mine num"><span class="tysw" style="--t:${TCOL[k]}" aria-hidden="true"></span><div><b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b>${same?.n ? `<small>${esc(fill(A.same, { n: same.n, p: same.p }))}</small>` : ''}</div></div>`;
+  return `<div class="mine num">${sw(k)}<div><b>${esc(fill(A.mine, { t: typeLabel(k, lang) }))}</b>${same?.n ? `<small>${esc(fill(A.same, { n: same.n, p: same.p }))}</small>` : ''}</div></div>`;
 }
 // 골목 캐릭터: 가장 많이 고른 꼬리표 이름 그대로, 근거 숫자와 함께. 기준 수 전에는 만들지 않는다
 export function charHtml({ rating: c, quiet, noisy }, lang, demo) {

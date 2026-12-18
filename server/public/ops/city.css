@@ -1,0 +1,109 @@
+/* 서울시 담당자 관제판 (city.js). 영훈 테마 변수와 Noto Sans KR 그대로. 상자 대신 선과 여백 */
+body:not(.screen) .shell { grid-template-areas: "hdr" "xw" "jn" "more"; }
+@media (min-width: 1100px) { body:not(.screen) .shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hdr" "xw" "jn" "more"; } }
+.cy { display: grid; gap: 22px; min-width: 0; }
+.cy h2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 700; margin: 0 0 12px; color: var(--ink); }
+.cy h2 small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.cy .num { font-variant-numeric: tabular-nums; }
+.cy .mute { color: var(--ink-3); }
+.cy-sec { min-width: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+.cy-note { font-size: 12px; color: var(--ink-2); margin: 10px 0 0; line-height: 1.6; }
+.cy-note i, .cy-leg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 4px 0 6px; vertical-align: -1px; }
+.cy-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-2); margin: 10px 0 0; }
+.cy-leg i { margin-left: 0; }
+.cy-up { color: #0aac23; } .cy-dn { color: #f18a59; } .cy-eq { color: var(--ink-3); font-weight: 400; }
+
+/* 맨 위 요약: 큰 숫자 하나 + 네 칸 */
+.cy-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; padding: 4px 0 2px; }
+.cy-cap { margin: 0 0 4px; font-size: 13px; color: var(--ink-2); }
+.cy-cap small { color: var(--ink-3); margin-left: 6px; }
+.cy-big { margin: 0; line-height: 1; white-space: nowrap; }
+.cy-big b { font-size: 44px; font-weight: 700; color: var(--lamp); letter-spacing: -0.02em; }
+.cy-big small { font-size: 16px; color: var(--ink-2); margin-left: 4px; }
+.cy-kpi { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 36px; margin: 0; }
+.cy-kpi dt { font-size: 12px; color: var(--ink-2); }
+.cy-kpi dd { margin: 2px 0 0; font-size: 22px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.cy-kpi dd i { font-style: normal; color: var(--ink-3); margin: 0 2px; }
+.cy-kpi dd small { font-size: 12px; font-weight: 400; color: var(--ink-3); margin-left: 6px; }
+
+/* 비교표: 숫자 오른쪽 정렬, 가로선 대신 여백 */
+.cy-scroll { overflow-x: auto; }
+.cy-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cy-t th { text-align: right; font-weight: 400; font-size: 12px; color: var(--ink-3); padding: 0 0 8px 14px; white-space: nowrap; }
+.cy-t th small { font-size: 11px; }
+.cy-t th.l, .cy-t td.nm { text-align: left; }
+.cy-t td { text-align: right; padding: 10px 0 10px 14px; white-space: nowrap; color: var(--ink-2); vertical-align: middle; }
+.cy-t tbody tr { cursor: pointer; }
+.cy-t tbody tr + tr td { border-top: 1px solid var(--line); }
+.cy-t tr.on td { background: rgba(255, 255, 255, 0.04); }
+.cy-t tr.dim td { opacity: .45; }
+.cy-t td b { color: var(--ink); font-weight: 600; }
+.cy-t td i { font-style: normal; color: var(--ink-3); margin: 0 1px; }
+.cy-t td small { display: block; font-size: 11px; color: var(--ink-3); }
+.cy-t .rk { font-size: 16px; font-weight: 700; color: var(--ink); text-align: left; padding-left: 0; width: 2em; }
+.cy-t .mv { text-align: left; padding-left: 0; width: 2.5em; font-size: 12.5px; }
+.cy-t .nm b { font-size: 14.5px; }
+.cy-t .nm .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+.cy-t .nm em { font-style: normal; font-size: 11px; color: var(--ink-2); border: 1px dashed var(--line-2); border-radius: 5px; padding: 0 5px; margin-left: 8px; }
+.cy-t .nm small { margin: 3px 0 0 17px; font-size: 12px; }
+.cy-t .ac .acw { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.cy-t .ac b { font-size: 16px; }
+.cy-t .seat { display: block; font-size: 11.5px; color: var(--c); margin-top: 2px; }
+.cy-t .seat::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c); margin-right: 4px; vertical-align: 1px; }
+.cy-t td.sc b { margin-left: 8px; }
+.cy-t td.sc small { display: inline; margin-left: 4px; }
+.cy-stk { display: inline-flex; width: 100px; height: 7px; border-radius: 4px; background: rgba(226, 232, 245, 0.07); overflow: hidden; vertical-align: middle; gap: 2px; }
+.cy-stk i { display: block; height: 100%; margin: 0; }
+.cy-t td.nx b { font-size: 15px; }
+.cy-t td.nx b.cy-up, .cy-t td.nx b.cy-dn { font-size: 12px; margin-left: 4px; }
+.cy-t td.nx b.cy-up { color: #0aac23; } .cy-t td.nx b.cy-dn { color: #f18a59; }
+
+/* 추세 두 칸, 공공데이터 세 칸 */
+.cy-two, .cy-three { display: grid; gap: 22px 32px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .cy-two { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .cy-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cy-part { margin: 8px 0 -10px !important; font-size: 13px !important; color: var(--ink-2) !important; font-weight: 600 !important; }
+.cy-line { width: 100%; height: auto; display: block; }
+.cy-line .ax { fill: var(--ink-3); font-size: 11px; }
+.cy-line .lb { fill: var(--ink); font-size: 12.5px; }
+.cy-bins { display: flex; align-items: flex-end; gap: 2px; height: 150px; padding-bottom: 18px; position: relative; }
+.cy-bins .c { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; height: 100%; position: relative; gap: 1px; }
+.cy-bins .c i { display: block; border-radius: 2px 2px 0 0; min-height: 2px; }
+.cy-bins .c em { position: absolute; bottom: -18px; left: 0; font-style: normal; font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.cy-cg { margin-bottom: 12px; }
+.cy-cg p { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
+.cy-cg p b { color: var(--ink); }
+.cy-cg p small { color: var(--ink-3); margin-left: 4px; }
+.cy-strip { display: flex; gap: 2px; height: 16px; }
+.cy-strip i { flex: 1; border-radius: 2px; min-width: 2px; }
+.cy-strip .mute { font-size: 12px; }
+.cy-dots { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cy-dots li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-2); }
+.cy-dots li small { grid-column: 2 / 4; font-size: 11.5px; color: var(--ink-3); }
+.cy-dots b { color: var(--ink); font-weight: 600; }
+.cy-dots .tr { position: relative; height: 14px; }
+.cy-dots .tr::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: rgba(226, 232, 245, 0.1); border-radius: 1px; }
+.cy-dots .m50 { position: absolute; top: 0; width: 1px; height: 14px; background: var(--ink-3); }
+.cy-dots .pt { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px #1A2234; }
+.cy-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cy-bars li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 2.2em; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.cy-bars li.dim { opacity: .35; }
+.cy-bars .b { display: flex; gap: 2px; height: 8px; border-radius: 4px; background: rgba(226, 232, 245, 0.07); overflow: hidden; }
+.cy-bars .b i { display: block; height: 100%; }
+.cy-bars b { color: var(--ink); text-align: right; font-weight: 600; }
+
+/* 운영 도구: 접어 둔다 */
+details.jn summary span { color: var(--ink-3); margin-left: 8px; font-size: 12px; }
+details.jn[open] { display: grid; gap: 12px; }
+details.jn .sec { margin-top: 10px; }
+
+@media (max-width: 700px) {
+  .cy-kpi { grid-template-columns: repeat(2, auto); gap: 10px 28px; }
+  .cy-t th:nth-child(n+5):not(:last-child), .cy-t td:nth-child(n+5):not(:last-child) { display: none; }
+  .cy-t .nm em { display: none; }
+  .cy-line .ax { font-size: 17px; } .cy-line .lb { font-size: 14px; }
+  .cy-t .mv, .cy-t th:nth-child(2) { display: none; }
+  .cy-t td.nx b.cy-up, .cy-t td.nx b.cy-dn, .cy-t td.nx b.cy-eq { display: block; margin: 2px 0 0; }
+  .cy-spark { display: none; }
+  .cy-t td, .cy-t th { padding-left: 10px; }
+}
+body:not(.screen) details.jn { grid-area: jn; }

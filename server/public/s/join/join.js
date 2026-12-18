@@ -1,5 +1,6 @@
 // 가게 참여 (공급자 플랫폼): 골목 테이블 정보, 무료 등록 신청, 유료 도움 관심, 내 신청 상태
-import { towerHtml, towerTabs } from '/tower.js';
+import { towerTabs } from '/tower.js';
+import { nightHtml, rateHtml, nextHtml } from '/s/mine.js';
 // 로그인 없이 낸다. 승인 전 신청은 손님 화면에 나오지 않는다. 연락처는 받지 않는다
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -54,19 +55,24 @@ function render() {
   const foot = `<p class="foot">이미 참여 중이면 <a class="backlink" href="/s/">가게 화면</a>, 둘러보기만 하려면 <a class="backlink" href="/s/?demo=1">예시 가게 화면</a></p>`;
   if (APPLY) {
     $('#main').innerHTML = `
-    <p class="kicker jtop"><span><b>밤테이블</b> 사장님</span><a class="backlink" href="/s/join/">관제판</a></p>
+    <p class="kicker jtop"><span><b>밤테이블</b> 사장님</span><a class="backlink" href="/s/join/">미리 보기</a></p>
     <h1 class="aph">달빛야장 참여 신청</h1><p class="apsub">무료 · 서울시 담당자가 확인하면 다음 주부터</p>
     ${mine()}${form()}${foot}`;
     return;
   }
-  const t = st.tower;
+  // 사장님 둘러보기: 서울시 비교표 대신, 야장 하나를 골라 가입하면 보게 될 화면 그대로 (12/19 나눔)
+  const t = st.tower, a = t ? (t.alleys.find((x) => x.id === st.tsel) || t.alleys.find((x) => x.id === t.rank[0]?.id) || t.alleys[0]) : null;
   $('#main').innerHTML = `
-    <header class="twh"><b class="ttl">밤테이블</b><span class="sub">공급자 관제판</span>${t ? `<span class="lv num"><i></i>${new Date(Date.parse(t.at) + 9 * 3600e3).toISOString().slice(11, 16)} 실시간</span>${towerTabs(t, st.tsel)}` : ''}<span class="sp"></span>
-      <span class="who">서울시 담당자 · 가입 사장님 같은 화면<em>상상플래닛은 시연 기록</em></span><a href="/s/apply/">참여 신청</a></header>
-    ${t ? towerHtml(t, st.tsel) : `<p class="empty">${st.msg ? esc(st.msg) : '불러오는 중'}</p>`}
-    <section class="pn lockp"><h3>가입 가게만 <small>우리 가게 숫자</small></h3>
-      <div class="tiles locked">${['우리 가게 이용', '골목 안 몫', '이용 순위', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님'].map((t) => `<div class="tile"><b class="num">🔒</b><span>${t}</span></div>`).join('')}</div>
-      <p class="jacts"><a class="btn" href="/s/apply/">무료 가입</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
+    <p class="kicker jtop"><span><b>밤테이블</b> 사장님</span><a class="backlink" href="/s/apply/">참여 신청</a></p>
+    <h1 class="aph">우리 야장 미리 보기</h1><p class="apsub">가입하면 이 숫자에 우리 가게 숫자가 더해져요</p>
+    ${t ? `${towerTabs({ alleys: t.alleys.filter((x) => x.id) }, a.id).replace(/<button type="button" data-tw="all"[^>]*>[^<]*<\/button>/, '')}
+      ${nightHtml(a, t.rank.find((x) => x.id === a.id), t.alleys.length)}
+      ${rateHtml({ char: a.char, charMin: t.char_min, quiet: a.quiet, noisy: a.noisy })}
+      ${nextHtml({ tables: a.tables, next: a.next_tables, close: a.close_at, nextClose: a.next_close, parts: a.parts, score: a.score, hold: a.hold, rules: t.rules })}`
+      : `<p class="empty">${st.msg ? esc(st.msg) : '불러오는 중'}</p>`}
+    <section class="sec"><h2>가입 가게만 <small>우리 가게 숫자</small></h2>
+      <dl class="stats num locked">${['이번 주 이용 팀', '골목 안 몫', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님', '골목 안 손님 화면 순서'].map((x) => `<div><dt>${x}</dt><dd aria-label="가입하면 보여요">🔒</dd></div>`).join('')}</dl>
+      <p class="jacts" style="margin-top:14px"><a class="btn" href="/s/apply/">무료 가입</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
     </section>
     ${foot}`;
 }
@@ -101,7 +107,7 @@ async function loadData(id) {
 }
 document.addEventListener('click', async (e) => {
   const tw = e.target.closest('[data-tw]');
-  if (tw) { st.tsel = st.tsel === tw.dataset.tw && tw.dataset.tw !== 'all' ? 'all' : tw.dataset.tw; return render(); }
+  if (tw) { st.tsel = tw.dataset.tw; return render(); }
   const da = e.target.closest('[data-dalley]');
   if (da) return loadData(da.dataset.dalley);
   const sh = e.target.closest('[data-shop]');

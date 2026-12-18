@@ -351,7 +351,7 @@ async function towerView(env, d = new Date()) {
   }
   // 손님 첫 화면과 같은 값(nowRows): 앉은 테이블, 잔여석, 자리 단계, 활기(QR 0.6 + 서울시 혼잡도 0.25 + S-DoT 0.15)
   const nw = await nowRows(env), byId = Object.fromEntries(nw.alleys.map((x) => [x.id, x]));
-  for (const x of alleys) { const n = byId[x.id]; if (n) Object.assign(x, { occupied: n.seated, free: n.free, seat: n.seat, act: n.act, parts: { ...x.parts }, src: n.parts, owner: n.owner }); }
+  for (const x of alleys) { const n = byId[x.id]; if (n) Object.assign(x, { occupied: n.seated, free: n.free, seat: n.seat, act: n.act, parts: { ...x.parts }, src: n.parts, owner: n.owner, char: n.char }); }
   // 활기 흐름: 18시부터 30분마다, 그 시각에 손님 화면이 냈을 활기 (같은 actOf)
   const lives = await ifTable(async () => (await env.DB.prepare("SELECT congest, at FROM live WHERE place=? AND at LIKE '%T%' AND at>=? ORDER BY at").bind('성수카페거리', new Date(from.getTime() - NOW.city_min * 60e3).toISOString()).all()).results, []);
   const marks = []; for (let t = from.getTime() + 30 * 60e3; t < d.getTime(); t += 30 * 60e3) marks.push(t); marks.push(d.getTime());
@@ -368,7 +368,7 @@ async function towerView(env, d = new Date()) {
   const order = nw.alleys.map((x) => x.id).filter((id) => alleys.some((a) => a.id === id));
   const baseOrder = [...alleys].sort((x, y) => y.act - x.act || y.free - x.free).map((x) => x.id);
   const rank = order.map((id, i) => { const x = alleys.find((a) => a.id === id); return { id, rank: i + 1, base: baseOrder.indexOf(id) + 1, seat: x.seat, free: x.free }; });
-  return { weights: NOW.w, city: nw.city, at: d.toISOString(), from: from.toISOString(), bin_min: TOWER.bin_min, recent_min: TOWER.recent_min, rules: { good: RULES.grade.good, keep: RULES.grade.keep, step: RULES.step.tables }, alleys, rank, bins };
+  return { weights: NOW.w, city: nw.city, char_min: RULES.min_data.ratings, at: d.toISOString(), from: from.toISOString(), bin_min: TOWER.bin_min, recent_min: TOWER.recent_min, rules: { good: RULES.grade.good, keep: RULES.grade.keep, step: RULES.step.tables }, alleys, rank, bins };
 }
 
 async function alleyData(env, alleyId, shopId = null) {

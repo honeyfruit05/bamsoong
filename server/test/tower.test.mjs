@@ -39,7 +39,7 @@ assert.equal(t1.bins.reduce((s, b) => s + (b.n.DEMO || 0), 0), demo0.tables + 1,
 // 손님 첫 화면(/api/now)과 같은 값: 순서, 잔여석, 활기
 const now = (await call('GET', '/api/now')).json;
 assert.deepEqual(t1.rank.map((x) => x.id), now.alleys.map((x) => x.id), '손님 화면과 같은 순서');
-for (const x of now.alleys) { const y = t1.alleys.find((a) => a.id === x.id); assert.equal(y.free, x.free); assert.equal(y.seat, x.seat); assert.equal(y.act, x.act); }
+for (const x of now.alleys) { const y = t1.alleys.find((a) => a.id === x.id); assert.equal(y.free, x.free); assert.equal(y.seat, x.seat); assert.equal(y.act, x.act); assert.deepEqual(y.char, x.char); }
 // 활기 흐름의 마지막 점은 지금 활기와 같다
 assert.equal(d1.act_line.at(-1).act, d1.act); assert.equal(d1.act, actOf(d1.src));
 console.log('tower ok');

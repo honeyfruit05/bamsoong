@@ -73,7 +73,7 @@ function render() {
       ${nextHtml({ tables: a.tables, next: a.next_tables, close: a.close_at, nextClose: a.next_close, parts: a.parts, score: a.score, hold: a.hold, rules: t.rules })}`
       : `<p class="empty">${st.msg ? esc(st.msg) : '불러오는 중'}</p>`}
     <section class="sec"><h2>가입 가게만 <small>우리 가게 숫자</small></h2>
-      <dl class="stats num locked">${['이번 주 이용 팀', '골목 안 몫', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님', '골목 안 손님 화면 순서'].map((x) => `<div><dt>${x}</dt><dd aria-label="가입하면 보여요">🔒</dd></div>`).join('')}</dl>
+      <dl class="stats num locked">${['이번 주 이용 팀', '골목 안 몫', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님', '골목 안 손님 화면 순서'].map((x) => `<div><dt>${x}</dt><dd class="lk">가입 후</dd></div>`).join('')}</dl>
       <p class="jacts" style="margin-top:14px"><a class="btn" href="/s/apply/">참여 신청</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
     </section>
     ${foot}`;

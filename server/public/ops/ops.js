@@ -88,7 +88,7 @@ function render() {
         ${a.venue ? venue(a, d.venue) : ''}${dalbit()}${compare(d)}${liveSec()}${foreign(d, a)}${qr(a)}${rules(d.rules)}
         <p class="foot">${d.sources.map((x) => `${esc(x.name)}, ${esc(x.period)}: ${esc(x.use)}`).join('<br>')}</p>
       </details>`
-    : towerHtml({ t: T, d, live: st.live, sel: st.tsel });
+    : towerHtml({ t: T, d, live: st.live, sel: st.tsel, streets: st.AL?.streets });
   $('#panel').innerHTML = `<div class="xw tq-shell">
     <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
       ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}

@@ -284,6 +284,21 @@ async function waysOf(env, a, since, sittings) {
 // ---------- 골목 데이터판 (2026-12-18) ----------
 // 손님이 남긴 기록(테이블 QR, 가게 확인, 골목 평가, 주민 평가, 들어온 길)을 서울시 성적표와 같은 계산으로 모아 보여 준다
 // 권한: 누구나 골목 합계만, 가입 가게(PIN)는 우리 가게 숫자까지, 다른 가게는 이름 없이 분포만. 담당자는 성적표에서 전부 본다
+// 손님 테이블 메뉴의 추천 순서와, 사장님이 누른 잔여석이 그 순서를 얼마나 바꿨는지 (tableMenu와 같은 정렬)
+// base: 잔여석이 없을 때의 순서(메뉴 있는 곳, 가까운 곳), rank: 지금 순서. 가게 이름은 손님 화면에 그대로 보이는 값이라 내려 준다 (이용 수는 붙이지 않는다)
+async function rankOf(env, a) {
+  const mem = (await members(env, a.id)).filter((m) => m.badge === 'on');
+  const ids = mem.map((m) => m.id);
+  const seats = await seatsOf(env, ids);
+  const nMenu = ids.length ? Object.fromEntries((await env.DB.prepare(`SELECT shop_id, COUNT(*) n FROM menu_items WHERE shop_id IN (${ids.map(() => '?').join(',')}) GROUP BY shop_id`).bind(...ids).all()).results.map((r) => [r.shop_id, r.n])) : {};
+  const rows = mem.map((m) => ({ id: m.id, name: m.name, seat: seatNow(seats[m.id]), menu: nMenu[m.id] || 0, walk_m: dist(m, a) }));
+  const baseCmp = (x, y) => (y.menu > 0) - (x.menu > 0) || x.walk_m - y.walk_m;
+  const base = [...rows].sort(baseCmp).map((r) => r.id);
+  const now = [...rows].sort((x, y) => seatRank(x.seat) - seatRank(y.seat) || baseCmp(x, y));
+  const seatCount = Object.fromEntries(['free', 'some', 'few', 'full', 'stale', 'none'].map((k) => [k, 0]));
+  for (const r of rows) seatCount[r.seat || 'none']++;
+  return { rank: now.map((r, i) => ({ id: r.id, name: r.name, seat: r.seat, menu: r.menu, walk_m: r.walk_m, rank: i + 1, base: base.indexOf(r.id) + 1 })), seat_count: seatCount };
+}
 async function alleyData(env, alleyId, shopId = null) {
   const a = await env.DB.prepare("SELECT * FROM alleys WHERE id=? AND role IN ('demo','pilot','reference')").bind(String(alleyId || '')).first();
   if (!a) return null;
@@ -302,7 +317,8 @@ async function alleyData(env, alleyId, shopId = null) {
     timeline: s.timeline,
     score: { now: s.score, grade: s.grade, trend: s.trend.score, parts: { guest: s.trend.guest, neighbor: s.trend.neighbor, promise: s.trend.promise }, next: s.trend.provisional ? { tables: s.trend.tables, close_at: s.trend.close_at, provisional: true, need: s.trend.need } : { ...s.next, provisional: false } },
     weeks,
-    shops: { n: visits.length, visits }   // 가게별 이용 수 분포 (이름 없음)
+    shops: { n: visits.length, visits },   // 가게별 이용 수 분포 (이름 없음)
+    ...(await rankOf(env, a))
   };
   if (shopId) {
     const me = s.shops.find((x) => x.id === shopId);

@@ -28,3 +28,15 @@
 .steps li i { font-style: normal; width: 18px; flex: none; text-align: center; }
 .steps li.done { color: var(--ink-2); }
 .steps li.now { color: var(--ink); font-weight: 600; }
+/* 관제판은 넓게, 가입 신청은 읽기 좋은 폭으로 */
+.paper.join { max-width: 1120px; }
+.join .kicker { margin-bottom: 10px; }
+.join .sec, .join .lockp, .join .offers { max-width: 1120px; }
+.join .lockp, .join .offers { margin-top: 6px; }
+.join #jf, .join .sec:has(#jf), .join .sec:has(.steps) { max-width: 560px; }
+.tiles.locked b { font-size: 18px; opacity: 0.55; }
+.jacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.jacts .btn { display: inline-flex; align-items: center; height: 42px; font-size: 15px; text-decoration: none; }
+.chipsr { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipsr span { font-size: 12.5px; padding: 4px 9px; border-radius: 8px; border: 1px solid rgba(143, 217, 168, 0.4); color: #8FD9A8; }
+.chipsr span.paid { border-color: var(--line-2); color: var(--ink-2); }

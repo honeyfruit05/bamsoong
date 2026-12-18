@@ -53,32 +53,17 @@ function render() {
   const I = st.info;
   if (!I) { $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 사장님</p><h1>골목 테이블, 우리 가게도</h1><p>${st.msg ? esc(st.msg) : '불러오는 중'}</p>`; return; }
   $('#main').innerHTML = `
-    <p class="kicker"><b>밤테이블</b> 사장님</p>
-    <h1>손님이 남긴 기록, 서울시와 같은 숫자</h1>
-    <p class="lead">테이블 QR, 가게 확인, 골목 평가, 주민 평가가 한 판에 모여요. 서울시 담당자와 가입한 사장님이 같은 숫자를 봐요. 가입은 무료예요.</p>
+    <p class="kicker"><b>밤테이블</b> 공급자 플랫폼</p>
     ${mine()}
-    <section class="sec"><h2>골목 데이터 <small>누구나 보는 골목 합계</small></h2>
-      <div class="dalleys" role="group" aria-label="골목">${I.alleys.map((a) => `<button type="button" data-dalley="${esc(a.id)}" aria-pressed="${a.id === st.dsel}">${esc(a.name)}</button>`).join('')}</div>
-      ${st.data ? dataHtml(st.data) : '<p class="foot">불러오는 중</p>'}
+    <div class="dalleys" role="group" aria-label="골목">${I.alleys.map((a) => `<button type="button" data-dalley="${esc(a.id)}" aria-pressed="${a.id === st.dsel}">${esc(a.name)}</button>`).join('')}</div>
+    ${st.data ? dataHtml(st.data) : '<p class="empty">불러오는 중</p>'}
+    <section class="pn lockp"><h3>가입 가게만 <small>우리 가게 숫자</small></h3>
+      <div class="tiles locked">${['우리 가게 이용', '골목 안 몫', '이용 순위', '외국어 손님', '좋았어요:아쉬워요', '넘긴 손님'].map((t) => `<div class="tile"><b class="num">🔒</b><span>${t}</span></div>`).join('')}</div>
+      <p class="jacts"><a class="btn" href="#jf">무료 가입</a> <a class="btn ghost" href="/s/?demo=1">예시 가게로 보기</a></p>
     </section>
-    <section class="sec"><h2>가입하면 더 보여요 <small>우리 가게 숫자</small></h2>
-      <ul class="dlock">
-        <li>우리 가게를 이용한 테이블 손님 수와 골목 안 몫, 순위</li>
-        <li>시간대별 우리 가게 이용</li>
-        <li>우리 가게 외국어 손님 비율</li>
-        <li>손님 좋았어요, 아쉬워요와 약속 신고</li>
-        <li>우리 넘김 주소로 골목 테이블에 앉은 손님 수</li>
-      </ul>
-      <p class="foot">다른 가게 이름은 가입 가게에게도 보이지 않아요. <a class="backlink" href="/s/?demo=1">예시 가게로 미리 보기</a></p>
+    <section class="pn offers"><h3>무료 <small>유료 도움은 시범 뒤 요금 결정</small></h3>
+      <p class="chipsr"><span>약속 배지</span><span>손님 확인</span><span>넘김 주소</span><span>잔여석 추천 반영</span>${Object.values(I.helps).map((h) => `<span class="paid">${esc(h.ko)}</span>`).join('')}</p>
     </section>
-    <section class="sec"><h2>무료로 되는 것</h2><ul class="offer">
-      <li>약속 가게 배지<span class="free">무료</span><small>테이블 손님 화면에 우리 메뉴와 가격이 영어로 올라가요</small></li>
-      <li>테이블 손님 확인<span class="free">무료</span><small>손님이 보여 주는 4자리 번호를 넣으면 골목 점수에 들어가요</small></li>
-      <li>넘김 주소<span class="free">무료</span><small>자리가 없을 때 손님을 가까운 골목 테이블로 보내요</small></li>
-    </ul></section>
-    <section class="sec"><h2>유료 도움 <small>시범 운영 뒤 요금을 정해요</small></h2><ul class="offer">
-      ${Object.values(I.helps).map((h) => `<li>${esc(h.ko)}<small>${esc(h.sub)}</small></li>`).join('')}
-    </ul></section>
     ${form()}
     <p class="foot">이미 참여 중이면 <a class="backlink" href="/s/">가게 화면</a>, 둘러보기만 하려면 <a class="backlink" href="/s/?demo=1">예시 가게 화면</a></p>`;
 }

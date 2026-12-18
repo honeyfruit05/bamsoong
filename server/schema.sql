@@ -125,6 +125,9 @@ CREATE TABLE IF NOT EXISTS sittings (id TEXT PRIMARY KEY, alley_id TEXT NOT NULL
 CREATE INDEX IF NOT EXISTS sittings_alley ON sittings (alley_id, at);
 CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, sitting_id TEXT NOT NULL, shop_id TEXT NOT NULL, alley_id TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_alley ON visits (alley_id, at);
+CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, sitting_id TEXT NOT NULL, shop_id TEXT NOT NULL, alley_id TEXT NOT NULL, items TEXT NOT NULL, total INTEGER, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS orders_shop ON orders (shop_id, at);
+CREATE INDEX IF NOT EXISTS orders_sitting ON orders (sitting_id);
 CREATE TABLE IF NOT EXISTS votes (alley_id TEXT NOT NULL, voter TEXT NOT NULL, day TEXT NOT NULL, v TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (alley_id, voter, day));
 CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, alley_id TEXT NOT NULL, shop_id TEXT NOT NULL, k TEXT NOT NULL, guest TEXT, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS weeks (alley_id TEXT NOT NULL, week TEXT NOT NULL, score REAL, guest REAL, neighbor REAL, promise REAL, tables INTEGER, close_at TEXT, detail TEXT, PRIMARY KEY (alley_id, week));

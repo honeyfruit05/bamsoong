@@ -614,14 +614,14 @@ input, textarea { font: inherit; color: inherit; }
 .ngs::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin: 0 5px 1px 0; vertical-align: middle; }
 .ngs.s-free { color: #8FD9A8; } .ngs.s-some, .ngs.s-few { color: #FFB347; } .ngs.s-full, .ngs.s-none { color: var(--ink-2); }
 .ngm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
-.ngbar { width: 64px; height: 4px; border-radius: 2px; background: rgba(243, 244, 245, 0.14); overflow: hidden; }
-.ngbar i { display: block; height: 100%; background: var(--lamp); border-radius: 2px; }
+.ngbar { width: 84px; height: 9px; border-radius: 5px; background: rgba(243, 244, 245, 0.12); overflow: hidden; }
+.ngbar i { display: block; height: 100%; background: var(--t, var(--lamp)); border-radius: 5px; box-shadow: 0 0 10px color-mix(in srgb, var(--t, #FFD9A0) 55%, transparent); }
 .ngm b { font-weight: 600; color: var(--ink); }
 .ngm .meta { margin: 0; }
 .ng.full .ngn, .ng.full .ngi { color: var(--ink-3); }
 .ngc { font-family: var(--name); font-size: 14px; color: var(--lamp-ink); margin-top: 3px; }
 .ngw { font-size: 12px; color: var(--ink-3); margin-top: 3px; }
-.nggo { display: block; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--lamp); color: #1a1408; font-weight: 600; text-align: center; text-decoration: none; box-shadow: var(--glow); }
+.nggo { display: block; width: 100%; font-size: 16px; line-height: 1.35; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--lamp); color: #1a1408; font-weight: 600; text-align: center; text-decoration: none; box-shadow: var(--glow); }
 .ngact { display: flex; gap: 8px; margin-top: 10px; }
 .ngact .act { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line-2); border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 14px; }
 .ngqr { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
@@ -732,3 +732,50 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 .qres small { font-size: 12px; color: var(--ink-2); }
 .qres .none { padding: 10px; font-size: 13px; color: var(--ink-2); }
 @media (min-width: 720px) { .qres { left: 20px; right: auto; width: 440px; top: 72px; } }
+
+/* 자리 잡기 (시연) 창: 안내창과 같은 판 */
+.intro-how { margin: -2px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); font-size: 13.5px; line-height: 1.55; color: var(--ink-2); word-break: keep-all; overflow-wrap: break-word; }
+.hold-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.hold-top h2 { margin: 0; font-family: var(--name); font-size: 20px; line-height: 1.3; color: var(--ink); word-break: keep-all; overflow-wrap: break-word; min-width: 0; }
+.hold-top .ngs { flex: none; }
+.hold-h { display: grid; gap: 2px; min-width: 0; }
+.hold-h small { font-size: 12.5px; color: var(--ink-2); }
+.hold-demo { margin: -6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-3, var(--ink-2)); word-break: keep-all; overflow-wrap: break-word; }
+.hold-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.hold-pick button { min-height: 42px; padding: 4px 6px; border-radius: 11px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); font-size: 14.5px; color: var(--ink-2); line-height: 1.25; }
+.hold-pick button[aria-checked='true'] { border-color: #E8D6AE; color: #141B2A; background: #E8D6AE; font-weight: 600; }
+.hold-ok { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+.hold-ok svg { flex: none; color: #8FD9A8; }
+.hold-sub { margin: -6px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.5; }
+.hold-go { display: grid; place-items: center; text-decoration: none; }
+.hold-x { height: 40px; border-radius: 12px; font-size: 14.5px; color: var(--ink-2); }
+/* 테이블 주문: 수량, 보내기, 보낸 뒤 */
+.menu.ordering li { align-items: center; }
+.menu.ordering .mn { flex: 1; min-width: 0; }
+.qty { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; }
+.qty button { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.04); color: var(--ink); font-size: 18px; line-height: 1; }
+.qty button:disabled { opacity: 0.35; }
+.qty b { min-width: 20px; text-align: center; font-size: 15px; }
+.osend { margin-top: 10px; display: grid; gap: 6px; }
+.osend .go { width: 100%; height: 46px; border-radius: 13px; font-size: 15.5px; font-weight: 600; }
+.osend p, .odone p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); word-break: keep-all; overflow-wrap: break-word; }
+.odone { margin-top: 10px; padding: 12px; border-radius: 14px; background: rgba(143, 217, 168, 0.08); border: 1px solid rgba(143, 217, 168, 0.35); display: grid; gap: 6px; }
+.odone .ook { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.odone .ook svg { color: #8FD9A8; flex: none; }
+.odone .oitems { color: var(--ink); font-size: 13.5px; }
+.obtns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+.obtns .go, .obtns .oride { min-height: 42px; border-radius: 12px; font-size: 14px; font-weight: 600; padding: 4px 8px; line-height: 1.25; }
+.oride { border: 1px solid var(--line-2); color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+/* 야장 스탬프 */
+.stampbox { margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: rgba(232, 214, 174, 0.07); border: 1px solid rgba(232, 214, 174, 0.25); display: grid; gap: 8px; scroll-margin-top: 12px; }
+.stampbox p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); word-break: keep-all; overflow-wrap: break-word; }
+.stampline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.stampline b { color: var(--ink); font-size: 14.5px; }
+.stampline span:not(.stdots) { flex-basis: 100%; }
+.stdots { display: inline-flex; gap: 5px; }
+.stdots i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed rgba(232, 214, 174, 0.6); }
+.stdots i.on { background: #E8D6AE; border: 1.5px solid #E8D6AE; }
+
+/* 다른 언어 (브라우저 번역 안내) */
+.intro-langs [data-lother] { grid-column: 1 / -1; font-size: 14px; }
+.other-h { margin: 0; font-family: var(--name); font-size: 20px; color: var(--ink); }

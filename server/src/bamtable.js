@@ -695,6 +695,33 @@ async function confirm(env, shopId, body) {
   return J({ ok: true, again: !!dup, table: s.table_no, lang: s.lang, shops_this_sitting: n });
 }
 
+// 테이블 주문 (12/19 은수): QR로 앉은 손님이 약속 가게 메뉴를 골라 보낸다. 결제는 자리에서, 이름·연락처는 받지 않는다
+export const ORDER = { max_lines: 20, max_qty: 20, per_sitting: 10, hours: 12 };
+async function order(env, body) {
+  const s = await env.DB.prepare('SELECT * FROM sittings WHERE id=? AND at>=?').bind(String(body.sitting || ''), new Date(Date.now() - ORDER.hours * 3600e3).toISOString()).first();
+  if (!s) return J({ error: '테이블 QR을 다시 찍어 주세요' }, 404);
+  const m = await env.DB.prepare('SELECT 1 FROM alley_shops x JOIN badges b ON b.shop_id=x.shop_id WHERE x.alley_id=? AND x.shop_id=? AND b.state=\'on\'').bind(s.alley_id, String(body.shop || '')).first();
+  if (!m) return J({ error: '이 골목의 약속 가게가 아니에요' }, 400);
+  const lines = Array.isArray(body.items) ? body.items : [];
+  if (!lines.length || lines.length > ORDER.max_lines) return J({ error: '메뉴를 1개 이상 골라 주세요' }, 400);
+  const menu = Object.fromEntries((await env.DB.prepare('SELECT id, name_ko, price FROM menu_items WHERE shop_id=?').bind(body.shop).all()).results.map((r) => [r.id, r]));
+  const seen = new Set(), items = [];
+  for (const l of lines) {
+    const it = menu[String(l?.id || '')], n = l?.n;
+    if (!it || seen.has(it.id) || !Number.isInteger(n) || n < 1 || n > ORDER.max_qty) return J({ error: '메뉴나 수량이 맞지 않아요' }, 400);
+    seen.add(it.id); items.push({ id: it.id, ko: it.name_ko, n, price: it.price });
+  }
+  const sent = await ifTable(async () => (await env.DB.prepare('SELECT COUNT(*) n FROM orders WHERE sitting_id=?').bind(s.id).first()).n, null);
+  if (sent == null) return J({ error: '주문 기능이 아직 준비되지 않았어요' }, 503);
+  if (sent >= ORDER.per_sitting) return J({ error: '한 자리에서 보낼 수 있는 주문을 다 썼어요. 가게에 직접 말해 주세요' }, 429);
+  const total = items.every((x) => x.price != null) ? items.reduce((a, x) => a + x.price * x.n, 0) : null;
+  const id = rid('O');
+  await env.DB.prepare('INSERT INTO orders (id, sitting_id, shop_id, alley_id, items, total, at) VALUES (?,?,?,?,?,?,?)').bind(id, s.id, body.shop, s.alley_id, JSON.stringify(items), total, now()).run();
+  return J({ ok: true, order: id, code: s.code, table: s.table_no, items, total });
+}
+// 가게 화면: 전날 18시부터 받은 주문 (새것부터 30건)
+const ordersOf = (env, shopId, since) => ifTable(async () => (await env.DB.prepare('SELECT o.id, o.items, o.total, o.at, s.code, s.table_no, s.lang FROM orders o JOIN sittings s ON s.id=o.sitting_id WHERE o.shop_id=? AND o.at>=? ORDER BY o.at DESC LIMIT 30').bind(shopId, since).all()).results.map((r) => ({ ...r, items: JSON.parse(r.items) })), []);
+
 async function shopHome(env, shopId) {
   const s = await env.DB.prepare('SELECT id, name, cat, lat, lng FROM shops WHERE id=?').bind(shopId).first();
   const al = await env.DB.prepare('SELECT a.id, a.name, a.dong FROM alley_shops x JOIN alleys a ON a.id=x.alley_id WHERE x.shop_id=?').bind(shopId).first();
@@ -710,7 +737,7 @@ async function shopHome(env, shopId) {
     const base = await baseline(env);
     neighbor = { quiet: votes.find((x) => x.v === 'quiet')?.n || 0, noisy: votes.find((x) => x.v === 'noisy')?.n || 0, sdot: base.sdot?.[al.dong] || null, dong: al.dong };
   }
-  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null, seats: seatView((await seatsOf(env, [shopId]))[shopId]) });
+  return J({ shop: s, alley: al, promises: PROMISES.map((x) => ({ ...x, v: p[x.k] || null })), badge: b || null, today: { visits: v.length, foreign: v.filter((x) => x.lang && x.lang !== 'ko').length }, reports: reps, menu: items, neighbor, loop: al ? await loopOf(env, al.id) : null, seats: seatView((await seatsOf(env, [shopId]))[shopId]), orders: await ordersOf(env, shopId, day.toISOString()) });
 }
 
 async function pledge(env, shopId, body) {
@@ -1096,6 +1123,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (p === '/api/now') return nowList(env);
   if (p === '/api/menu') return tableMenu(env, url);
   if (p === '/api/visit' && M === 'POST') return sit(env, body);
+  if (p === '/api/order' && M === 'POST') return order(env, body);
   if (p === '/api/rate' && M === 'POST') return rate(env, body);
   if (p === '/api/vote' && M === 'POST') return vote(env, body);
   if (p === '/api/vote' && M === 'GET') {

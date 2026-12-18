@@ -91,6 +91,8 @@ function render() {
       <h3 class="kicker mn-k" style="margin-top:14px">손님 번호 확인 <span>테이블 QR 화면의 4자리</span></h3>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${msg('top')}
+      ${d.orders?.length ? `<h3 class="kicker mn-k" style="margin-top:14px">들어온 주문 ${d.orders.length}건 <span>번호를 확인하고, 계산은 자리에서</span></h3>
+      <ul class="menu-ed">${d.orders.slice(0, 8).map((o) => `<li><span><b class="num">${esc(o.code)}</b> · ${esc(o.table_no)}번 테이블<small>${esc(o.items.map((x) => `${x.ko} ${x.n}`).join(', '))}</small></span><span class="num">${o.total != null ? esc(won(o.total)) : ''}<small>${esc(new Date(o.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }))}</small></span></li>`).join('')}</ul>` : ''}
       ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 소음 신고 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
     </section>
     <section class="sec mn-mg"><div class="mn-tabs" role="tablist" aria-label="가게 관리">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(t)}</button>`).join('')}</div>
@@ -138,3 +140,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('toggle', (e) => { const k = e.target.dataset?.keep; if (k) st.open[k] = e.target.open; }, true);
 if (st.shop && (st.pin || st.demo)) load(); else render();
 introOnce('shop', INTRO.shop);
+// 들어온 주문이 보이게 20초마다 가게 정보만 다시 받는다 (입력 중이면 쉬고, 화면이 꺼져 있으면 쉰다)
+setInterval(async () => {
+  if (!st.shop || !st.d || document.hidden || document.activeElement?.matches('input, textarea, select')) return;
+  try { const d = await api(`/api/bshop/${st.shop}/home`); if (JSON.stringify(d.orders) !== JSON.stringify(st.d.orders)) { st.d = { ...st.d, orders: d.orders }; render(); } } catch { /* 다음에 */ }
+}, 20000);

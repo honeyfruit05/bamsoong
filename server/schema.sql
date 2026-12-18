@@ -117,6 +117,8 @@ CREATE TABLE IF NOT EXISTS alley_shops (alley_id TEXT NOT NULL, shop_id TEXT NOT
 CREATE INDEX IF NOT EXISTS alley_shops_shop ON alley_shops (shop_id);
 CREATE TABLE IF NOT EXISTS promises (shop_id TEXT NOT NULL, k TEXT NOT NULL, v TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (shop_id, k));
 CREATE TABLE IF NOT EXISTS badges (shop_id TEXT PRIMARY KEY, state TEXT NOT NULL, since TEXT, miss_weeks INTEGER NOT NULL DEFAULT 0);
+-- 좌석 상태(free/some/few/full, 사장님 원터치)와 설비(open/semi/all) (2026-12-18). 오래된 상태는 화면에서 변동 확인 필요로 보인다
+CREATE TABLE IF NOT EXISTS shop_seats (shop_id TEXT PRIMARY KEY, state TEXT, state_at TEXT, kind TEXT, kind_at TEXT);
 CREATE TABLE IF NOT EXISTS menu_items (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, name_ko TEXT NOT NULL, name_en TEXT, price INTEGER, solo INTEGER NOT NULL DEFAULT 0, src TEXT, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS menu_items_shop ON menu_items (shop_id);
 CREATE TABLE IF NOT EXISTS sittings (id TEXT PRIMARY KEY, alley_id TEXT NOT NULL, table_no INTEGER, guest TEXT, code TEXT NOT NULL, lang TEXT, at TEXT NOT NULL);

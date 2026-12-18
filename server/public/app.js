@@ -695,8 +695,17 @@ function viewTable() {
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }
 
+// 사장님이 누른 좌석 상태와 좌석 설비. stale은 오래돼서 변동 확인 필요
+const SEAT_T = {
+  ko: { free: '자리 여유', some: '자리 보통', few: '자리 임박', full: '만석', stale: '자리 변동 확인 필요', open: '개방형 야외', semi: '반차폐 야외', all: '전천후 야외' },
+  en: { free: 'Seats free', some: 'Some seats', few: 'Almost full', full: 'Full', stale: 'Seats may have changed', open: 'Open-air', semi: 'Partly sheltered', all: 'All-weather' },
+  ja: { free: '空席あり', some: 'やや混雑', few: '残りわずか', full: '満席', stale: '空席は要確認', open: '屋外', semi: '半屋外', all: '全天候型' },
+  'zh-CN': { free: '有空位', some: '座位一般', few: '快满了', full: '已满', stale: '座位待确认', open: '露天', semi: '半遮蔽', all: '全天候' },
+  'zh-TW': { free: '有空位', some: '座位普通', few: '快滿了', full: '客滿', stale: '座位待確認', open: '露天', semi: '半遮蔽', all: '全天候' }
+};
+const seatT = (k) => (k ? (SEAT_T[st.lang] || SEAT_T.en)[k] : null);
 function shopRow(s, i) {
-  const meta = [(LIGHT[st.lang] || LIGHT.en).cats[s.cat] || s.kind, T('walk', { n: walkMin(s.walk_m) })].filter(Boolean).join(SEP());
+  const meta = [(LIGHT[st.lang] || LIGHT.en).cats[s.cat] || s.kind, T('walk', { n: walkMin(s.walk_m) }), seatT(s.seat), seatT(s.seat_kind)].filter(Boolean).join(SEP());
   const open = st.open.has(s.id);
   const prices = s.menu.map((x) => x.price).filter((x) => x != null);
   const sum = s.menu.length ? [T('menuN', { n: s.menu.length }), prices.length ? T('from', { p: won(Math.min(...prices)) }) : null].filter(Boolean).join(SEP()) : T('nomenu');

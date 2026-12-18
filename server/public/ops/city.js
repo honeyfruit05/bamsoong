@@ -17,10 +17,20 @@ const seatOf = (k) => SEAT[k] || SEAT.free;
 // 차이: 좋은 쪽은 초록, 나쁜 쪽은 주황. 색만으로 말하지 않게 ▲▼ 와 +/− 를 함께
 const delta = (v, unit = '') => (v > 0 ? `<b class="cy-up">▲ +${v}${unit}</b>` : v < 0 ? `<b class="cy-dn">▼ −${-v}${unit}</b>` : '<b class="cy-eq">–</b>');
 
-// 작은 활기 선 (모든 야장이 같은 0~100 눈금)
-function spark(line, col, w = 96, h = 26) {
+// 활기 눈금: 0~100 전체 대신 오늘 밤 값이 있는 구간만 (변화가 보이게). 모든 야장이 같은 눈금을 쓴다
+// 값 자체는 손님 첫 화면과 같은 계산(최근 90분 테이블 QR 60% + 혼잡도 25% + S-DoT 15%)이라 30분 사이 변화가 원래 완만하다
+export function actRange(t) {
+  const v = t.alleys.flatMap((a) => (a.act_line || []).map((p) => p.act));
+  if (!v.length) return [0, 1];
+  let lo = Math.max(0, Math.floor((Math.min(...v) - 0.05) * 10) / 10), hi = Math.min(1, Math.ceil((Math.max(...v) + 0.05) * 10) / 10);
+  if (hi - lo < 0.3) { const m = (hi + lo) / 2; lo = Math.max(0, m - 0.15); hi = Math.min(1, lo + 0.3); lo = Math.max(0, hi - 0.3); }
+  return [lo, hi];
+}
+// 작은 활기 선 (모든 야장이 같은 눈금)
+function spark(line, col, rg = [0, 1], w = 96, h = 26) {
   if (!line || line.length < 2) return '';
-  const X = (i) => 1 + (i / (line.length - 1)) * (w - 4), Y = (v) => 2 + (1 - v) * (h - 4);
+  const N = (v) => (v - rg[0]) / (rg[1] - rg[0] || 1);
+  const X = (i) => 1 + (i / (line.length - 1)) * (w - 4), Y = (v) => 2 + (1 - N(v)) * (h - 4);
   const last = line.at(-1);
   return `<svg class="cy-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line x1="0" x2="${w}" y1="${Y(0.5)}" y2="${Y(0.5)}" stroke="rgba(226,232,245,.08)"/><polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${line.map((p, i) => `${X(i).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/><circle cx="${X(line.length - 1)}" cy="${Y(last.act)}" r="3" fill="${col}"/></svg>`;
 }
@@ -42,7 +52,7 @@ function headline(t) {
 
 // ---------- 야장 비교표: 손님 첫 화면 순서대로 ----------
 function table(t, sel) {
-  const C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
+  const rg = actRange(t), C = colOf(t), by = Object.fromEntries(t.alleys.map((a) => [a.id, a]));
   const rows = t.rank.map((r) => {
     const a = by[r.id], mv = r.base - r.rank, [sl, sc] = seatOf(a.seat), dn = a.next_tables - a.tables;
     const qn = a.quiet + a.noisy, ty = a.char?.type;
@@ -50,7 +60,7 @@ function table(t, sel) {
     return `<tr data-cy="${esc(a.id)}" class="${sel === a.id ? 'on' : sel && sel !== 'all' ? 'dim' : ''}">
       <td class="rk num">${r.rank}</td><td class="mv num">${mv > 0 ? `<span class="cy-up">▲${mv}</span>` : mv < 0 ? `<span class="cy-dn">▼${-mv}</span>` : '<span class="cy-eq">–</span>'}</td>
       <td class="nm"><i class="dot" style="background:${C[a.id]}"></i><b>${esc(short(a.name))}</b>${a.demo ? '<em>시연 기록</em>' : ''}${ty ? `<small style="color:${TCOL[ty]}">${esc(typeName(ty, 'ko'))}</small>` : `<small class="mute">평가 ${a.char?.an ?? 0}/${t.char_min}</small>`}</td>
-      <td class="ac"><span class="acw"><span class="num"><b>${Math.round((a.act || 0) * 100)}</b></span>${spark(a.act_line, C[a.id])}</span></td>
+      <td class="ac"><span class="acw"><span class="num"><b>${Math.round((a.act || 0) * 100)}</b></span>${spark(a.act_line, C[a.id], rg)}</span></td>
       <td class="num"><b>${a.occupied}</b><i>/</i>${a.tables}<span class="seat" style="--c:${sc}">${sl}</span></td>
       <td class="num">${a.tonight ? `<b>${pc(a.confirmed, a.tonight)}%</b><small>${a.confirmed}/${a.tonight}</small>` : '–'}</td>
       <td class="num">${qn ? `<b>${pc(a.quiet, qn)}%</b><small>${a.quiet}:${a.noisy}</small>` : '–'}</td>
@@ -66,16 +76,17 @@ function table(t, sel) {
 
 // ---------- 활기 추이: 큰 선 그래프, 끝에 이름 ----------
 function trend(t, sel) {
-  const C = colOf(t), W = 640, H = 220, L = 40, R = 132, T = 10, B = 24, pts = t.alleys[0]?.act_line || [], n = pts.length;
-  const X = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - v) * (H - T - B);
+  const C = colOf(t), W = 640, H = 220, L = 40, R = 132, T = 10, B = 24, pts = t.alleys[0]?.act_line || [], n = pts.length, rg = actRange(t);
+  const X = (i) => L + (n <= 1 ? 0 : (i / (n - 1)) * (W - L - R)), Y = (v) => T + (1 - (v - rg[0]) / (rg[1] - rg[0] || 1)) * (H - T - B);
+  const ticks = [rg[0], (rg[0] + rg[1]) / 2, rg[1]];
   // 끝 이름표가 겹치지 않게 14px 씩 벌린다
   const ends = t.alleys.map((a) => ({ a, y: Y(a.act_line?.at(-1)?.act ?? 0) })).sort((p, q) => p.y - q.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
   return `<section class="cy-sec"><h2>활기 추이 <small>30분마다</small></h2>
     <svg class="cy-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="활기 추이: ${t.alleys.map((a) => `${esc(a.name)} 지금 ${Math.round((a.act || 0) * 100)}`).join(', ')}">
-    ${[0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${Y(f)}" y2="${Y(f)}" stroke="rgba(226,232,245,.08)"/><text x="${L - 6}" y="${Y(f) + 4}" text-anchor="end" class="ax">${f * 100}</text>`).join('')}
+    ${ticks.map((f) => `<line x1="${L}" x2="${W - R}" y1="${Y(f)}" y2="${Y(f)}" stroke="rgba(226,232,245,.08)"/><text x="${L - 6}" y="${Y(f) + 4}" text-anchor="end" class="ax">${Math.round(f * 100)}</text>`).join('')}
     ${pts.map((p, i) => (kst(p.t).endsWith(':00') ? `<text x="${X(i)}" y="${H - 6}" text-anchor="middle" class="ax">${+kst(p.t).slice(0, 2)}시</text>` : '')).join('')}
-    ${t.alleys.map((a) => { const v = a.act_line || [], dim = sel && sel !== 'all' && sel !== a.id; return `<g opacity="${dim ? 0.25 : 1}"><polyline fill="none" stroke="${C[a.id]}" stroke-width="2" stroke-linejoin="round" points="${v.map((p, k) => `${X(k).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/>${v.map((p, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(p.act).toFixed(1)}" r="7" fill="transparent"><title>${esc(short(a.name))} ${kst(p.t)} 활기 ${Math.round(p.act * 100)}</title></circle>`).join('')}${v.length ? `<circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1).act)}" r="4" fill="${C[a.id]}" stroke="#1A2234" stroke-width="2"/>` : ''}</g>`; }).join('')}
+    ${t.alleys.map((a) => { const v = a.act_line || [], dim = sel && sel !== 'all' && sel !== a.id; return `<g opacity="${dim ? 0.25 : 1}"><polyline fill="none" stroke="${C[a.id]}" stroke-width="2.5" stroke-linejoin="round" points="${v.map((p, k) => `${X(k).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/>${v.map((p, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(p.act).toFixed(1)}" r="2.6" fill="${C[a.id]}"/>`).join('')}${v.map((p, k) => `<circle cx="${X(k).toFixed(1)}" cy="${Y(p.act).toFixed(1)}" r="7" fill="transparent"><title>${esc(short(a.name))} ${kst(p.t)} 활기 ${Math.round(p.act * 100)}</title></circle>`).join('')}${v.length ? `<circle cx="${X(v.length - 1)}" cy="${Y(v.at(-1).act)}" r="4" fill="${C[a.id]}" stroke="#1A2234" stroke-width="2"/>` : ''}</g>`; }).join('')}
     ${ends.map(({ a, y }) => `<text x="${W - R + 10}" y="${y + 4}" class="lb">${esc(short(a.name))} <tspan class="num">${Math.round((a.act || 0) * 100)}</tspan></text>`).join('')}
     </svg></section>`;
 }

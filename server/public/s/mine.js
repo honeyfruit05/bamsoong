@@ -10,12 +10,15 @@ const pc = (a, b) => (b ? Math.round((a / b) * 100) : null);
 const SEAT = { free: ['여유', '#0aac23'], some: ['임박', '#fbb315'], few: ['임박', '#fbb315'], full: ['만석', '#9AA5BC'] };
 
 // 18시부터 활기 선. 0~100 눈금, 끝점에 지금 값
-function line(pts, W = 340, H = 92) {
+function line(pts, W = 340, H = 64) {
   if (!pts || pts.length < 2) return '<p class="foot" style="margin:0">18시 뒤 30분이 지나면 선이 그려져요</p>';
-  const L = 2, R = 34, T = 8, B = 18, n = pts.length, X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (v) => T + (1 - v) * (H - T - B);
+  // 눈금은 오늘 밤 값이 있는 구간만 (서울시 관제판과 같다). 0~100 전체로 그리면 변화가 납작해진다
+  const vs = pts.map((p) => p.act); let lo = Math.max(0, Math.floor((Math.min(...vs) - 0.05) * 10) / 10), hi = Math.min(1, Math.ceil((Math.max(...vs) + 0.05) * 10) / 10);
+  if (hi - lo < 0.3) { hi = Math.min(1, lo + 0.3); lo = Math.max(0, hi - 0.3); }
+  const L = 2, R = 34, T = 6, B = 16, n = pts.length, X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
   const lst = pts.at(-1);
   return `<svg class="mn-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="오늘 밤 활기 흐름, 지금 ${Math.round(lst.act * 100)}">
-    <line x1="${L}" x2="${W - R}" y1="${Y(0.5)}" y2="${Y(0.5)}" stroke="rgba(226,232,245,.08)"/><line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(226,232,245,.12)"/>
+    <line x1="${L}" x2="${W - R}" y1="${Y(lo)}" y2="${Y(lo)}" stroke="rgba(226,232,245,.12)"/>
     ${pts.map((p, i) => (kst(p.t).endsWith(':00') && +kst(p.t).slice(0, 2) % 2 === 0 ? `<text x="${X(i)}" y="${H - 3}" text-anchor="middle" class="ax">${+kst(p.t).slice(0, 2)}시</text>` : '')).join('')}
     <polyline fill="none" stroke="var(--lamp)" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.act).toFixed(1)}`).join(' ')}"/>
     <circle cx="${X(n - 1)}" cy="${Y(lst.act)}" r="4" fill="var(--lamp)" stroke="#1A2234" stroke-width="2"/>

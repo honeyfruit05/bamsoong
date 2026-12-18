@@ -107,3 +107,11 @@ details.jn .sec { margin-top: 10px; }
   .cy-t td, .cy-t th { padding-left: 10px; }
 }
 body:not(.screen) details.jn { grid-area: jn; }
+/* 막대 두께 (12/19 은수: 얇고 빈약해 보임) */
+.cy-stk { height: 12px; width: 110px; border-radius: 3px; }
+.cy-bars .b { height: 14px; border-radius: 3px; }
+.cy-bars li { gap: 12px; }
+.cy-strip { height: 22px; }
+.cy-dots .tr { height: 18px; } .cy-dots .tr::before { top: 7px; height: 4px; } .cy-dots .m50 { height: 18px; } .cy-dots .pt { top: 3px; width: 12px; height: 12px; margin-left: -6px; }
+.cy-bins { gap: 3px; height: 170px; }
+.cy-bins .c i { border-radius: 2px 2px 0 0; }

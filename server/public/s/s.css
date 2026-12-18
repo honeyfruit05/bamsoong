@@ -120,3 +120,18 @@ details.mn-more summary { cursor: pointer; font-size: 15px; font-weight: 600; co
 details.mn-more summary span { font-size: 12px; font-weight: 400; color: var(--ink-3); }
 details.mn-more .sec { padding: 14px 0; }
 html:not([data-theme='night']) .mn-tb .addm .btn, html:not([data-theme='night']) .mn-tb #save { background: rgba(226, 232, 245, 0.1); color: var(--ink); box-shadow: none; }
+/* 막대 두께와 그래프 크기 (12/19): 그래프는 작게, 막대는 또렷하게 */
+.mn-split .b, .mn-stk { height: 12px; border-radius: 3px; }
+.mn-next b { font-size: 32px; }
+.mn-hrs { height: 44px; }
+.mn-line { max-width: 340px; }
+/* PC: 관리가 주인공. 왼쪽 넓게 손님 맞이와 관리 탭, 오른쪽 좁게 현황과 자세히 */
+@media (min-width: 900px) {
+  .paper:has(.mn-mg) { max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 48px; align-items: start; grid-auto-flow: row dense; }
+  .paper:has(.mn-mg) > * { grid-column: 1; }
+  .paper:has(.mn-mg) > .mn-mini { grid-column: 2; grid-row: 1 / span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; align-self: start; margin-top: 6px; }
+  .paper:has(.mn-mg) > .mn-mini div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .paper:has(.mn-mg) > .mn-more { grid-column: 2; grid-row: 3 / span 6; border-top: 0; padding-top: 0; }
+  .paper:has(.mn-mg) > .mn-more h2 { font-size: 14px; }
+  .paper:has(.mn-mg) .mn-tabs button { font-size: 14px; min-height: 44px; }
+}

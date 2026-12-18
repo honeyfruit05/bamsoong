@@ -1,5 +1,6 @@
 import { loopHtml } from '/loop.js';
 import { introOnce, openIntro, INTRO } from '/intro.js';
+import { dataHtml, mineHtml } from '/datapanel.js';
 // 가게 확인 버튼 화면: /s/  (가게 번호와 PIN으로 들어온다)
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,8 +18,9 @@ async function api(p, body) {
 }
 async function load() {
   try { st.d = await api(`/api/bshop/${st.shop}/home`); st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); }
-  catch (e) { if (e.status === 401) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
+  catch (e) { st.data = null; if (e.status === 401) { st.shop = st.pin = null; st.demo = false; ss.set('shop', null); ss.set('pin', null); ss.set('demo', null); st.msg = e.message; st.ok = false; } }
   render();
+  if (st.d) { st.data = await api(`/api/bshop/${st.shop}/data`).catch(() => null); render(); }
 }
 const QR_SHOP = /^S9990[1-5]$/;   // 넘김 QR 그림을 미리 만들어 둔 예시 가게 (tools/make_qr.py)
 const fromUrl = (id) => `${location.origin}/?from=${id}`;
@@ -41,6 +43,10 @@ function render() {
     <p class="kicker"><b>밤테이블</b> 가게${d.alley ? ', ' + esc(d.alley.name) : ''}</p>
     <h1>${esc(d.shop.name)}</h1>
     ${st.demo ? '<p class="foot" style="margin-top:0">예시 가게로 둘러보는 중이에요. 손님 번호 확인만 해 볼 수 있고, 여기서 남는 기록은 시연 기록이에요. <a class="backlink" href="/demo/">시연 안내로</a></p>' : ''}
+    <section class="sec"><h2>우리 가게 데이터 <small>가입 가게만 봐요</small></h2>
+      ${st.data ? mineHtml(st.data.mine) : '<p class="foot">불러오는 중</p>'}
+    </section>
+    ${st.data ? `<section class="sec"><h2>우리 골목 데이터 <small>서울시 성적표와 같은 숫자</small></h2>${dataHtml(st.data)}</section>` : ''}
     <section class="sec"><h2>손님 번호 확인 <small>테이블 QR 화면의 4자리</small></h2>
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}

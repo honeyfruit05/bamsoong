@@ -1,8 +1,6 @@
-/* 밤테이블 표지: 간판 글씨(배민 을지로체)는 이름에만 쓴다. 브랜드, 골목, 가게, 테이블 번호, 도장.
-   안내와 메뉴, 숫자는 IBM Plex Sans KR. 위계는 크기보다 글꼴과 색으로. 색은 따뜻한 검정 바탕에 등불색 하나: 켜진 것과 주 버튼에만 쓴다. */
-@font-face { font-family: 'Euljiro'; src: url('/fonts/BMEuljiro.woff') format('woff'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-400.woff') format('woff'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-600.woff') format('woff'); font-weight: 600; font-display: swap; }
+@import url('/fonts/noto-kr/noto-kr.css');
+/* 밤테이블 표지: 제목 글꼴(Noto Sans KR 700, BamTitle)은 이름에만 쓴다. 브랜드, 골목, 가게, 테이블 번호, 도장.
+   안내와 메뉴, 숫자는 Noto Sans KR(12/18 은수 결정). 위계는 크기보다 글꼴과 색으로. 색은 따뜻한 검정 바탕에 등불색 하나: 켜진 것과 주 버튼에만 쓴다. */
 :root {
   --night: #141211;
   --sheet: #211D1B;
@@ -17,8 +15,8 @@
   --on-lamp: #141211;
   --glow: 0 6px 24px rgba(255, 190, 110, 0.35);
   --line2: #00A84D;
-  --ui: 'PlexKR', 'Noto Sans CJK KR', 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans CJK TC', system-ui, sans-serif;
-  --name: 'Euljiro', 'PlexKR', 'Noto Sans CJK KR', sans-serif;
+  --ui: 'Noto Sans KR', 'Noto Sans CJK KR', 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans CJK TC', system-ui, sans-serif;
+  --name: 'BamTitle', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-l: env(safe-area-inset-left, 0px);

@@ -1,7 +1,7 @@
 // 밤테이블 손님 화면: 오늘 밤 열린 골목 테이블 지도 → 테이블 QR → 약속 가게 메뉴 한 화면 → 귀가 안내
 // 테이블 QR 주소: /?t=<골목>.<테이블 번호>  (예: /?t=DEMO.3)
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
-import { VIBE, RATE, newRate, rateTap, rateHtml, charHtml } from '/rate.js';
+import { RATE, newRate, rateTap, rateHtml, charHtml } from '/rate.js';
 const API = window.NIGHTLIGHT_API || '';
 const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
 // 사람이 쓴 5개 언어 문구 (기계 번역을 쓰지 않는다)
@@ -69,10 +69,10 @@ function pickLang(c) {
   return ['en', 'ko', 'ja'].includes(b) ? b : 'en';
 }
 const GID = (() => { let g = ls.get('gid'); if (!/^[0-9a-f]{16}$/.test(g || '')) { g = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); ls.set('gid', g); } return g; })();
-// 들어온 길(넘긴 가게, AI 안내)은 이 기기에 6시간 기억했다가 테이블에 앉을 때 함께 보낸다
+// 들어온 길(넘긴 가게)은 이 기기에 6시간 기억했다가 테이블에 앉을 때 함께 보낸다
 const recall = (k) => { const [v, t] = (ls.get(k) || '').split('@'); return v && Date.now() - t < 6 * 3600e3 ? v : null; };
 const tParam = (q.get('t') || '').match(/^([A-Z0-9]+)\.(\d{1,2})$/);
-const st = { rate: newRate(), rateBusy: false, ask: { q: '', busy: false, res: null, err: false }, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
+const st = { rate: newRate(), rateBusy: false, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
 // 하나일 때 말이 달라지는 언어(영어)는 열쇠 뒤에 1을 붙인 문구를 쓴다
 const one = (D, k, v) => (v?.n === 1 ? D[k + '1'] : null) ?? D[k];
 const T = (k, v = {}) => String(one(I18N[st.lang] || I18N.en, k, v) ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
@@ -535,10 +535,7 @@ function render() {
   $('#langCode').textContent = { 'zh-CN': '简', 'zh-TW': '繁' }[st.lang] || st.lang.toUpperCase();
   $('#tourBtn').textContent = E('tour'); $('#tourBtn').href = `/tour/?lang=${st.lang}`;
   chips();
-  const af = document.activeElement?.name === 'q' ? [document.activeElement.value, document.activeElement.selectionStart] : null;
-  if (af) st.ask.q = af[0];
   sheet.innerHTML = st.view === 'table' ? viewTable() : st.view === 'guide' ? viewGuide() : st.view === 'ride' ? viewRide() : viewHome();
-  if (af) { const q = sheet.querySelector('input[name=q]'); if (q) { q.focus(); q.setSelectionRange(af[1], af[1]); } }
   legend();
   sheet.classList.toggle('closed', !st.sheetOpen);
   if (!st.sheetOpen) sheet.scrollTop = 0;
@@ -576,57 +573,12 @@ function viewHome() {
   const live = m.alleys.filter((a) => a.role === 'demo' || a.role === 'pilot');
   const nShops = live.reduce((s, a) => s + a.shops, 0), nTables = live.reduce((s, a) => s + a.tables, 0), nOpen = openCount();
   const now = `<p class="nowline num"><span>${esc(E('nowtables', { n: nTables }))}</span><span>${esc(E('nowshops', { n: nShops }))}</span>${nOpen != null ? `<span class="on"><i></i>${esc(E('nowopen', { n: nOpen }))}</span>` : ''}</p>`;
-  return head(fold) + now + askHtml(nOpen) + groupsOf(m).map(([k, xs]) => {
+  return head(fold) + now + groupsOf(m).map(([k, xs]) => {
     const folded = k !== 'near' && !st.grp.has(k);
     return `<section class="grp">
     <div class="grp-h">${k === 'near' ? `<h3>${esc(X2(k))}</h3>` : `<button type="button" class="grp-t" data-grp="${k}" aria-expanded="${!folded}"><h3>${esc(X2(k))}${k === 'dalbit' ? `<small>${esc(X2('dalbit_by'))}</small>` : ''}</h3><span class="num">${esc(E('cnt', { n: xs.length }))}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>`}</div>
     ${folded ? '' : `<ol class="alleys">${xs.map(alleyRow).join('')}</ol>`}</section>`;
   }).join('');
-}
-
-// 분위기 추천: 팀이 영업시간을 확인했고 지금 영업 중인 가게 안에서만 고른다 (서버는 문장을 저장하지 않는다)
-const ASK = {
-  ko: { ph: '오늘 밤 어떤 곳을 찾으세요?', go: '찾기', heard: '이렇게 알아들었어요', fit: '맞는 점', fb: '딱 맞는 곳은 아직 없어요. 지금 영업 중인 곳이에요.', none: '지금 영업 중인 확인 가게가 없어요.', err: '지금은 찾을 수 없어요. 잠시 뒤에 다시 해 주세요.', scope: '영업시간을 확인한 가게 중 지금 영업 중인 {n}곳에서 골라요', clear: '지우기', later: '지금은 영업 중인 확인 가게가 없어 오늘 밤 여는 곳에서 골라요', nomatch: '말씀하신 조건에 맞는 곳이 없어요. 맞지 않는 가게를 권하지는 않을게요. 다른 분위기나 음식으로 찾아보세요.', nohear: '무엇을 찾으시는지 알아듣지 못했어요. 분위기나 먹고 싶은 것으로 말하거나 위 예시를 눌러 주세요.', v: VIBE.ko },
-  en: { ph: 'What kind of place tonight?', go: 'Find', heard: 'We understood', fit: 'Fits', fb: 'No exact match yet. These are open now.', none: 'No checked shop is open right now.', err: 'Can’t search right now. Try again shortly.', scope: 'Picked from {n} shops open now, hours checked by our team', clear: 'Clear', later: 'No checked shop is open right now, so we pick from places opening tonight', nomatch: 'Nothing matches what you asked, and we won’t suggest places that don’t fit. Try another mood or food.', nohear: 'We didn’t catch what you’re looking for. Describe a mood or food, or tap an example above.', v: VIBE.en },
-  ja: { ph: '今夜はどんなお店がいいですか？', go: '探す', heard: 'こう理解しました', fit: '合う点', fb: 'ぴったりの店はまだありません。営業中の店です。', none: '確認済みで営業中の店がありません。', err: '今は探せません。少ししてからお試しください。', scope: '営業時間を確認した店のうち、営業中の{n}軒から選びます', clear: '消す', later: '今は営業中の確認済みの店がないため、今夜開く店から選びます', nomatch: 'ご希望に合う店がありません。合わない店はおすすめしません。別の雰囲気や料理で探してみてください。', nohear: 'お探しのものが分かりませんでした。雰囲気や食べたいもので伝えるか、上の例を押してください。', v: VIBE.ja },
-  'zh-CN': { ph: '今晚想去什么样的店？', go: '查找', heard: '我们的理解', fit: '符合', fb: '暂时没有完全符合的店，以下是正在营业的店。', none: '目前没有已确认且营业中的店。', err: '暂时无法查找，请稍后再试。', scope: '从已确认营业时间、正在营业的{n}家店中挑选', clear: '清除', later: '目前没有已确认且营业中的店，因此从今晚开门的店中挑选', nomatch: '没有符合您要求的店，我们不会推荐不合适的店。请换个氛围或菜品再找找。', nohear: '没能理解您想找什么。请用氛围或想吃的东西来描述，或点击上方的示例。', v: VIBE['zh-CN'] },
-  'zh-TW': { ph: '今晚想去什麼樣的店？', go: '尋找', heard: '我們的理解', fit: '符合', fb: '暫時沒有完全符合的店，以下是營業中的店。', none: '目前沒有已確認且營業中的店。', err: '暫時無法尋找，請稍後再試。', scope: '從已確認營業時間、營業中的{n}家店中挑選', clear: '清除', later: '目前沒有已確認且營業中的店，因此從今晚開門的店中挑選', nomatch: '沒有符合您要求的店，我們不會推薦不合適的店。請換個氛圍或菜色再找找。', nohear: '沒能理解您想找什麼。請用氛圍或想吃的東西來描述，或點選上方的範例。', v: VIBE['zh-TW'] }
-};
-const ASK_Q = { lively: 'lively', cozy: 'quiet and cozy', local: 'where locals go', solo: 'alone' };
-function askHtml(nOpen) {
-  const A = ASK[st.lang] || ASK.en, X = LIGHT[st.lang] || LIGHT.en, a = st.ask;
-  const r = a.res;
-  let out = '';
-  if (a.err) out = `<p class="askm">${esc(A.err)}</p>`;
-  else if (r) {
-    const heard = [...r.heard.vibes.map((v) => A.v[v]), ...r.heard.cats.map((c) => X.cats[c])].filter(Boolean);
-    out = (a.asked ? `<p class="askme">${esc(a.asked)}</p>` : '') + (r.say ? `<p class="asksay">${esc(r.say)}</p>` : '') + (heard.length ? `<p class="askm">${esc(A.heard)}: ${esc(heard.join(SEP()))}</p>` : '')
-      + (!r.shops.length ? (r.basis === 'none' ? (r.say ? '' : `<p class="askm">${esc(heard.length ? A.nomatch : A.nohear)}</p>`) : `<p class="askm">${esc(A.none)}</p>`) : (r.basis === 'open' ? `<p class="askm">${esc(A.fb)}</p>` : '') + (r.when === 'tonight' && nOpen !== 0 ? `<p class="askm">${esc(A.later)}</p>` : '')
-      + `<ol class="recs">${r.shops.map((x) => {
-        const why = [...x.why.vibes.map((v) => A.v[v]), x.why.cat ? X.cats[x.cat] : ''].filter(Boolean);
-        return `<li><button type="button" data-rec="${esc(x.id)}"><b>${esc(x.name)}</b><span class="num">${esc([X.cats[x.cat] || X.cats[''], (x.opens != null ? X.opens.replace('{t}', hhmm(x.opens)) : X.until.replace('{t}', hhmm(x.until))).replace(/^[,、，\s]+/, '')].filter(Boolean).join(SEP()))}</span>${x.reason ? `<em>${esc(x.reason)}</em>` : why.length ? `<em>${esc(A.fit)}: ${esc(why.join(SEP()))}</em>` : ''}${x.line && st.lang === 'ko' ? `<small>${esc(x.line)}</small>` : ''}</button></li>`;
-      }).join('')}</ol>`);
-  }
-  return `<section class="moodq"><form data-ask autocomplete="off"><input name="q" type="text" maxlength="120" enterkeyhint="search" value="${esc(a.q)}" placeholder="${esc(A.ph)}" aria-label="${esc(A.ph)}"><button type="submit" ${a.busy ? 'disabled' : ''}>${esc(A.go)}</button></form>
-    <div class="askc">${Object.keys(ASK_Q).map((k) => `<button type="button" data-askq="${k}">${esc(A.v[k])}</button>`).join('')}</div>
-    ${out}${nOpen == null ? '' : `<p class="asks num">${esc(nOpen === 0 ? A.later : A.scope.replace('{n}', nOpen))}</p>`}</section>`;
-}
-async function runAsk(text) {
-  text = String(text || '').trim(); if (!text || st.ask.busy) return;
-  const hist = st.ask.hist || [];
-  st.sheetOpen = true;   // 접힌 채 물어도 답이 보이게 펼친다
-  st.ask = { q: text, busy: true, res: st.ask.res, err: false, hist }; render();
-  // 이어서 묻기: 앞선 질문과 답 세 번까지 같이 보낸다 (서버는 저장하지 않는다)
-  try { const res = await j('/api/ask', { text, lang: st.lang, history: hist }); ls.set('ask', '1@' + Date.now()); st.ask = { q: '', busy: false, res, err: false, asked: text, hist: res.say ? [...hist, { q: text, a: res.say }].slice(-3) : hist }; } catch { st.ask = { q: text, busy: false, res: null, err: true, hist }; }
-  if (document.activeElement?.name === 'q') document.activeElement.blur();   // 답이 보이도록 자판을 내린다
-  render();
-}
-async function openRec(id) {
-  const rows = (await loadInfo()).rows, i = rows.findIndex((r) => r[0] === id), pt = L?.points?.[i];
-  if (!pt || !MAP) return;
-  if (innerWidth < 720) { st.sheetOpen = false; sheet.classList.add('closed'); sheet.scrollTop = 0; }
-  MAP.jumpTo({ center: [pt[0], pt[1]], zoom: Math.max(MAP.getZoom(), 16) });
-  showLight([{ i, a: pt[3], lngLat: [pt[0], pt[1]] }]);
 }
 
 // 대회장 골목은 테이블 번호로 층을 알려 준다 (3층 라운지 1~20, 1층 커넥트홀 21~40)
@@ -813,15 +765,12 @@ function showIntro() {
 }
 
 // ---------------- 동작 ----------------
-sheet.addEventListener('submit', (e) => { if (e.target.matches('[data-ask]')) { e.preventDefault(); runAsk(e.target.q.value); } });
 sheet.addEventListener('click', async (e) => {
   // 손잡이, 제목 줄을 누르면 목록을 펼치고 접는다. 접혀 있을 때는 어디를 눌러도 펼친다 (단추 빼고)
   const fold = e.target.closest('.grab, .hrow h1, .head h2');
-  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button, form')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
+  if (innerWidth < 720 && (fold || (!st.sheetOpen && !e.target.closest('button')))) { st.sheetOpen = !st.sheetOpen; sheet.classList.toggle('closed', !st.sheetOpen); if (!st.sheetOpen) sheet.scrollTop = 0; return; }
   const b = e.target.closest('button, li.alley-row, li.shop-row');
   if (!b) return;
-  if (b.dataset.askq) return runAsk(ASK_Q[b.dataset.askq]);
-  if (b.dataset.rec) return openRec(b.dataset.rec);
   if (b.dataset.act === 'share' && st.menu) return shareAlley(st.menu.alley);
   if (b.dataset.act === 'home') return openRide();
   if (b.dataset.go === 'back') return back();
@@ -865,8 +814,8 @@ function fitAll(k = 'near') {
 // 테이블 QR로 들어오면 앉은 기록을 만들고 번호를 받는다. 가게가 확인하면 도장이 찍힌다
 async function sitDown() {
   try {
-    const s = await j('/api/visit', { alley: st.alley, table: st.tableNo, g: GID, lang: st.lang, from: recall('from') || undefined, ask: !!recall('ask') });
-    ls.set('from', ''); ls.set('ask', '');
+    const s = await j('/api/visit', { alley: st.alley, table: st.tableNo, g: GID, lang: st.lang, from: recall('from') || undefined });
+    ls.set('from', '');
     st.sitting = s.sitting; st.code = s.code;
   } catch (err) { st.msg = String(err.message || err); }
   await loadMenu();

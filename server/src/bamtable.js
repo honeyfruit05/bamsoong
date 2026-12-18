@@ -531,7 +531,7 @@ async function menuEdit(env, shopId, body) {
 // 등록은 무료. 유료 도움은 요금을 정하지 않았고 관심만 받는다 (결제 없음)
 // 승인 전 신청은 손님 화면, 지도, 추천 어디에도 나오지 않는다 (join_requests 표에만 있다)
 // 누구나 남의 가게 이름으로 신청할 수 있어서, 승인과 현장 확인은 이름에 "(예시)"가 붙은 가게만 끝까지 간다. 실제 가게는 "본인 확인 뒤 처리"(held)로 멈춘다
-// 연락처, 사업자번호 같은 개인정보 칸은 없다
+// 연락처, 사업자번호 같은 개인정보 칸은 없다. 신청할 수 있는 골목은 테이블을 내는 대회장 골목과 시범 골목뿐이다
 export const HELPS = {
   wait: { ko: '대기 서비스', sub: '줄 선 손님에게 차례를 알리고, 기다리기 싫은 손님은 옆 골목 테이블로 안내해요' },
   setup: { ko: '야장 차리기 도움', sub: '테이블, 조명, 신고 서류를 함께 준비해요' },
@@ -542,9 +542,9 @@ const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');
 const cut = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 async function joinInfo(env) {
-  const rows = (await env.DB.prepare(`SELECT id FROM alleys WHERE role IN (${OURS.map(() => '?').join(',')}) ORDER BY CASE role WHEN 'demo' THEN 0 WHEN 'pilot' THEN 1 ELSE 2 END, name`).bind(...OURS).all()).results;
+  const rows = (await env.DB.prepare("SELECT id, role FROM alleys WHERE role IN ('demo','pilot') ORDER BY CASE role WHEN 'demo' THEN 0 ELSE 1 END, name").all()).results;
   const alleys = [];
-  for (const r of rows) { const l = await loopOf(env, r.id); if (l) alleys.push({ id: r.id, name: l.name, tables: l.tables, close_at: l.close_at, sittings: l.sittings, quiet: l.quiet, noisy: l.noisy, members: l.members }); }
+  for (const r of rows) { const l = await loopOf(env, r.id); if (l) alleys.push({ id: r.id, role: r.role, name: l.name, tables: l.tables, close_at: l.close_at, sittings: l.sittings, quiet: l.quiet, noisy: l.noisy, members: l.members }); }
   return J({ alleys, promises: PROMISES, helps: HELPS });
 }
 async function joinShops(env, q) {
@@ -559,7 +559,7 @@ async function joinApply(env, body) {
   if (!/^S\d{5}$/.test(shopId)) return J({ error: '가게를 골라 주세요' }, 400);
   const shop = await env.DB.prepare('SELECT id, name FROM shops WHERE id=?').bind(shopId).first();
   if (!shop) return J({ error: '가게를 찾지 못했어요' }, 404);
-  const alley = await env.DB.prepare(`SELECT id FROM alleys WHERE id=? AND role IN (${OURS.map(() => '?').join(',')})`).bind(String(body.alley || ''), ...OURS).first();
+  const alley = await env.DB.prepare("SELECT id FROM alleys WHERE id=? AND role IN ('demo','pilot')").bind(String(body.alley || '')).first();
   if (!alley) return J({ error: '원하는 골목을 골라 주세요' }, 400);
   const pr = body.promises && typeof body.promises === 'object' ? body.promises : {};
   const promises = Object.fromEntries(PKEYS.map((k) => [k, pr[k] === 'yes' ? 'yes' : 'no']));

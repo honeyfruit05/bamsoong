@@ -20,7 +20,7 @@ const form = (o = {}) => ({ shop: 'S90201', alley: 'DEMO', promises: ALL, menu: 
 
 // 정보와 가게 찾기
 const info = (await call('GET', '/api/join/info')).json;
-assert.ok(info.alleys.some((a) => a.id === 'DEMO') && !info.alleys.some((a) => a.id === 'INSADONG'), '우리 테이블 골목만');
+assert.deepEqual(info.alleys.map((a) => a.id).sort(), ['A3110131', 'A3130070', 'DEMO'], '테이블을 내는 골목만 (비교, 기준 골목 제외)');
 assert.equal(info.promises.length, 7); assert.deepEqual(Object.keys(info.helps).sort(), ['group', 'setup', 'wait']);
 const found = (await call('GET', '/api/join/shops?q=' + encodeURIComponent('시험'))).json.rows.map((r) => r.id);
 assert.equal(found[0], 'S90201', '예시 가게가 먼저'); assert.ok(!found.includes('S90203'), '폐업은 안 나옴');
@@ -28,7 +28,7 @@ assert.deepEqual((await call('GET', '/api/join/shops?q=' + encodeURIComponent('%
 assert.deepEqual((await call('GET', '/api/join/shops?q=')).json.rows, []);
 
 // 검증
-for (const [o, code] of [[{ shop: 'S00000' }, 404], [{ shop: "S90201' OR 1=1" }, 400], [{ alley: 'INSADONG' }, 400], [{ menu: [] }, 400], [{ menu: [{ ko: '  ' }] }, 400], [{ hours: '' }, 400]]) {
+for (const [o, code] of [[{ shop: 'S00000' }, 404], [{ shop: "S90201' OR 1=1" }, 400], [{ alley: 'INSADONG' }, 400], [{ alley: 'A3110134' }, 400], [{ menu: [] }, 400], [{ menu: [{ ko: '  ' }] }, 400], [{ hours: '' }, 400]]) {
   assert.equal((await call('POST', '/api/join', form(o))).status, code, JSON.stringify(o));
 }
 const a = (await call('POST', '/api/join', form({ wants: ['group', 'group', 'pay', 3], menu: [{ ko: 'x'.repeat(80), price: '모름' }, { ko: '파전', price: '2000000' }, { ko: 'a' }, { ko: 'b' }] }))).json;

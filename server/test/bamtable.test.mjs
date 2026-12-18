@@ -233,7 +233,7 @@ assert.equal(menu.json.alley.name, '상상플래닛 야장');
   a = await call('POST', '/api/ask', { text: '고기 먹고 싶어' });
   assert.equal(a.json.shops[0].id, bbq); assert.equal(a.json.shops[0].why.cat, true);
   a = await call('POST', '/api/ask', { text: 'zzzz' });
-  assert.equal(a.json.basis, 'open'); assert.equal(a.json.open, 2);
+  assert.equal(a.json.basis, 'none'); assert.equal(a.json.shops.length, 0); assert.equal(a.json.open, 2);   // 맞는 곳이 없으면 아무 가게나 내놓지 않는다
   assert.equal((await call('POST', '/api/ask', { text: '' })).status, 400);
   // AI 안내: 목록 밖 가게와 중복은 버리고, 답이 깨지거나 상한을 넘으면 규칙으로 내려간다
   assert.equal(cleanPicks({ say: 'x', picks: [{ id: 'S99999', why: 'made up' }] }, [{ id: bar }]), null);

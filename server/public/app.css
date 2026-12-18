@@ -775,3 +775,7 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 .stdots { display: inline-flex; gap: 5px; }
 .stdots i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed rgba(232, 214, 174, 0.6); }
 .stdots i.on { background: #E8D6AE; border: 1.5px solid #E8D6AE; }
+
+/* 다른 언어 (브라우저 번역 안내) */
+.intro-langs [data-lother] { grid-column: 1 / -1; font-size: 14px; }
+.other-h { margin: 0; font-family: var(--name); font-size: 20px; color: var(--ink); }

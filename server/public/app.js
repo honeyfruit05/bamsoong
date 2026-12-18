@@ -856,7 +856,7 @@ function introHtml() {
   return `<div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="introT">
     <div class="intro-brand"><span class="brand-ko">밤테이블</span><span id="introT">${esc(atTable ? tableName() : T('title'))}</span></div>
     <p class="intro-l">${esc(E('lang'))}</p>
-    <div class="intro-langs" role="radiogroup">${LANGS.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === st.lang}" data-ilang="${k}">${esc(n)}</button>`).join('')}</div>
+    <div class="intro-langs" role="radiogroup">${LANGS.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === st.lang}" data-ilang="${k}">${esc(n)}</button>`).join('')}<button type="button" data-lother="1">${OTHER_TXT}</button></div>
     <ol class="intro-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     ${atTable ? '' : `<p class="intro-how">${esc(E('ng_light'))}</p>`}
     <button type="button" class="intro-go" data-igo>${esc(st.view === 'table' ? E('go') : E('gomap'))}</button>
@@ -894,11 +894,30 @@ function openHold(id) {
   $('#app').appendChild(el);
   requestAnimationFrame(() => el.querySelector('[aria-checked="true"]')?.focus());
 }
+// 5개 밖의 언어 (12/19 은수): 화면을 영어로 두고 브라우저 번역이나 Google 번역으로 넘긴다.
+// Google에는 공개 주소(첫 화면, 영어)만 보낸다. 테이블 번호, 앉은 기록, 기기 표시 같은 주소 뒤 값은 붙이지 않는다
+const OTHER_TXT = '🌐 Other · Otros · Autres · Khác';
+function openOther() {
+  st.lang = 'en'; ls.set('lang', 'en'); render(); loadMap();
+  const tl = (navigator.language || 'en').toLowerCase().startsWith('zh') ? navigator.language : (navigator.language || 'en').split('-')[0];
+  const url = `https://translate.google.com/translate?sl=en&tl=${encodeURIComponent(tl)}&u=${encodeURIComponent(location.origin + '/?lang=en')}`;
+  $('#other')?.remove();
+  const el = document.createElement('div'); el.className = 'intro'; el.id = 'other';
+  el.innerHTML = `<div class="intro-card" role="dialog" aria-modal="true" aria-labelledby="otherT" lang="en">
+    <div class="hold-h"><small>🌐</small><h2 id="otherT" class="other-h">Any other language</h2></div>
+    <p class="intro-how">Bam Table is written in Korean, English, Japanese and Chinese. For any other language, use your browser’s translation. Chrome: ⋮ menu → Translate. Safari: aA → Translate. Samsung Internet: ≡ → Translate.</p>
+    <a class="intro-go hold-go" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open in Google Translate</a>
+    <p class="hold-demo">Only this page’s public address goes to Google. Your table, order and rating are not sent.</p>
+    <button type="button" class="hold-x" data-ox>Close</button></div>`;
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-ox]')) el.remove(); });
+  $('#app').appendChild(el);
+}
 function showIntro() {
   const el = document.createElement('div'); el.className = 'intro'; el.id = 'intro'; el.innerHTML = introHtml();
   el.addEventListener('click', (e) => {
     const l = e.target.closest('[data-ilang]');
     if (l) { st.lang = l.dataset.ilang; ls.set('lang', st.lang); el.innerHTML = introHtml(); render(); loadMap(); el.querySelector(`[data-ilang="${st.lang}"]`)?.focus(); return; }
+    if (e.target.closest('[data-lother]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); return openOther(); }
     if (e.target.closest('[data-itour]')) { ls.set('intro0', '1'); return; }
     if (e.target.closest('[data-igo]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); }
   });
@@ -1014,10 +1033,10 @@ qRes.addEventListener('click', (e) => {
 });
 document.addEventListener('click', (e) => { if (!e.target.closest('.qbox, #qRes')) qRes.hidden = true; });
 $('#langBtn').addEventListener('click', () => {
-  menuEl.innerHTML = LANGS.map(([k, n]) => `<li><button type="button" role="option" data-lang="${k}" aria-selected="${k === st.lang}">${esc(n)}<span>${k}</span></button></li>`).join('');
+  menuEl.innerHTML = LANGS.map(([k, n]) => `<li><button type="button" role="option" data-lang="${k}" aria-selected="${k === st.lang}">${esc(n)}<span>${k}</span></button></li>`).join('') + `<li><button type="button" role="option" data-lother="1" aria-selected="false">${OTHER_TXT}<span></span></button></li>`;
   menuEl.hidden = !menuEl.hidden;
 });
-menuEl.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) { menuEl.hidden = true; st.lang = b.dataset.lang; ls.set('lang', st.lang); render(); loadMap(); } });
+menuEl.addEventListener('click', (e) => { if (e.target.closest('[data-lother]')) { menuEl.hidden = true; return openOther(); } const b = e.target.closest('[data-lang]'); if (b) { menuEl.hidden = true; st.lang = b.dataset.lang; ls.set('lang', st.lang); render(); loadMap(); } });
 document.addEventListener('click', (e) => { if (!menuEl.hidden && !e.target.closest('#langMenu, #langBtn')) menuEl.hidden = true; });
 
 

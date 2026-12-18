@@ -370,7 +370,7 @@ const GUIDE = {
     ['약속 가게', '해외카드 결제, 영어 메뉴, 1인 주문, 가격 공개를 약속한 가게만 나와요. 약속을 안 지켰다면 가게 칸의 신고 버튼으로 알려 주세요. 구청 담당자가 확인해요.'],
     ['테이블 자리', '서울시가 고른 서울 달빛야장 6곳과 밤테이블이 제안하는 골목에 테이블이 놓여요. 제안 골목은 저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 역 앞 골목이에요. 17~21시 외식 매출이 서울 골목상권 상위 1/3이고 21시 이후 매출 비중이 중간보다 낮은 곳을, 달빛야장이 없는 구에서 한 곳씩 골랐어요. 자료: 서울시 상권분석서비스 추정매출 2025.'],
     ['테이블 수', '자리는 약속을 지킨 골목에만 나와요. 손님 이용, 이웃 주민 평가, 가게 약속을 매주 점수로 매겨 잘 지킨 골목은 테이블이 늘고, 못 지킨 골목은 줄어요.'],
-    ['불빛', '지도의 불빛 하나하나가 음식점 자리예요. 색은 업종이에요. 팀이 영업시간을 직접 확인한 가게는 지금 영업 중이면 밝게, 영업이 끝났으면 꺼진 듯 어둡게 보여요. 아직 확인하지 못한 가게는 흐린 불빛이고, 누르면 영업 정보 없음이라고 나와요. 약속 가게면 바로 메뉴로 갈 수 있어요. 자료: 서울시 음식점 인허가 정보, 소상공인 상가(상권)정보.'],
+    ['불빛', '지도의 불빛 하나하나가 음식점 자리예요. 팀이 영업시간을 직접 확인한 가게는 지금 영업 중이면 밝게, 영업이 끝났으면 꺼진 듯 어둡게 보여요. 아직 확인하지 못한 가게는 흐린 불빛이고, 누르면 영업 정보 없음이라고 나와요. 약속 가게면 바로 메뉴로 갈 수 있어요. 자료: 서울시 음식점 인허가 정보, 소상공인 상가(상권)정보.'],
     ['귀가', '위쪽 줄에 가까운 역의 막차와 출발할 시각이 나와요. 막차가 끊기면 심야버스를 알려 줘요.'],
     ['개인 정보', '이름, 연락처, 위치는 받지 않아요.']] },
   en: { btn: 'How it works', title: 'How Bam Table works', s: [
@@ -379,7 +379,7 @@ const GUIDE = {
     ['Promise shops', 'Only shops that promise foreign cards, an English menu, single portions and shown prices are listed. If a shop breaks a promise, tell us with the report button on its row. The district team checks every report.'],
     ['Where the tables are', 'Tables go to the six Seoul Moonlight Outdoor Dining streets chosen by the city and to alleys proposed by Bam Table. Proposed alleys sit by subway exits and are busy at dinner but quiet after 9pm: their 5 to 9pm restaurant sales are in the top third of Seoul alleys, their share after 9pm is below the median, and we pick one per district that has no Moonlight Outdoor Dining street yet. Data: Seoul commercial district sales estimates, 2025.'],
     ['Tables', 'Tables go only to alleys that keep their promises. Each week guests, neighbours and shop promises are scored. Alleys that do well get more tables, and alleys that fall short get fewer.'],
-    ['The lights', 'Every light on the map marks a restaurant. The colour shows the type of place. Where our team has checked the opening hours, a place glows brightly while it is open and goes dark once it closes. Places we have not checked yet stay faint, and their card says the hours are unknown. Tap a light to see its name and floor. Promise shops link straight to their menu. Data: Seoul restaurant licences and SEMAS commercial district data.'],
+    ['The lights', 'Every light on the map marks a restaurant. Where our team has checked the opening hours, a place glows brightly while it is open and goes dark once it closes. Places we have not checked yet stay faint, and their card says the hours are unknown. Tap a light to see its name and floor. Promise shops link straight to their menu. Data: Seoul restaurant licences and SEMAS commercial district data.'],
     ['Getting home', 'The bar at the top shows the last train from the nearest station and when to leave. After the last train, it shows the night bus.'],
     ['Privacy', 'We never ask for your name, contact details or location.']] },
   ja: { btn: '使い方', title: 'パムテーブルの使い方', s: [
@@ -388,7 +388,7 @@ const GUIDE = {
     ['約束店', '海外カード、英語メニュー、1人前の注文、価格表示を約束したお店だけが出ます。約束が守られていなければ、お店の欄の報告ボタンで知らせてください。区の担当者が確認します。'],
     ['テーブルの場所', 'ソウル市が選んだ月明かり屋外席6か所と、パムテーブルが提案する路地にテーブルを置きます。提案の路地は、夕食どきはにぎわうのに21時を過ぎると客足が引く駅前の路地です。17〜21時の外食売上がソウルの路地商圏の上位1/3で、21時以降の売上の割合が中央値より低い路地を、月明かり屋外席のない区から1か所ずつ選んでいます。データ：ソウル市商圏分析サービス推計売上2025年。'],
     ['テーブル数', '席は約束を守った路地にだけ出ます。お客さんの利用、近隣住民の評価、お店の約束を毎週点数にし、よく守った路地はテーブルが増え、守れなかった路地は減ります。'],
-    ['灯り', '地図の灯り一つひとつが飲食店の場所です。色は業種です。チームが営業時間を確認した店は、営業中なら明るく、閉店後は消えたように暗く表示します。未確認の店は淡い灯りで、タップすると「営業情報なし」と出ます。灯りをタップすると店名と階が表示され、約束店ならそのままメニューに進めます。データ：ソウル市飲食店許認可情報、小商工人商圏情報。'],
+    ['灯り', '地図の灯り一つひとつが飲食店の場所です。チームが営業時間を確認した店は、営業中なら明るく、閉店後は消えたように暗く表示します。未確認の店は淡い灯りで、タップすると「営業情報なし」と出ます。灯りをタップすると店名と階が表示され、約束店ならそのままメニューに進めます。データ：ソウル市飲食店許認可情報、小商工人商圏情報。'],
     ['帰り道', '上の帯に最寄り駅の終電と出発時刻が出ます。終電後は深夜バスを案内します。'],
     ['個人情報', '名前、連絡先、位置情報はいただきません。']] },
   'zh-CN': { btn: '使用说明', title: '夜桌使用说明', s: [
@@ -397,7 +397,7 @@ const GUIDE = {
     ['承诺店铺', '只列出承诺可用境外银行卡、提供英文菜单、可点一人份、明码标价的店铺。如果店铺没有遵守承诺，请用该店一栏的举报按钮告诉我们，区政府负责人会核实。'],
     ['餐桌位置', '餐桌摆在首尔市选定的6处月光露天餐座，以及夜桌提议的小巷。提议的小巷靠近地铁出口，晚餐时段热闹，过了21点客人就散去：17至21点的餐饮营业额位于首尔小巷商圈前1/3，21点以后的营业额占比低于中位数，并在还没有月光露天餐座的区里各选一处。资料：首尔市商圈分析服务2025年推估营业额。'],
     ['餐桌数量', '只有遵守承诺的小巷才会摆出餐桌。每周根据顾客使用、周边居民评价和店铺履约打分，做得好的小巷餐桌增加，做得不好的减少。'],
-    ['灯光', '地图上的每一盏灯都是一家餐饮店的位置。颜色代表业态。团队确认过营业时间的店，营业中会亮起，打烊后会暗下去。尚未确认的店灯光较淡，点开会显示“暂无营业信息”。点一下灯光可看到店名和楼层，承诺店铺还能直接查看菜单。资料：首尔市餐饮业许可信息、小商工人商圈信息。'],
+    ['灯光', '地图上的每一盏灯都是一家餐饮店的位置。团队确认过营业时间的店，营业中会亮起，打烊后会暗下去。尚未确认的店灯光较淡，点开会显示“暂无营业信息”。点一下灯光可看到店名和楼层，承诺店铺还能直接查看菜单。资料：首尔市餐饮业许可信息、小商工人商圈信息。'],
     ['回家', '顶部一栏显示最近车站的末班车和应出发的时间。末班车结束后会提示深夜巴士。'],
     ['个人信息', '我们不收集姓名、联系方式或位置。']] },
   'zh-TW': { btn: '使用說明', title: '夜桌使用說明', s: [
@@ -406,7 +406,7 @@ const GUIDE = {
     ['承諾店家', '只列出承諾可用海外信用卡、提供英文菜單、可點一人份、明碼標價的店家。如果店家沒有遵守承諾，請用該店一欄的檢舉按鈕告訴我們，區公所承辦人會確認。'],
     ['餐桌位置', '餐桌擺在首爾市選定的6處月光露天餐座，以及夜桌提議的巷弄。提議的巷弄靠近捷運出口，晚餐時段熱鬧，過了21點客人就散去：17至21點的餐飲營業額位於首爾巷弄商圈前1/3，21點以後的營業額占比低於中位數，並在還沒有月光露天餐座的區裡各選一處。資料：首爾市商圈分析服務2025年推估營業額。'],
     ['餐桌數量', '只有遵守承諾的巷弄才會擺出餐桌。每週依顧客使用、周邊居民評價和店家履約評分，做得好的巷弄餐桌增加，做得不好的減少。'],
-    ['燈光', '地圖上的每一盞燈都是一家餐飲店的位置。顏色代表業態。團隊確認過營業時間的店，營業中會亮起，打烊後會暗下去。尚未確認的店燈光較淡，點開會顯示「暫無營業資訊」。點一下燈光可看到店名和樓層，承諾店家還能直接查看菜單。資料：首爾市餐飲業許可資訊、小商工人商圈資訊。'],
+    ['燈光', '地圖上的每一盞燈都是一家餐飲店的位置。團隊確認過營業時間的店，營業中會亮起，打烊後會暗下去。尚未確認的店燈光較淡，點開會顯示「暫無營業資訊」。點一下燈光可看到店名和樓層，承諾店家還能直接查看菜單。資料：首爾市餐飲業許可資訊、小商工人商圈資訊。'],
     ['回家', '上方一欄顯示最近車站的末班車和該出發的時間。末班車結束後會提示深夜公車。'],
     ['個人資料', '我們不蒐集姓名、聯絡方式或位置。']] }
 };

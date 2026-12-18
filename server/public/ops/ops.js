@@ -39,7 +39,7 @@ function pie(frac, size = 46, col = 'var(--lamp)') {
 const qrImg = (file, alt) => `<img src="/qr/${file}.svg" alt="${esc(alt)}" width="164" height="164">`;
 
 // ---------- 지도: 골목 경계를 등급으로 칠한다 ----------
-const FILL = { good: [143, 217, 168], keep: [255, 217, 160], low: [255, 140, 110], hold: [140, 150, 175] };
+const FILL = { good: [143, 217, 168], keep: [255, 217, 160], low: [255, 140, 110], hold: [163,158,153] };
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 // 지도는 바뀐 것만 고친다: 골목 층은 내용이 같으면 그대로, 이름표는 처음 만든 뒤 글자만 바꾼다
 const marks = new Map();
@@ -70,7 +70,7 @@ function render() {
   const a = d.alleys.find((x) => x.id === st.sel) || d.alleys[0];
   $('#live').innerHTML = `<i></i>실시간, ${esc(kst(d.at))} 기준`;
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
-  $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(140,150,175)"></i>판정 보류</span></div>
+  $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
     <div class="note">시범 골목의 선은 우리가 제안하는 구간이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 선 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
   $('#panel').innerHTML = `
     <div class="headrow"><div><h1>골목 성적표</h1><p class="sub num">${esc(d.week)} 주 (월요일부터 지금까지)${d.venue.started ? `, 대회장 골목은 ${esc(kst(d.venue.since, true))}부터` : ''}</p></div><button type="button" class="btn sm ghost" data-help style="margin-right:6px">안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></div>
@@ -221,7 +221,7 @@ function compare(d) {
   const mx = Math.max(...all.map((x) => x.night_share));
   return `<section class="sec"><h2>밤 외식 매출 비중 <span class="num" style="font-size:12.5px">21~06시, 2025년</span></h2>
     <p class="sub" style="margin:-6px 0 12px">시범 골목은 저녁 장사는 되는데 21시 이후 비중이 서울 골목상권 중간(15.7%)보다 낮은 곳이에요. 성수119안전센터는 밤이 이미 강한 기준 골목, 인사동은 자연 증가분을 거르는 비교 장소예요.</p>
-    <ul class="pies">${all.sort((x, y) => x.night_share - y.night_share).map((x) => `<li class="${x.role}">${pie(x.night_share, 46, x.role === 'pilot' ? 'var(--lamp)' : '#6E8CC4')}<span class="n num">${(x.night_share * 100).toFixed(1)}%</span><span class="nm">${esc(x.name)}</span></li>`).join('')}</ul></section>`;
+    <ul class="pies">${all.sort((x, y) => x.night_share - y.night_share).map((x) => `<li class="${x.role}">${pie(x.night_share, 46, x.role === 'pilot' ? 'var(--lamp)' : '#A39E99')}<span class="n num">${(x.night_share * 100).toFixed(1)}%</span><span class="nm">${esc(x.name)}</span></li>`).join('')}</ul></section>`;
 }
 
 function foreign(d, a) {

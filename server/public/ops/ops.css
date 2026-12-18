@@ -2,9 +2,9 @@
 @font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-400.woff') format('woff'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-600.woff') format('woff'); font-weight: 600; font-display: swap; }
 :root {
-  --bg: #060A14; --panel: #0B1120; --panel-2: #10182B; --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.13);
-  --ink: #EEF1F7; --ink-2: rgba(222,229,243,.64); --ink-3: rgba(222,229,243,.4);
-  --lit: #FFD08A; --dark: #5B6B93; --unk: #2A3550; --lamp: #FFE2B8; --on-lamp: #2A1A08; --sodium: #FF9A3C; --neon: #FF4F9A; --cyan: #6FD3FF;
+  --bg: #141211; --panel: #1B1816; --panel-2: #262120; --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.13);
+  --ink: #F3F4F5; --ink-2: rgba(243,244,245,.64); --ink-3: rgba(243,244,245,.4);
+  --lit: #FFD08A; --dark: #8A827B; --unk: #3A332F; --lamp: #FFE2B8; --on-lamp: #2A1A08; --sodium: #FF9A3C; --neon: #FF4F9A; --cyan: #6FD3FF;
   --font: 'PlexKR', 'Noto Sans CJK KR', system-ui, sans-serif;
   --sign: 'Euljiro', 'PlexKR', 'Noto Sans CJK KR', sans-serif;
 }
@@ -17,21 +17,21 @@ button { background: none; border: 0; cursor: pointer; }
 
 .shell { display: grid; grid-template-columns: 1fr 440px; height: 100vh; }
 .mapcol { position: relative; overflow: hidden; }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; background: #060A14; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; background: #141211; }
 .mkw { width: 0; height: 0; }
-#map .maplibregl-ctrl-attrib { background: rgba(6, 10, 20, 0.66); color: var(--ink-3); font-size: 10.5px; border-radius: 10px; }
+#map .maplibregl-ctrl-attrib { background: rgba(20,18,17, 0.66); color: var(--ink-3); font-size: 10.5px; border-radius: 10px; }
 #map .maplibregl-ctrl-attrib a { color: var(--ink-2); }
 #map .maplibregl-ctrl-attrib-button { filter: invert(0.85); }
 
 .bar { position: absolute; top: 18px; left: 18px; right: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; pointer-events: none; }
 .bar > * { pointer-events: auto; }
-.live { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; padding: 0 12px; height: 32px; border-radius: 10px; background: rgba(14,20,36,.62); border: 1px solid var(--line); }
+.live { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; padding: 0 12px; height: 32px; border-radius: 10px; background: rgba(33,29,27,.62); border: 1px solid var(--line); }
 .live i { width: 6px; height: 6px; border-radius: 50%; background: #7CF0A8; }
 .title { display: flex; align-items: baseline; gap: 10px; height: 40px; padding: 0 14px; border-radius: 12px; font-family: var(--sign); font-size: 21px; line-height: 42px; color: var(--lamp); }
 .title small { font-family: var(--font); }
 .title small { font-size: 13px; color: var(--ink-3); }
 .title, .tabs, .maplegend, .mk-card {
-  background: rgba(14, 20, 36, .62); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(33,29,27, .62); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
   border: 1px solid var(--line); 
 }
 .tabs { display: flex; height: 40px; padding: 3px; border-radius: 12px; gap: 2px; }
@@ -48,7 +48,7 @@ button { background: none; border: 0; cursor: pointer; }
 .zone { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: auto; }
 .zone b { display: block; font-size: 13px; text-shadow: 0 1px 6px #000, 0 0 2px #000; white-space: nowrap; }
 .zone span { font-size: 11.5px; color: var(--ink-2); text-shadow: 0 1px 8px #000; }
-.mk { position: absolute; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(6,10,20,.7); }
+.mk { position: absolute; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(20,18,17,.7); }
 .mk.fix { border-color: var(--lamp); }
 .mk.shop { width: 22px; height: 22px; border-color: var(--lamp); background: rgba(255,226,184,.25); }
 .mk-card { font-family: var(--font); font-weight: 600; position: absolute; transform: translate(14px, -50%); padding: 6px 10px; border-radius: 10px; font-size: 12.5px; white-space: nowrap; }
@@ -164,11 +164,11 @@ button { background: none; border: 0; cursor: pointer; }
 .cmp { list-style: none; display: grid; gap: 8px; }
 .cmp li { display: grid; grid-template-columns: 132px 1fr 46px; gap: 10px; align-items: center; font-size: 13px; }
 .cmp .b { height: 8px; border-radius: 4px; background: rgba(255,255,255,.05); overflow: hidden; }
-.cmp .b > div { height: 100%; background: #4E6FA8; }
+.cmp .b > div { height: 100%; background: #8A827B; }
 .cmp li.pilot .b > div { background: var(--lamp); }
 .cmp .n { text-align: right; }
 .hours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 64px; margin-top: 8px; }
-.hours div { background: #4E6FA8; border-radius: 3px 3px 0 0; position: relative; }
+.hours div { background: #8A827B; border-radius: 3px 3px 0 0; position: relative; }
 .hours div.on { background: var(--lamp); }
 .hours span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-3); }
 .qr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -244,7 +244,7 @@ body.screen .foot { font-size: 14px; margin-top: 0; }
 .pies li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .pies .n { font-size: 13.5px; font-weight: 600; }
 .pies .nm { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; word-break: keep-all; }
-.pies li.reference .n, .pies li.compare .n { color: #9DB3DE; }
+.pies li.reference .n, .pies li.compare .n { color: #A39E99; }
 .hours { max-width: 300px; height: 56px; }
 /* 큰 화면: 세 고리 */
 .sparts { grid-template-columns: repeat(3, 1fr); gap: 18px; }

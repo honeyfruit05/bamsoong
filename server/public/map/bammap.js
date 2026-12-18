@@ -1,5 +1,5 @@
 // 밤테이블 지도: MapLibre GL + OpenFreeMap 벡터 지도 (키 없음, OpenStreetMap 자료).
-// 바탕 지도는 우리 색(밤 남색)으로 직접 칠하고, 그 위에 가게 불빛과 골목 경계를 GPU 층으로 올린다.
+// 바탕 지도는 우리 색(따뜻한 검정)으로 직접 칠하고, 그 위에 가게 불빛과 골목 경계를 GPU 층으로 올린다.
 // 부담 줄이기:
 //  1) 불빛 2,897개는 처음 한 번만 올리고 GPU가 그린다. 끌거나 확대할 때 JS가 점을 하나씩 다시 그리지 않는다.
 //  2) 실시간 값(골목 테이블 수, 켜짐 상태)이 바뀌면 작은 골목 층만, 그것도 내용이 달라졌을 때만 바꾼다.
@@ -8,7 +8,7 @@
 import { Map as MLMap, Marker, AttributionControl, LngLatBounds } from '/vendor/maplibre/maplibre-gl.mjs';
 
 export { Marker };
-export const COLORS = ['#FF9A3C', '#FF6E8E', '#FFD7A3', '#8FC9E8', '#A8D9B8', '#7D8499'];
+const LIGHT = '#EFE6DC';   // 가게 불빛은 한 가지 색. 빨강은 열린 골목에만 쓴다
 const GROUP_W = [1, 1, 0.9, 0.42, 0.36, 0.28];   // 묶음별 밝기 (술·고기 > 밥 > 카페·편의점·기타)
 const OFM = 'https://tiles.openfreemap.org';
 const FONT = ['Noto Sans Regular'];
@@ -40,33 +40,33 @@ function baseStyle(lang) {
     glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`,
     sources: { omt: { type: 'vector', url: `${OFM}/planet`, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' } },
     layers: [
-      { id: 'bg', type: 'background', paint: { 'background-color': '#070B16' } },
-      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#0A1420' } },
-      { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass']]], paint: { 'fill-color': '#0A1420' } },
-      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0B1D3B' } },
+      { id: 'bg', type: 'background', paint: { 'background-color': '#141211' } },
+      { id: 'green', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#191614' } },
+      { id: 'landcover', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass']]], paint: { 'fill-color': '#191614' } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#2A2522' } },
       { id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 14,
-        paint: { 'fill-color': '#0D1426', 'fill-outline-color': '#18223A', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] } },
-      road('road-path', ['path', 'track'], '#0F1729', [[15, 0.6], [19, 3]], { 'line-dasharray': [2, 2] }),
-      road('road-service', ['service'], '#111A2E', [[14, 0.5], [19, 8]]),
-      road('road-minor', ['minor'], '#141D33', [[13, 0.6], [16, 4], [19, 18]]),
-      road('road-mid', ['tertiary', 'secondary'], '#18223C', [[12, 0.8], [16, 7], [19, 28]]),
-      road('road-major', ['primary', 'trunk', 'motorway'], '#222E4E', [[11, 1], [16, 10], [19, 36]]),
+        paint: { 'fill-color': '#1E1A18', 'fill-outline-color': '#2B2623', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] } },
+      road('road-path', ['path', 'track'], '#221E1B', [[15, 0.6], [19, 3]], { 'line-dasharray': [2, 2] }),
+      road('road-service', ['service'], '#262120', [[14, 0.5], [19, 8]]),
+      road('road-minor', ['minor'], '#2B2623', [[13, 0.6], [16, 4], [19, 18]]),
+      road('road-mid', ['tertiary', 'secondary'], '#322C28', [[12, 0.8], [16, 7], [19, 28]]),
+      road('road-major', ['primary', 'trunk', 'motorway'], '#3E3732', [[11, 1], [16, 10], [19, 36]]),
       { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]],
-        paint: { 'line-color': '#26314F', 'line-width': W([[13, 0.8], [18, 2.2]]), 'line-dasharray': [3, 2] } },
+        paint: { 'line-color': '#453D37', 'line-width': W([[13, 0.8], [18, 2.2]]), 'line-dasharray': [3, 2] } },
       { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', minzoom: 12,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 12, 'text-letter-spacing': 0.2 },
-        paint: { 'text-color': '#3E5378', 'text-halo-color': '#070B16', 'text-halo-width': 1.2 } },
+        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.2 } },
       { id: 'road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 15,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10, 18, 12.5], 'symbol-placement': 'line', 'text-max-angle': 30 },
-        paint: { 'text-color': '#56627E', 'text-halo-color': '#070B16', 'text-halo-width': 1.4 } },
+        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.4 } },
       { id: 'place', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 12, maxzoom: 16.5,
         filter: ['in', ['get', 'class'], ['literal', ['suburb', 'quarter', 'neighbourhood']]],
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 12 },
-        paint: { 'text-color': '#4A5570', 'text-halo-color': '#070B16', 'text-halo-width': 1.4 } },
+        paint: { 'text-color': '#857F79', 'text-halo-color': '#141211', 'text-halo-width': 1.4 } },
       // 가까이 들어가면 건물·가게 이름이 나온다 (우리 표식보다 한참 흐리게)
       { id: 'poi', type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: 17,
         layout: { 'text-field': name, 'text-font': FONT, 'text-size': 10.5, 'text-max-width': 8, 'text-padding': 4 },
-        paint: { 'text-color': '#4C5875', 'text-halo-color': '#070B16', 'text-halo-width': 1.2 } }
+        paint: { 'text-color': '#756F6A', 'text-halo-color': '#141211', 'text-halo-width': 1.2 } }
     ]
   };
 }
@@ -78,7 +78,6 @@ function lightsGeo(L) {
     features: L.points.map(([lng, lat, g, a], i) => ({ type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [lng, lat] }, properties: { g, a, o: (0.12 + 0.6 * a * a) * GROUP_W[g] } }))
   };
 }
-const byGroup = ['match', ['get', 'g'], ...COLORS.flatMap((c, i) => [i, c]), COLORS[0]];
 
 function addLights(map, L, dim, reveal = false) {
   map.addSource('lights', { type: 'geojson', data: lightsGeo(L), maxzoom: 15, buffer: 32, tolerance: 0 });
@@ -88,13 +87,13 @@ function addLights(map, L, dim, reveal = false) {
       'heatmap-weight': ['get', 'a'],
       'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 16, 1],
       'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 13, 14, 15, 30, 17, 60],
-      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,154,60,0)', 0.3, 'rgba(255,154,60,0.07)', 0.7, 'rgba(255,190,120,0.16)', 1, 'rgba(255,226,184,0.24)'],
+      'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(239,230,220,0)', 0.3, 'rgba(239,230,220,0.04)', 0.7, 'rgba(239,230,220,0.09)', 1, 'rgba(239,230,220,0.15)'],
       'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.9 * dim, 16, 0.5 * dim, 17, 0],
       'heatmap-opacity-transition': { duration: 1600, delay: 300 }
     } });
   map.addLayer({ id: 'glow', type: 'circle', source: 'lights',
     paint: {
-      'circle-color': byGroup,
+      'circle-color': LIGHT,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, ['+', 1, ['*', 2, ['get', 'a']]], 15, ['+', 2.5, ['*', 6, ['get', 'a']]], 17, ['+', 5, ['*', 10, ['get', 'a']]], 19, ['+', 9, ['*', 14, ['get', 'a']]]],
       'circle-blur': 1,
       'circle-opacity': ['*', ['get', 'o'], dim * 0.9],

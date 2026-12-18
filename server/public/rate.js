@@ -81,7 +81,7 @@ export function typeHtml(c, lang, alleyName, demo) {
   const grid = `<details class="tygrid"><summary>${esc(A.grid)}</summary><ul>${TK.map((k) => `<li style="--t:${TCOL[k]}"${k === c.type ? ' class="on"' : ''}><img src="/char/${k}.svg" alt="" onerror="this.remove()"><b>${esc(typeName(k, lang))}</b><small>${esc(typeLetters(k, lang))}</small></li>`).join('')}</ul></details>`;
   if (!c.type) return `<section class="ty num"><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3><p class="tywait">${esc(fill(A.wait, { n: c.an, m: Math.max(1, 3 - c.an) }))}</p>${bars}${grid}</section>`;
   return `<section class="ty num"><div class="tyhead">${sw(c.type)}<div><h3>${esc(fill(A.of, { a: alleyName }))}${demo ? `<em>${esc(RATE[lang].demo)}</em>` : ''}</h3>
-    <b>${esc(typeName(c.type, lang))}</b><small>${esc(typeLetters(c.type, lang))} · ${esc(fill(A.by, { n: c.an }))}</small></div></div>
+    <b>${esc(typeName(c.type, lang))}</b><small>${esc(typeLetters(c.type, lang))}, ${esc(fill(A.by, { n: c.an }))}</small></div></div>
     ${bars}<p class="tyrule">${esc(A.rule)}</p>${grid}</section>`;
 }
 

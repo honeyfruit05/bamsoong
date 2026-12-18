@@ -42,17 +42,17 @@ function kinds(x) {
     <div class="seatbtns kinds" role="group" aria-label="좌석 설비">${KINDS.map(([k, t, sub]) => `<button type="button" data-kind="${k}" aria-pressed="${x.kind === k}">${t}<small>${sub}</small></button>`).join('')}</div>`;
 }
 // 홍보 신청과 요금제 (결제 없음, 단가는 서버 PLANS·PROMO 한 곳)
-const price = (x) => (x?.price == null ? '단가 확정 전' : `${x.per} ${Number(x.price).toLocaleString('ko-KR')}원`);
+const price = (x) => x?.label || '';
 const mmdd = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(5, 10).replace('-', '/');
 function promoTab(d) {
   const p = d.promo || {}, P = d.promoPrice || {};
   return `<div class="mn-pro">
-      <p class="mn-pst"><span class="state ${p.on ? 'on' : 'off'}">${p.on ? `홍보 중 · ${mmdd(p.until)}까지` : '홍보 안 함'}</span><span class="num">${esc(price(P))}</span></p>
-      <p class="foot" style="margin:6px 0 10px">${esc(P.sub || '')}${P.days ? `, 한 번에 ${P.days}일` : ''}</p>
+      <p class="mn-pst"><span class="state ${p.on ? 'on' : 'off'}">${p.on ? `${mmdd(p.until)}까지 홍보 중` : '홍보 안 함'}</span><span class="num">${esc(price(P))}</span></p>
+      <p class="foot" style="margin:6px 0 10px">${esc(P.sub || '')}.${P.days ? ` 한 번에 ${P.days}일씩이에요.` : ''}${P.rule ? `<br>${esc(P.rule)}` : ''}</p>
       ${p.ready === false ? '<p class="foot">홍보 기능을 준비하고 있어요</p>' : p.on ? '<button class="btn sm ghost" type="button" data-promo="off">홍보 그만하기</button>' : '<button class="btn sm" type="button" data-promo="on">홍보해 주세요</button>'}
     </div>
     <h3 class="kicker" style="margin-top:16px">요금제 <span class="mn-k-sub">지금: 기본</span></h3>
-    <dl class="mn-plans">${Object.entries(d.plans || {}).map(([k, x]) => `<div class="${k === 'basic' ? 'cur' : ''}"><dt><b>${esc(x.ko)}</b><span class="num">${esc(price(x))}</span></dt><dd>${x.has.map(esc).join(' · ')}</dd></div>`).join('')}</dl>
+    <dl class="mn-plans">${Object.entries(d.plans || {}).map(([k, x]) => `<div class="${k === 'basic' ? 'cur' : ''}"><dt><b>${esc(x.ko)}</b><span class="num">${esc(price(x))}</span></dt><dd>${x.has.map(esc).join('<br>')}</dd></div>`).join('')}</dl>
     <p class="foot" style="margin-top:6px">서울시 공식 앱에 실리는 가게예요. 결제는 담당자 확인 뒤 따로 안내해요</p>`;
 }
 function render() {
@@ -79,7 +79,7 @@ function render() {
       <div><dt>다음 주</dt><dd>${T ? `${L.tables}→<b>${T.tables}</b>${dn ? `<span class="${dn > 0 ? 'mn-up' : 'mn-dn'}">${dn > 0 ? '▲' : '▼'}</span>` : ''}` : '–'}</dd></div>
       <div><dt>소음 신고</dt><dd>${L ? `<b>${L.noisy}</b><small>건</small>` : '–'}</dd></div>
     </dl>`;
-  const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비'], ['promo', d.promo?.on ? '홍보 중' : '홍보·요금']];
+  const TABS = [['menu', `메뉴 ${d.menu.length}`], ['pledge', `약속 ${kept}/${d.promises.length}`], ['full', '자리 없을 때'], ['kind', '좌석 설비'], ['promo', d.promo?.on ? '홍보 중' : '홍보와 요금']];
   const tab = st.tab || 'menu';
   const body = {
     menu: `<ul class="menu-ed">${d.menu.map((m) => `<li><span>${esc(m.name_ko)}<small>${esc(m.name_en || '영어 이름 없음')}${m.solo ? ', 1인분' : ''}${m.src ? ', ' + esc(m.src) : ''}</small></span><span class="num">${esc(won(m.price))} ${st.rm === m.id ? `<button class="x no" type="button" data-rmok="${m.id}">지울게요</button><button class="x" type="button" data-rmx>취소</button>` : `<button class="x" type="button" data-rm="${m.id}">지우기</button>`}</span></li>`).join('') || '<li><span class="foot" style="margin:0">아직 메뉴가 없어요</span></li>'}</ul>
@@ -107,7 +107,7 @@ function render() {
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${msg('top')}
       ${d.orders?.length ? `<h3 class="kicker mn-k" style="margin-top:14px">들어온 주문 ${d.orders.length}건 <span>번호를 확인하고, 계산은 자리에서</span></h3>
-      <ul class="menu-ed">${d.orders.slice(0, 8).map((o) => `<li><span><b class="num">${esc(o.code)}</b> · ${esc(o.table_no)}번 테이블<small>${esc(o.items.map((x) => `${x.ko} ${x.n}`).join(', '))}</small></span><span class="num">${o.total != null ? esc(won(o.total)) : ''}<small>${esc(new Date(o.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }))}</small></span></li>`).join('')}</ul>` : ''}
+      <ul class="menu-ed">${d.orders.slice(0, 8).map((o) => `<li><span><b class="num">${esc(o.code)}</b>, ${esc(o.table_no)}번 테이블<small>${esc(o.items.map((x) => `${x.ko} ${x.n}`).join(', '))}</small></span><span class="num">${o.total != null ? esc(won(o.total)) : ''}<small>${esc(new Date(o.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' }))}</small></span></li>`).join('')}</ul>` : ''}
       ${d.neighbor && d.neighbor.noisy >= 3 ? `<p class="msg no">오늘 주민 소음 신고 ${d.neighbor.noisy}건. 22시 뒤 소리를 줄여 주세요.</p>` : ''}
     </section>
     <section class="sec mn-mg"><div class="mn-tabs" role="tablist" aria-label="가게 관리">${TABS.map(([k, t]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}">${esc(t)}</button>`).join('')}</div>

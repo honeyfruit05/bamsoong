@@ -72,7 +72,7 @@ function render() {
   $('#live').innerHTML = `<i></i>실시간, ${esc(kst(d.at))} 기준`;
   if (SCREEN) { $('#panel').innerHTML = screen(a); syncMap(); return; }
   $('#maplegend').innerHTML = `<div class="row"><span><i style="background:rgb(143,217,168)"></i>우수 (80점 이상)</span><span><i style="background:rgb(255,217,160)"></i>유지</span><span><i style="background:rgb(255,140,110)"></i>미달 (60점 미만)</span><span><i style="background:rgb(163,158,153)"></i>판정 보류</span></div>
-    <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
+    <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장, 제안 골목 주변)</div>`;
   const jc = st.joins?.count, wait = jc ? jc.pending + jc.approved : 0;
   const T = st.tower, tabs = T ? [['all', '전체'], ...T.alleys.map((x) => [x.id, String(x.name).replace(/ 야장$/, '').replace(/^성수동/, '').replace(/상점가$/, '')])] : [];
   const nav = [['live', '관제'], ['sum', '요약'], ['join', '참여 승인', wait], ['plan', '다음 주 배정']];
@@ -92,12 +92,13 @@ function render() {
   $('#panel').innerHTML = `<div class="xw tq-shell">
     <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
       ${nav.map(([k, l, n]) => k === 'sum' ? `<a class="tq-nav" href="/ops/?screen=1&a=${encodeURIComponent(st.tsel !== 'all' ? st.tsel : st.sel)}">${l} <small>골목 성적표</small></a>` : `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
-      <div class="who">보기 권한<b>서울시 담당자 · 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
+      <div class="who">보기 권한<b>서울시 담당자, 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
     <main class="tq-main">
-      <header class="tq-hd"><h1>오늘 밤 달빛야장 · 성수</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))} · 5분마다</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
+      <header class="tq-hd"><h1>오늘 밤 성수 달빛야장</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))}, 5분마다 새로</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
         <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button></span>
         ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
       ${body}
+      <p class="tq-pkg num">달빛야장 데이터 패키지 <b>표준 30~50곳, 2,000만~4,000만 원</b><span>가게 선정 점수, 테이블 배분, 사후 효과 검증을 묶어 드려요. 원본 데이터는 넘기지 않고, 최종 선정은 심의위원회가 해요.</span></p>
     </main></div>`;
   syncMap();
 }
@@ -114,10 +115,10 @@ function relations(a, d) {
   const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, votes = n.quiet + n.noisy, none = '기록 없음', dT = a.next.tables - a.tables;
   const li = (who, what, facts) => `<div><dt>${who}<small>${what}</small></dt><dd>${facts.map((f) => `<span>${f}</span>`).join('')}</dd></div>`;
   return `<section class="rel num"><h2>${esc(a.name)}의 네 관계${a.role === 'demo' ? ' <em>시연 기록</em>' : ''}</h2><dl>
-    ${li('공급자 ↔ 공급자', '넘친 손님을 골목 테이블로', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
-    ${li('공급자 ↔ 수요자', '손님의 바람을 듣고 가게와', [`가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
-    ${li('공급자 ↔ 정부', '골목을 돕고 이름을 알리고', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}
-    ${li('수요자 ↔ 정부', '확인할 수 있는 약속을 보증', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 소음 신고 <b>${n.noisy}건</b>`])}
+    ${li('공급자 ↔ 공급자', '넘친 손님 받기', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
+    ${li('공급자 ↔ 수요자', '손님 쏠림과 골목 2차', [`가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
+    ${li('공급자 ↔ 정부', '점수와 다음 주 배정', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}
+    ${li('수요자 ↔ 정부', '약속 이행 확인', [`약속 이행률 <b>${a.promise.compliance == null ? none : pct(a.promise.compliance)}</b>`, `위반 신고 <b>${a.promise.reports}건</b>`, `주민 소음 신고 <b>${n.noisy}건</b>`])}
   </dl></section>`;
 }
 function row(label, val, target, frac) {
@@ -138,12 +139,12 @@ function venue(a, v) {
 // 서울 달빛야장 연계: 서울시가 정한 운영수칙을 매주 지켰는지 재는 도구
 function dalbit() {
   return `<section class="sec"><h2>서울 달빛야장 연계</h2>
-    <p class="sub" style="margin:-6px 0 12px">서울시는 상생협의체를 통해 상권별 운영수칙(영업 구역, 운영시간, 소음·쓰레기·위생 관리)을 만들고 있어요. 이 성적표는 그 수칙이 매주 지켜졌는지를 재요.</p>
+    <p class="sub" style="margin:-6px 0 12px">서울시는 상권마다 상생협의체를 꾸려 운영수칙(영업 구역, 운영시간, 소음, 쓰레기, 위생 관리)을 만들고 있어요. 이 성적표는 그 수칙이 매주 지켜졌는지를 재요.</p>
     <dl class="rows map2">
       <div><dt>영업 구역</dt><dd>테이블 QR이 찍힌 골목과 테이블 번호</dd></div>
       <div><dt>운영시간</dt><dd>마감 시각 약속, 다음 주 마감 시각</dd></div>
       <div><dt>소음</dt><dd>S-DoT 밤 소음으로 자동, 주민 소음 신고 1건마다 감점</dd></div>
-      <div><dt>쓰레기·위생</dt><dd>쓰레기 정리 약속, 손님 위반 신고</dd></div>
+      <div><dt>쓰레기와 위생</dt><dd>쓰레기 정리 약속, 손님 위반 신고</dd></div>
     </dl>
     <h3 class="h3">성적표를 쓸 수 있는 곳 (제안)</h3>
     <ul class="uses">

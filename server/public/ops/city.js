@@ -43,14 +43,14 @@ function table(t, sel) {
       <td class="num"><b>${a.occupied}</b><i>/</i>${a.tables}<span class="seat" style="--c:${sc}">${sl}</span></td>
       <td class="num">${a.tonight ? `<b>${pc(a.confirmed, a.tonight)}%</b><small>${a.confirmed}/${a.tonight}</small>` : '–'}</td>
       <td class="num"><b>${a.noisy}</b><small>건</small></td>
-      <td class="sc num"><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : `<small>${parts.map(([k]) => (a.parts[k] == null ? '–' : Math.round(a.parts[k]))).join(' · ')}</small>`}</td>
+      <td class="sc num"><b>${a.score == null ? '–' : Math.round(a.score)}</b>${a.hold ? '<small>보류</small>' : `<small>${parts.map(([k]) => (a.parts[k] == null ? '–' : Math.round(a.parts[k]))).join(', ')}</small>`}</td>
       <td class="nx num">${a.tables}→<b>${a.next_tables}</b> ${delta(dn)}</td></tr>`;
   }).join('');
   return `<section class="cy-sec cy-tbl"><h2>야장 비교 <small>${kst(t.at)} 기준</small></h2>
     <div class="cy-scroll"><table class="cy-t">
-      <thead><tr><th>순위</th><th>변동</th><th class="l">야장 · 유형</th><th>활기 <small>지금</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
+      <thead><tr><th>순위</th><th>변동</th><th class="l">야장과 유형</th><th>활기 <small>지금</small></th><th>앉은 테이블</th><th>번호 확인</th><th>소음 신고</th><th>골목 점수</th><th>다음 주 테이블</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="cy-note">▲▼ 잔여석 반영 · 골목 점수 아래 숫자는 손님(40) · 이웃(35) · 약속(25)</p></section>`;
+    <p class="cy-note">▲▼ 잔여석 반영. 골목 점수 아래 숫자는 손님(40), 이웃(35), 약속(25)</p></section>`;
 }
 
 // ---------- 공공데이터 ----------
@@ -124,10 +124,10 @@ function cards(t, sel) {
   const occ = sum('occupied'), tab = sum('tables'), ton = sum('tonight'), conf = sum('confirmed'), nz = sum('noisy'), nt = sum('next_tables'), mx = Math.max(1, ...A.map((a) => a.noisy || 0)), mt = Math.max(1, ...A.map((a) => Math.max(a.tables, a.next_tables)));
   const card = (k, v, body) => `<div class="tq-c tq-k"><span class="k">${k}</span><span class="v num">${v}</span>${body}</div>`;
   return `<div class="tq-q4">
-    ${card('손님 · 지금 앉은 테이블', `<em>${occ}</em><small>/${tab}</small>`, hb(A.map((a) => [esc(nick(a.name)), a.tables ? a.occupied / a.tables : 0, `${a.occupied}/${a.tables}`, '#E8D6AE'])))}
-    ${card('가게 · 손님 번호 확인', `${pc(conf, ton) ?? '–'}<small>%</small>`, hb([['확인', ton ? conf / ton : 0, conf, '#0aac23'], ['못 받음', ton ? (ton - conf) / ton : 0, ton - conf, '#9AA5BC']]))}
-    ${card('주민 · 소음 신고', `${nz}<small>건</small>`, hb(A.map((a) => [esc(nick(a.name)), (a.noisy || 0) / mx, `${a.noisy || 0}건`, '#f18a59'])))}
-    ${card('서울시 · 다음 주 테이블', `${tab}<small>→ ${nt}</small>`, hb(A.map((a) => [esc(nick(a.name)), a.next_tables / mt, `${a.tables}→${a.next_tables}`, '#3D7BEA', a.next_tables > a.tables ? '#0aac23' : a.next_tables < a.tables ? '#f18a59' : ''])))}
+    ${card('손님이 지금 앉은 테이블', `<em>${occ}</em><small>/${tab}</small>`, hb(A.map((a) => [esc(nick(a.name)), a.tables ? a.occupied / a.tables : 0, `${a.occupied}/${a.tables}`, '#E8D6AE'])))}
+    ${card('가게의 손님 번호 확인', `${pc(conf, ton) ?? '–'}<small>%</small>`, hb([['확인', ton ? conf / ton : 0, conf, '#0aac23'], ['못 받음', ton ? (ton - conf) / ton : 0, ton - conf, '#9AA5BC']]))}
+    ${card('주민 소음 신고', `${nz}<small>건</small>`, hb(A.map((a) => [esc(nick(a.name)), (a.noisy || 0) / mx, `${a.noisy || 0}건`, '#f18a59'])))}
+    ${card('서울시 다음 주 테이블', `${tab}<small>→ ${nt}</small>`, hb(A.map((a) => [esc(nick(a.name)), a.next_tables / mt, `${a.tables}→${a.next_tables}`, '#3D7BEA', a.next_tables > a.tables ? '#0aac23' : a.next_tables < a.tables ? '#f18a59' : ''])))}
   </div>`;
 }
 function rankList(t, sel) {

@@ -626,7 +626,7 @@ export async function walkRoute(url, fetcher = fetch) {
     if (!res.ok) return J({ route: null });
     const o = await res.json(), rt = o?.routes?.[0];
     if (!rt?.geometry?.coordinates?.length) return J({ route: null });
-    return J({ route: { coords: rt.geometry.coordinates, m: Math.round(rt.distance), s: Math.round(rt.duration) }, by: 'OSRM · FOSSGIS · OpenStreetMap' });
+    return J({ route: { coords: rt.geometry.coordinates, m: Math.round(rt.distance), s: Math.round(rt.duration) }, by: 'OSRM, FOSSGIS, OpenStreetMap' });
   } catch { return J({ route: null }); }
 }
 export function demoGlow(row) {
@@ -844,7 +844,7 @@ async function seatsEdit(env, shopId, body) {
 }
 
 // ---------- 가게 참여 신청 (공급자 플랫폼, 2026-12-18) ----------
-// 참여는 유료 요금제 (12/19 은수). 결제는 만들지 않고 요금 표시와 신청만 받는다. 단가는 아래 PLANS, PROMO 한 곳에서 바꾼다
+// 참여는 요금제 가입 (12/19 은수). 결제는 만들지 않고 요금 표시와 신청만 받는다. 단가는 아래 PLANS, PROMO 한 곳에서 바꾼다
 // 승인 전 신청은 손님 화면, 지도, 추천 어디에도 나오지 않는다 (join_requests 표에만 있다)
 // 누구나 남의 가게 이름으로 신청할 수 있어서, 승인과 현장 확인은 이름에 "(예시)"가 붙은 가게만 끝까지 간다. 실제 가게는 "본인 확인 뒤 처리"(held)로 멈춘다
 // 연락처, 사업자번호 같은 개인정보 칸은 없다. 신청할 수 있는 골목은 테이블을 내는 대회장 골목과 시범 골목뿐이다
@@ -853,12 +853,15 @@ export const HELPS = {
   setup: { ko: '야장 차리기 도움', sub: '테이블, 조명, 신고 서류를 함께 준비해요' },
   group: { ko: '단체 야장 도움', sub: '회식, 동호회 손님의 자리를 골목 테이블에 묶어 잡아요' }
 };
-// 요금 (원). null 이면 화면에 "단가 확정 전". 단가 파일이 오면 여기 숫자만 바꾼다
+// 요금 (12/19 05시 은수 확정, 출처: 밤테이블 수익 구조 요약). 결제는 없다. 숫자는 여기 한 곳에서만 바꾼다
+// 기본: 월 0원, 앱을 거친 예약·주문·대기 매출의 3.5% (광고를 거친 주문에는 수수료를 겹쳐 매기지 않는다)
+// 가입해야 손님이 야장 불빛을 눌렀을 때 그 범위 안 가게로 나온다 (이것이 유료 기능)
 export const PLANS = {
-  basic: { ko: '기본', price: null, per: '월', has: ['손님 앱 목록·지도에 우리 가게', '테이블 QR 손님 번호 확인', '골목 점수와 다음 주 테이블'] },
-  plus: { ko: '플러스', price: null, per: '월', has: ['기본 전부', '우리 가게 숫자 (이용 팀, 외국어 손님, 넘긴 손님)', '대기 서비스, 단체 야장 도움'] }
+  basic: { ko: '기본', price: 0, fee: 0.035, label: '월 0원 + 앱 매출 3.5%', has: ['야장 불빛을 누르면 우리 가게가 나와요', '앱으로 들어온 예약, 주문, 대기 매출에만 3.5%', '손님 번호 확인과 다음 주 테이블 배정'] },
+  plus: { ko: '플러스', price: 50000, fee: 0.035, label: '월 5만 원 + 앱 매출 3.5%', has: ['기본 전부', '매출과 고객 보고서 (이용 팀, 외국어 손님, 넘긴 손님)'] }
 };
-export const PROMO = { ko: '홍보', price: null, per: '7일', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요' };
+// 홍보: 클릭당 150원 고정가, 경매 없음, 가게마다 월 상한, 같은 기기 반복 클릭은 세지 않는다
+export const PROMO = { ko: '홍보', price: 150, label: '클릭당 150원', days: 7, sub: '손님 앱 목록과 지도에 우리 가게를 "홍보"로 띄워요', rule: '값은 고정이고 가게마다 한 달 상한이 있어요. 같은 기기에서 다시 누른 건 세지 않아요.' };
 const JOIN_ID = /^J[0-9a-f]{12}$/;
 const JOIN_MAX_PENDING = 300;
 const isExample = (name) => String(name || '').includes('(예시)');

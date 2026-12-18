@@ -119,10 +119,10 @@ const LABEL_ROWS = {
   'Open late': T('夜遅くまで営業', '营业到深夜', '營業到深夜'),
   'Private hire': T('貸切可', '可包场', '可包場'),
   'Korean BBQ': T('韓国焼肉', '韩式烤肉', '韓式烤肉'),
-  'Pocha & Korean pub': T('ポチャ・韓国式居酒屋', '韩式路边摊·小酒馆', '韓式路邊攤·小酒館'),
+  'Pocha & Korean pub': T('ポチャ・韓国式居酒屋', '韩式路边摊、小酒馆', '韓式路邊攤、小酒館'),
   'Chicken & beer': T('チメク（チキンとビール）', '炸鸡配啤酒', '炸雞配啤酒'),
   'Bar': T('バー', '酒吧', '酒吧'),
-  'Beer, pub, brewery': T('ビール・パブ・ブルワリー', '啤酒·酒馆·精酿', '啤酒·酒館·精釀'),
+  'Beer, pub, brewery': T('ビール・パブ・ブルワリー', '啤酒、酒馆、精酿', '啤酒、酒館、精釀'),
   'Live music': T('ライブ音楽', '现场音乐', '現場音樂'),
   'Korean meal': T('韓国料理の食事', '韩式餐食', '韓式餐點'),
   'Seafood': T('海鮮', '海鲜', '海鮮'),
@@ -131,13 +131,13 @@ const LABEL_ROWS = {
   'Western': T('洋食', '西餐', '西式料理'),
   'Asian & world food': T('アジア・各国料理', '亚洲及各国料理', '亞洲及各國料理'),
   'Street food & snacks': T('屋台料理・軽食', '街头小吃', '街頭小吃'),
-  'Cafe & dessert': T('カフェ・デザート', '咖啡·甜点', '咖啡·甜點'),
+  'Cafe & dessert': T('カフェ・デザート', '咖啡、甜点', '咖啡、甜點'),
   'Convenience store': T('コンビニ', '便利店', '便利商店'),
   'Wine': T('ワイン', '葡萄酒', '葡萄酒'),
   'Cocktails': T('カクテル', '鸡尾酒', '調酒'),
   'Whisky': T('ウイスキー', '威士忌', '威士忌'),
   'Beer': T('ビール', '啤酒', '啤酒'),
-  'Soju & makgeolli': T('焼酎・マッコリ', '烧酒·米酒', '燒酒·米酒')
+  'Soju & makgeolli': T('焼酎・マッコリ', '烧酒、米酒', '燒酒、米酒')
 };
 Object.assign(ROWS, LABEL_ROWS);
 export const LABELS = new Set(Object.keys(LABEL_ROWS));

@@ -6,9 +6,18 @@ import { handle as bamtable, collectLive } from './bamtable.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
 
+// 가게 PIN은 4자리라 막지 않으면 몇 분 만에 다 넣어 볼 수 있다 (12/19 보안 점검에서 재현).
+// 가게마다 15분에 10번 틀리면 15분 동안 맞는 PIN도 받지 않는다. 누가 틀렸는지(IP 등)는 남기지 않는다
+export const PIN_LOCK = { fails: 10, min: 15 };
 async function shopAuth(env, shopId, pin) {
+  const k = 'pinfail:' + shopId, t = Date.now();
+  const f = JSON.parse((await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v || 'null');
+  const live = f && t - f.t < PIN_LOCK.min * 60000 ? f : null;
+  if (live && live.n >= PIN_LOCK.fails) return 'locked';
   const s = await env.DB.prepare('SELECT id, shop_pin FROM shops WHERE id=?').bind(shopId).first();
-  return s && s.shop_pin && s.shop_pin === pin;
+  if (s && s.shop_pin && s.shop_pin === pin) return true;
+  if (s) await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(k, JSON.stringify({ n: (live?.n || 0) + 1, t: live?.t || t })).run();
+  return false;
 }
 
 export default {

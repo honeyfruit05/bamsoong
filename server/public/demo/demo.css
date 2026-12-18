@@ -1,18 +1,19 @@
-/* 시연 안내: 상자와 빛 번짐 대신 선으로 나눈 목록. 색과 글꼴은 app.css, r.css 것을 그대로 쓴다 */
-.demo h1 { margin-top: 10px; }
-.demo .lede { color: var(--ink); max-width: 30em; }
-.doors { display: grid; margin: 26px 0 8px; border-top: 1px solid var(--line-2); counter-reset: door; }
-.door { position: relative; display: grid; gap: 4px; padding: 18px 40px 18px 34px; border-bottom: 1px solid var(--line-2); color: var(--ink); text-decoration: none; counter-increment: door; }
-.door::before { content: counter(door); position: absolute; left: 0; top: 22px; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.door::after { content: ''; position: absolute; right: 6px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .18s ease-out; }
-.door:first-child .dname { color: var(--lamp-ink); }
-.door:first-child::before { color: var(--lamp-ink); }
-.door:active { background: rgba(255, 255, 255, 0.04); }
-@media (hover: hover) { .door:hover::after { transform: translateX(3px) rotate(45deg); } }
-.door .dname { font-family: var(--name); font-size: 23px; line-height: 1.25; }
-.door .dsub { font-size: 14px; line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
-.live { margin-top: 30px; }
-.live h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13.5px; font-weight: 600; color: var(--ink); }
-.live h2 em { font-style: normal; font-weight: 400; font-size: 12px; border: 1px dashed rgba(243, 244, 245, 0.45); border-radius: 6px; padding: 0 6px; color: var(--ink); }
-.live .loop { margin-top: 10px; }
-.live .rlink { display: inline-flex; align-items: center; min-height: 40px; margin-top: 4px; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+/* 시연 안내: 세 갈래 선택만 (12/19 은수). 색은 영훈 테마(theme-yh.css)와 같은 남색·파랑·크림 */
+.dpage { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.demo { width: 100%; max-width: 440px; }
+.dbrand { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 14px; color: var(--ink-2); }
+.dbrand b { font-family: var(--name); font-size: 18px; color: var(--ink); }
+.demo h1 { margin: 8px 0 22px; font-family: var(--name); font-size: 28px; font-weight: 700; line-height: 1.3; }
+.doors { display: grid; gap: 10px; }
+.door { display: grid; grid-template-columns: 48px minmax(0, 1fr) 14px; align-items: center; gap: 14px; padding: 16px 18px 16px 16px; border-radius: 18px; background: #1A2235; border: 1px solid rgba(255, 255, 255, 0.07); color: var(--ink); text-decoration: none; transition: border-color .15s ease-out, background .15s ease-out; }
+.door::after { content: ''; width: 8px; height: 8px; border-top: 1.6px solid var(--ink-2); border-right: 1.6px solid var(--ink-2); transform: rotate(45deg); transition: transform .15s ease-out; }
+.dic { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: rgba(232, 214, 174, 0.1); color: #E8D6AE; }
+.door:first-child { background: #3D7BEA; border-color: transparent; }
+.door:first-child .dic { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.door:first-child .dsub, .door:first-child::after { color: rgba(255, 255, 255, 0.82); border-color: rgba(255, 255, 255, 0.82); }
+.dtx { display: grid; gap: 3px; min-width: 0; }
+.dname { font-size: 18px; font-weight: 700; line-height: 1.3; }
+.dsub { font-size: 14px; line-height: 1.45; color: var(--ink-2); word-break: keep-all; overflow-wrap: break-word; }
+.door:active { transform: scale(0.99); }
+@media (hover: hover) { .door:not(:first-child):hover { border-color: rgba(232, 214, 174, 0.35); } .door:hover::after { transform: translateX(3px) rotate(45deg); } }
+.demo .foot { margin: 22px 0 0; font-size: 13px; color: var(--ink-3, var(--ink-2)); }

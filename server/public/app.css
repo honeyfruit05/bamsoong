@@ -575,7 +575,7 @@ input, textarea { font: inherit; color: inherit; }
    칩 줄은 화면 끝까지 쓰고 안쪽 여백으로 첫·끝 칩을 맞춘다 (오른쪽 48px 빈자리는 예전 버튼 자리라 지움) */
 .mchips { left: 0; right: 0; padding: 2px calc(12px + var(--safe-r)) 2px calc(12px + var(--safe-l)); gap: 6px; scroll-padding-inline: 12px; }
 .mchips button { padding: 0 11px; }
-@media (min-width: 720px) { .mchips { left: 500px; right: 60px; padding: 2px 0; } }
+@media (min-width: 720px) { .mchips { left: 480px; right: 20px; top: calc(20px + var(--safe-t)); height: 46px; align-items: center; padding: 0; } }   /* 넓은 화면: 위쪽 찾기 줄과 같은 높이 */
 .mchips { gap: 5px; }
 .mchips button { padding: 0 10px; }
 /* 한 단어만 다음 줄로 떨어지지 않게 */

@@ -9,36 +9,28 @@
 <title>시연 안내 | 밤테이블</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/r/r.css">
-<link rel="stylesheet" href="/loop.css">
 <link rel="stylesheet" href="/demo/demo.css">
 <link rel="stylesheet" href="/theme-yh.css">
 </head>
-<body class="page">
-<main class="paper demo">
-  <p class="kicker"><b>밤테이블</b> 시연 안내</p>
+<body class="page dpage">
+<main class="demo">
+  <p class="dbrand"><b>밤테이블</b><span>시연 안내</span></p>
   <h1>누구로 둘러볼까요?</h1>
-  <p class="lede">손님의 테이블 QR과 주민의 한 표가 다음 주 테이블 수와 마감 시각을 정해요.</p>
   <nav class="doors" aria-label="둘러볼 화면">
     <a class="door" href="/">
-      <span class="dname">손님으로</span>
-      <span class="dsub">골목 지도에서 오늘 밤 갈 곳을 찾고, 테이블 QR로 앉아요.</span>
+      <span class="dic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <span class="dtx"><span class="dname">손님</span><span class="dsub">지금 갈 달빛야장 찾기</span></span>
     </a>
     <a class="door" href="/s/join/">
-      <span class="dname">가게 사장님으로</span>
-      <span class="dsub">손님이 남긴 골목 데이터를 보고, 무료로 가입해 우리 가게 숫자까지 봐요.</span>
+      <span class="dic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5 5.6 4.5h12.8L20 9.5M4 9.5h16M4 9.5c0 1.5 1.2 2.6 2.7 2.6s2.6-1.1 2.6-2.6c0 1.5 1.2 2.6 2.7 2.6s2.7-1.1 2.7-2.6c0 1.5 1.1 2.6 2.6 2.6S20 11 20 9.5M5.5 12v7.5h13V12M10 19.5v-4.5h4v4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+      <span class="dtx"><span class="dname">가게 사장님</span><span class="dsub">야장 참여 신청과 우리 가게 숫자</span></span>
     </a>
     <a class="door" href="/ops/">
-      <span class="dname">서울시 담당자로</span>
-      <span class="dsub">같은 데이터로 골목 점수와 다음 주 테이블 배정, 가게 신청을 봐요.</span>
+      <span class="dic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 19.5h16M6 19.5V11m4 8.5V7m4 12.5v-6m4 6V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      <span class="dtx"><span class="dname">서울시 담당자</span><span class="dsub">골목 점수와 다음 주 테이블 배정</span></span>
     </a>
   </nav>
-  <section class="live" id="live" hidden>
-    <h2><span>대회장 골목, 이번 주</span><em>시연 기록</em></h2>
-    <div id="liveLoop"></div>
-    <a class="rlink" href="/r/?a=DEMO">이웃 주민 화면에서 한 표 남기기</a>
-  </section>
   <p class="foot">가게는 예시이고, 여기서 남는 기록은 시연 기록이에요.</p>
 </main>
-<script src="/demo/demo.js" type="module"></script>
 </body>
 </html>

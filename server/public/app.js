@@ -139,11 +139,13 @@ function syncMap() {
   BM.setLang(st.lang);
   if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
-    // 열린 골목만 블룸레드로 켠다. 제안 골목은 점선, 닫힌 골목은 보조 글자 색
-    const c = isOpen(a) ? '#EF3340' : '#A39E99';
-    if (a.role === 'dalbit') return { fc: c, lc: c, sc: c, fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
-    if (a.role === 'proposed') return { fc: c, lc: c, fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
-    return { fc: c, lc: c, sc: c, fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.85 : 0.25, dash: a.role === 'demo' ? 'long' : null };
+    // 열린 골목만 모닝옐로우로 켠다. 제안 골목은 점선, 닫힌 골목은 보조 글자 색
+    // 길 자료가 있는 골목은 띠로 그린다: 열린 곳은 채운 띠(bo), 닫힌 곳과 제안 골목은 점선 테두리만(be)
+    const open = isOpen(a), c = open ? '#FE9C00' : '#6F645B';
+    const band = open ? { bc: c, bo: on ? 0.42 : 0.16, sc: '#FFFFFF' } : { bc: c, be: on ? 0.8 : 0.3 };
+    if (a.role === 'dalbit') return { fc: c, lc: c, sc: c, fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4, ...band };
+    if (a.role === 'proposed') return { fc: c, lc: c, fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot', bc: c, be: on ? 0.8 : 0.3 };
+    return { fc: c, lc: c, sc: c, fo: on ? Math.min(0.2, 0.05 + 0.012 * (a.tables || 0)) : 0.03, lo: on ? 0.85 : 0.25, dash: a.role === 'demo' ? 'long' : null, ...band };
   }));
   if (!L) return;
   // 대회장 골목 이름이 '지금 여기' 바로 옆이면 '지금 여기' 글자는 빼고, 골목 이름은 점 위로 올린다

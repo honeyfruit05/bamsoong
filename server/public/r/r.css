@@ -6,9 +6,9 @@ body.page { overflow: auto; }
 .paper h1 { font-family: var(--name); font-size: 32px; line-height: 1.2; margin: 6px 0 12px; }
 .paper p { font-size: 15px; line-height: 1.6; color: var(--ink-2); }
 .votes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 22px 0 10px; }
-.votes button { height: 120px; border-radius: 18px; border: 1px solid var(--line-2); font-size: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink); background: rgba(255, 255, 255,.03); }
+.votes button { height: 120px; border-radius: 18px; border: 1px solid var(--line-2); font-size: 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--ink); background: rgba(43, 36, 32, 0.03); }
 .votes button svg { width: 34px; height: 34px; }
-.votes button[aria-pressed='true'] { border-color: var(--ink); background: rgba(243, 244, 245, 0.08); }
+.votes button[aria-pressed='true'] { border-color: var(--ink); background: rgba(43, 36, 32, 0.08); }
 .votes button:disabled:not([aria-pressed='true']) { opacity: .35; }
 .done { font-size: 15px; color: var(--ink); margin: 6px 0 16px; }
 .rows { border-top: 1px solid var(--line); margin-top: 18px; }

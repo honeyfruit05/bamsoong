@@ -358,7 +358,7 @@ document.addEventListener('submit', async (e) => {
   [L, st.AL] = await Promise.all([fetch('/data/lights.json').then((r) => r.json()), fetch('/data/alleys.json').then((r) => r.json())]);
   st.AL.streets = await fetch('/data/streets.json').then((r) => r.json()).then((d) => d.alleys).catch(() => null);   // 없으면 예전처럼 구역으로 그린다
   const v = st.AL.alleys.find((x) => x.id === st.sel);
-  try { map = createBamMap($('#map'), { L, lang: 'ko', dim: 0.55, attrib: 'bottom-right',
+  try { map = createBamMap($('#map'), { L, lang: 'ko', dim: 0.55, attrib: 'bottom-right', theme: 'dark',
     center: SCREEN && v ? [v.lng, v.lat] : [127.0560, 37.5445], zoom: SCREEN && v ? 17.1 : 15.5 }); } catch { map = null; }
   await load();
   // 처음 열 때 성적표 골목이 모두 보이게 맞춘다 (큰 화면은 고른 골목 하나)

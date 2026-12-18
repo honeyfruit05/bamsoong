@@ -1,6 +1,7 @@
 /* 영훈 테마(달빛야장 최종 시안): 기본 화면 (12/19 은수 결정, 이전 '남색 금지'를 대신한다).
-   남색 바탕, 파란 주 버튼, 크림색 불빛. ?theme=night 이면 예전 밤빛 지도(app.css 그대로). */
-html[data-theme='yh'] {
+   모든 페이지(손님, 가게, 주민, 관제판, 참여 신청, 3분 체험, 시연 안내)가 이 파일을 마지막에 읽는다.
+   남색 바탕, 파란 주 버튼, 크림색 불빛. 손님 화면에서 ?theme=night 이면 예전 밤빛 지도(app.css 그대로). */
+html:not([data-theme='night']) {
   --night: #141B2A;
   --sheet: #1A2234;
   --chrome: rgba(26, 34, 52, 0.82);
@@ -14,10 +15,38 @@ html[data-theme='yh'] {
   --on-lamp: #141B2A;
   --glow: 0 6px 22px rgba(59, 130, 246, 0.35);
 }
-html[data-theme='yh'] .go, html[data-theme='yh'] .intro-go, html[data-theme='yh'] .tourbtn, html[data-theme='yh'] .rtgo, html[data-theme='yh'] .nggo { background: #3B82F6; color: #fff; }
-html[data-theme='yh'] .nowgo li.ng { background: #1F2940; border: 0; border-radius: 14px; padding: 12px 12px; margin-bottom: 8px; }
-html[data-theme='yh'] .nowgo ol { border-top: 0; }
-html[data-theme='yh'] .ngs.s-free { background: rgba(52, 211, 153, 0.12); }
-html[data-theme='yh'] .ngs.s-some, html[data-theme='yh'] .ngs.s-few { background: rgba(255, 179, 71, 0.12); }
-html[data-theme='yh'] .rate, html[data-theme='yh'] .ty { background: #1F2940; border: 0; border-radius: 14px; padding: 14px; }
-html[data-theme='yh'] .rtb button[aria-pressed='true'] { border-color: #3B82F6; color: #fff; background: #3B82F6; }
+html:not([data-theme='night']) .go, html:not([data-theme='night']) .intro-go, html:not([data-theme='night']) .tourbtn, html:not([data-theme='night']) .rtgo, html:not([data-theme='night']) .nggo { background: #3B82F6; color: #fff; }
+html:not([data-theme='night']) .nowgo li.ng { background: #1F2940; border: 0; border-radius: 14px; padding: 12px 12px; margin-bottom: 8px; }
+html:not([data-theme='night']) .nowgo ol { border-top: 0; }
+html:not([data-theme='night']) .ngs.s-free { background: rgba(52, 211, 153, 0.12); }
+html:not([data-theme='night']) .ngs.s-some, html:not([data-theme='night']) .ngs.s-few { background: rgba(255, 179, 71, 0.12); }
+html:not([data-theme='night']) .rate, html:not([data-theme='night']) .ty { background: #1F2940; border: 0; border-radius: 14px; padding: 14px; }
+html:not([data-theme='night']) .rtb button[aria-pressed='true'] { border-color: #3B82F6; color: #fff; background: #3B82F6; }
+
+/* 모든 페이지 공통: 떠 있는 판과 재질도 남색 */
+html:not([data-theme='night']) {
+  --float-bg: rgba(26, 34, 52, 0.9);
+  --float-bd: rgba(226, 232, 245, 0.1);
+  --mat: rgba(44, 56, 80, 0.5);
+  --mat-2: rgba(30, 40, 60, 0.72);
+  --mat-3: rgba(26, 34, 52, 0.85);
+  /* 관제판(ops.css)의 이름 */
+  --bg: #141B2A; --panel: #1A2234; --panel-2: #222C42; --unk: #2C3650; --dark: #7F8AA3; --lit: #F3E3C3;
+}
+html:not([data-theme='night']) .btn:not(.ghost) { background: #3B82F6; color: #fff; }
+html:not([data-theme='night']) .dalleys button[aria-pressed='true'] { background: #3B82F6; border-color: #3B82F6; color: #fff; }
+html:not([data-theme='night']) body { background: var(--night, var(--bg)); }
+/* 따뜻한 검정이 박혀 있던 곳들 */
+html:not([data-theme='night']) #map, html:not([data-theme='night']) .tw-map { background: #141B2A; }
+html:not([data-theme='night']) #map .maplibregl-ctrl-attrib { background: rgba(20, 27, 42, 0.7); }
+html:not([data-theme='night']) .lcard, html:not([data-theme='night']) .toast { background: #1A2234; }
+html:not([data-theme='night']) .stile { background: linear-gradient(160deg, #26314A, #1A2234); }
+html:not([data-theme='night']) .mchips button { background: rgba(26, 34, 52, 0.85); }
+html:not([data-theme='night']) .mchips button[aria-pressed='true'] { color: #141B2A; }
+html:not([data-theme='night']) .apin { background: rgba(26, 34, 52, 0.65); }
+html:not([data-theme='night']) .aname { text-shadow: 0 0 2px #141B2A, 0 0 6px #141B2A, 0 0 10px rgba(20, 27, 42, 0.9); }
+html:not([data-theme='night']) .aname small { text-shadow: 0 0 4px #141B2A; }
+html:not([data-theme='night']) .xcard { background: rgba(26, 34, 52, 0.97); }
+html:not([data-theme='night']) .xcard .xgo, html:not([data-theme='night']) .tw-tabs button[aria-pressed="true"] { background: #3B82F6; border-color: #3B82F6; color: #fff; box-shadow: 0 6px 22px rgba(59, 130, 246, 0.35); }
+html:not([data-theme='night']) .jf2 select option { background: #1A2234; }
+html:not([data-theme='night']) .pin.you .me { border-color: #141B2A; }

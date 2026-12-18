@@ -12,9 +12,11 @@ export { Marker };
 // 가게 불빛: 묶음마다 조금씩 다른 등불색. 빨강과 남색은 쓰지 않는다
 const LAMPS = ['#FF9A3C', '#FFB052', '#FFD7A3', '#F2C48A', '#E8CFA0', '#9A8F84'];
 const C = { bg: '#141211', green: '#191614', water: '#2A2522', building: '#1E1A18', edge: '#2B2623', path: '#221E1B', service: '#262120', minor: '#2B2623', mid: '#322C28', major: '#3E3732', rail: '#453D37', label: '#857F79', poi: '#756F6A', halo: '#141211', core: '#FFF4E2', haze: '255,190,120', sel: '#F3F4F5', spot: '#1C1307' };
-// 영훈 테마(남색 지도) 시도: ?theme=yh 로만 켠다. 지도를 만들기 전에 부른다
+// 영훈 테마(남색 지도). 예전 밤빛 지도는 usePalette('night'), 지도를 만들기 전에 부른다
 const NAVY = { bg: '#141B2A', green: '#17261F', water: '#1A2740', building: '#1C2536', edge: '#263047', path: '#1F283A', service: '#242E42', minor: '#2A344A', mid: '#323D55', major: '#3C4864', rail: '#46526C', label: '#7F8AA3', poi: '#6E7891', halo: '#141B2A', spot: '#0E1420' };
-export function usePalette(name) { if (name === 'yh') Object.assign(C, NAVY); }
+const NIGHT = { ...C };
+Object.assign(C, NAVY);   // 남색 지도가 기본 (12/19 은수 결정: 모든 페이지 영훈 테마)
+export function usePalette(name) { Object.assign(C, name === 'night' ? NIGHT : NAVY); }
 // 실제 거리(미터)로 정한 폭을 화면 픽셀로. 멀리서 볼 때(14단계 아래)는 14단계 폭을 지킨다
 const M = (m) => ['interpolate', ['exponential', 2], ['zoom'], 14, (m * 2 ** 14) / 62060, 20, (m * 2 ** 20) / 62060];
 const GROUP_W = [1, 1, 0.9, 0.42, 0.36, 0.28];   // 묶음별 밝기 (술·고기 > 밥 > 카페·편의점·기타)

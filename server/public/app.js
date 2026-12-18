@@ -93,7 +93,7 @@ let AL = null;  // alleys.json (골목 경계)
 // WebGL2가 없는 옛 기기(iOS 15 미만 등)에서는 지도만 빼고 나머지 화면은 그대로 쓴다
 // 화면 테마: 영훈 시안(남색 바탕, 파란 버튼)이 기본 (12/19 은수 결정). ?theme=night 로 예전 밤빛 지도, ?theme= 로 다시 기본
 const THEME = q.has('theme') ? (ls.set('theme', q.get('theme') || ''), q.get('theme')) : ls.get('theme');
-if (THEME !== 'night') { document.documentElement.dataset.theme = 'yh'; usePalette('yh'); }
+if (THEME === 'night') { document.documentElement.dataset.theme = 'night'; usePalette('night'); }
 let BM = null;
 try { BM = createBamMap($('#map'), { lang: st.lang, dim: st.view === 'home' ? 0.85 : 0.4 }); } catch { $('#map').classList.add('nomap'); }
 const MAP = BM && BM.map;
@@ -728,7 +728,7 @@ function viewTable() {
       <div class="cp-stub"><div class="cp-seals">${stub}</div><span class="num">${esc(U('stamps', { n: done.length }))}</span></div>
     </div>${done.length >= 2 ? `<p class="round2">${esc(T('round2', { n: done.length }))}</p>` : ''}` : '';
   const promised = `<p class="promised"><span>${esc(T('promised'))}</span>${GUEST_P.map((k) => `<em>${ICON.ok}${esc(T('p_' + k))}</em>`).join('')}</p>`;
-  const shops = m.shops.length ? (m.shops.some((x) => x.seat) ? `<p class="seatorder">${esc(T('seatorder'))}</p>` : '') + `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p><a class="go wide" href="/tour/?lang=${st.lang}">${esc(E('tour'))}</a>`;
+  const shops = m.shops.length ? (m.shops.some((x) => x.seat) ? `<p class="seatorder">${esc(T('seatorder'))}</p>` : '') + `<ol class="shops">${m.shops.map((s, i) => shopRow(s, i)).join('')}</ol>` : `<p class="empty">${esc(T('empty'))}</p>`;
   return `<div class="grab"></div>
   <div class="head place">${back}<div class="pt"><h2>${esc(nameOf(a))}</h2>${st.lang === 'ko' ? '' : `<span class="roman">${esc(shortName(a.name))}</span>`}<span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
   <p class="pstat num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>

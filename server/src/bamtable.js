@@ -596,8 +596,38 @@ export function openAt(open_at, close_at, t = Date.now()) {
 async function nowList(env) {
   const r = await nowRows(env, ['demo', 'pilot', 'dalbit', 'proposed']);
   const glow = demoGlow(await env.DB.prepare("SELECT v FROM kv WHERE k='demo_glow'").first().catch(() => null));
-  r.alleys = nowOrder(r.alleys.map((x) => (glow[x.id] > x.act ? { ...x, act: glow[x.id], demo: true } : x)));
+  const promo = await promosNow(env);
+  // 12/19 은수: 시연 동안 손님 화면에서는 모든 야장을 운영 중으로 본다 (영업 시간 밖이어도). 관제판(nowRows)은 실제 시간 그대로
+  r.alleys = nowOrder(r.alleys.map((x) => ({ ...(glow[x.id] > x.act ? { ...x, act: glow[x.id], demo: true } : x), open: NOW_ALL_OPEN ? true : x.open, promo: promo[x.id] || null })));
   return J(r);
+}
+export const NOW_ALL_OPEN = true;
+// 홍보 신청 (사장님 화면이 promos 표에 쓴다): 야장마다 지금 걸려 있는 가장 최근 것 1개. 표가 아직 없으면 빈 값
+export async function promosNow(env, t = now()) {
+  try {
+    const rows = (await env.DB.prepare("SELECT p.alley_id, p.shop_id, s.name FROM promos p LEFT JOIN shops s ON s.id=p.shop_id WHERE p.state='on' AND p.start_at<=? AND p.end_at>? ORDER BY p.at DESC").bind(t, t).all()).results;
+    const out = {};
+    for (const r of rows) if (!out[r.alley_id]) out[r.alley_id] = { shop_id: r.shop_id, name: r.name || '' };
+    return out;
+  } catch { return {}; }
+}
+// 걷는 길 (12/19 은수: 네이버 지도로 넘기지 않고 이 화면 지도에): FOSSGIS의 공개 OSRM 도보 경로를 서버가 대신 묻는다.
+// 손님 기기 주소(IP)는 경로 서버로 가지 않고, 좌표는 소수 넷째 자리(약 10m)로 줄여 보낸다. 실패하면 null (화면은 직선으로 그린다)
+export const ROUTE = { base: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/', max_m: 20000 };
+export async function walkRoute(url, fetcher = fetch) {
+  const n = (k) => Number(url.searchParams.get(k));
+  const [a, b, c, d] = ['flng', 'flat', 'tlng', 'tlat'].map(n);
+  const okLng = (x) => Number.isFinite(x) && x > 124 && x < 132, okLat = (x) => Number.isFinite(x) && x > 33 && x < 39;
+  if (!okLng(a) || !okLat(b) || !okLng(c) || !okLat(d)) return J({ error: 'bad point' }, 400);
+  if (dist({ lat: b, lng: a }, { lat: d, lng: c }) > ROUTE.max_m) return J({ error: 'too far' }, 400);
+  const r4 = (x) => x.toFixed(4);
+  try {
+    const res = await fetcher(`${ROUTE.base}${r4(a)},${r4(b)};${r4(c)},${r4(d)}?overview=full&geometries=geojson`, { headers: { 'user-agent': 'bamtable-hackathon-demo' } });
+    if (!res.ok) return J({ route: null });
+    const o = await res.json(), rt = o?.routes?.[0];
+    if (!rt?.geometry?.coordinates?.length) return J({ route: null });
+    return J({ route: { coords: rt.geometry.coordinates, m: Math.round(rt.distance), s: Math.round(rt.duration) }, by: 'OSRM · FOSSGIS · OpenStreetMap' });
+  } catch { return J({ route: null }); }
 }
 export function demoGlow(row) {
   let g = {}; try { g = JSON.parse(row?.v || '{}') || {}; } catch { g = {}; }
@@ -1121,6 +1151,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (p === '/api/map') return mapView(env, url);
   if (p === '/api/near') return nearAlley(env, url.searchParams.get('from'));
   if (p === '/api/now') return nowList(env);
+  if (p === '/api/route') return walkRoute(url);
   if (p === '/api/menu') return tableMenu(env, url);
   if (p === '/api/visit' && M === 'POST') return sit(env, body);
   if (p === '/api/order' && M === 'POST') return order(env, body);

@@ -779,3 +779,38 @@ a.go { display: flex; align-items: center; justify-content: center; min-height: 
 /* 다른 언어 (브라우저 번역 안내) */
 .intro-langs [data-lother] { grid-column: 1 / -1; font-size: 14px; }
 .other-h { margin: 0; font-family: var(--name); font-size: 20px; color: var(--ink); }
+
+/* 12/19 1차 피드백: 목록 단순화 (테이블·걷기 아이콘), 정렬·색 필터, 홍보, 예약 표시, 화면 안 길 안내 */
+li.ng .ngs { display: inline-flex; align-items: center; gap: 5px; }
+li.ng .ngs::before { display: none; }
+li.ng .ngs b { font-weight: 700; font-size: 14px; }
+.ngwalk { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--ink-2); }
+.ngctl { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 10px; flex-wrap: wrap; }
+.ngsort { display: inline-flex; border: 1px solid var(--line-2, rgba(255,255,255,.14)); border-radius: 10px; padding: 2px; }
+.ngsort button { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--ink-2); background: none; border: 0; }
+.ngsort button[aria-checked='true'] { background: rgba(243, 244, 245, 0.12); color: var(--ink); font-weight: 600; }
+.ngty { display: inline-flex; gap: 8px; }
+.ngty button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; background: var(--t); box-shadow: inset 0 0 0 3px #1A2235; padding: 0; }
+.ngty button[aria-pressed='true'] { border-color: var(--ink); }
+.ngnone { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 10px; }
+.ngpromo { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 13px; color: var(--ink-2); }
+.ngpromo span { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line-2, rgba(255,255,255,.2)); color: var(--ink); }
+.holdpill { position: absolute; z-index: 6; top: calc(104px + var(--safe-t)); left: calc(12px + var(--safe-l)); max-width: calc(100% - 24px - var(--safe-l) - var(--safe-r)); display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 12px; background: var(--float-bg, #1A2235); border: 1px solid rgba(143, 217, 168, 0.55); box-shadow: var(--float-sh); }
+.holdpill .hp-ok { color: #8FD9A8; display: inline-flex; }
+.holdpill .hp-t { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.25; }
+.holdpill .hp-t small { color: var(--ink-2); font-size: 12px; }
+.holdpill button { flex: none; height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12.5px; border: 1px solid var(--line-2, rgba(255,255,255,.18)); background: none; color: var(--ink); }
+.holdpill button[data-hpgo] { background: #3D7BEA; border-color: #3D7BEA; color: #fff; font-weight: 600; }
+.holdpill .hp-late { flex: none; font-size: 11.5px; color: var(--ink-2); }
+.routebar { position: absolute; z-index: 6; top: calc(104px + var(--safe-t)); left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--float-bg, #1A2235); border: 1px solid #3D7BEA; box-shadow: var(--float-sh); }
+.routebar .rb-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.routebar small { font-size: 12px; color: var(--ink-2); }
+.routebar b { font-size: 17px; }
+.routebar .rb-w { color: #FFB347; }
+.routebar .rb-by { font-size: 10.5px; opacity: .75; }
+.routebar button { flex: none; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-2, rgba(255,255,255,.2)); background: none; color: var(--ink); font-size: 13.5px; }
+.me-dot { width: 16px; height: 16px; border-radius: 50%; background: #5B9BFF; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(91, 155, 255, 0.25); }
+@media (min-width: 720px) {
+  .holdpill { left: 500px; top: 72px; max-width: 420px; }
+  .routebar { left: 500px; top: 72px; right: auto; width: 420px; }
+}

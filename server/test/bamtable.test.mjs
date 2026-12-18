@@ -18,8 +18,8 @@ const ALL = { card: 'yes', menu_en: 'yes', solo: 'yes', price: 'yes', quiet: 'ye
 // 계산 조각
 assert.equal(gini([1, 1, 1, 1]), 0);
 assert.ok(gini([0, 0, 0, 10]) > 0.7);
-assert.equal(baseTables(0.04), 8);
-assert.equal(baseTables(0.34), 4);
+assert.equal(baseTables(0.04), 15);
+assert.equal(baseTables(0.34), 8);
 assert.ok(new Date(weekStart(new Date('2026-12-19T01:00:00Z'))).toISOString().startsWith('2026-12-13T15:00'));
 // 대회장 골목은 본선 시작(12/18 15:00) 뒤부터만 센다. 시작 전과 다른 골목은 월요일부터
 assert.equal(sinceFor({ id: 'DEMO' }, VENUE.since, new Date('2026-12-17T12:00:00Z')), '2026-12-13T15:00:00.000Z');
@@ -76,7 +76,7 @@ assert.ok(!ids.includes('A3110134'));
 assert.equal(map.json.alleys.filter((a) => a.role === 'dalbit').length, 6);
 assert.ok(map.json.alleys.filter((a) => a.role === 'proposed').length >= 1);
 assert.equal(map.json.alleys[0].id, 'DEMO');
-assert.equal(map.json.alleys.find((a) => a.id === 'A3130070').tables, 7);
+assert.equal(map.json.alleys.find((a) => a.id === 'A3130070').tables, 13);
 
 // 서약 전에는 테이블 화면에 가게가 없다
 let menu = await call('GET', '/api/menu?alley=DEMO');
@@ -183,7 +183,7 @@ sc = await call('GET', '/api/scorecard');
 d = sc.json.alleys.find((a) => a.id === 'DEMO');
 assert.equal(d.guest.sittings, 0);
 assert.equal(d.neighbor.quiet + d.neighbor.noisy, 0);
-assert.equal(d.tables, 6);
+assert.equal(d.tables, 12);
 assert.equal(sc.json.venue.closed, null);
 assert.equal(sc.json.venue.started, true);
 assert.equal(sc.json.alleys.find((a) => a.id === 'A3130070').since, weekStart());

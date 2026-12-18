@@ -75,7 +75,7 @@ function render() {
     <div class="note">색칠한 띠와 점선 띠는 우리가 제안하는 구역이에요 (밤 장사 가게가 가장 모인 길, 자체 계산). 띠 위의 점은 지금 테이블 수만큼의 대략적인 자리예요. 점선 원은 본선 대회장 골목 (상상플래닛 반경 150m). 불빛은 음식점 ${(L?.points?.length || 0).toLocaleString('ko-KR')}곳 (성수 2,897곳과 서울 달빛야장·제안 골목 주변)</div>`;
   const jc = st.joins?.count, wait = jc ? jc.pending + jc.approved : 0;
   const T = st.tower, tabs = T ? [['all', '전체'], ...T.alleys.map((x) => [x.id, String(x.name).replace(/ 야장$/, '').replace(/^성수동/, '').replace(/상점가$/, '')])] : [];
-  const nav = [['live', '관제'], ['join', '참여 승인', wait], ['plan', '다음 주 배정']];
+  const nav = [['live', '관제'], ['sum', '요약'], ['join', '참여 승인', wait], ['plan', '다음 주 배정']];
   const body = st.view === 'join' ? `<section class="tq-c tq-pane">${joins()}</section>`
     : st.view === 'plan' ? `${planHtml({ t: T, d, live: st.live, sel: st.tsel })}
       <section class="tq-c tq-pane adm"><h2>주간 마감과 기록</h2>
@@ -91,11 +91,11 @@ function render() {
     : towerHtml({ t: T, d, live: st.live, sel: st.tsel, streets: st.AL?.streets });
   $('#panel').innerHTML = `<div class="xw tq-shell">
     <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
-      ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
+      ${nav.map(([k, l, n]) => k === 'sum' ? `<a class="tq-nav" href="/ops/?screen=1&a=${encodeURIComponent(st.tsel !== 'all' ? st.tsel : st.sel)}">${l} <small>골목 성적표</small></a>` : `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
       <div class="who">보기 권한<b>서울시 담당자 · 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
     <main class="tq-main">
       <header class="tq-hd"><h1>오늘 밤 달빛야장 · 성수</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))} · 5분마다</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
-        <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button><a class="btn sm ghost" href="/ops/?screen=1" target="_blank" rel="noopener">큰 화면</a></span>
+        <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button></span>
         ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
       ${body}
     </main></div>`;
@@ -126,7 +126,7 @@ function row(label, val, target, frac) {
 
 function venue(a, v) {
   const c = v.closed;
-  const res = c ? `<p class="rxout"><span>${esc(kst(c.closed_at, true))} 마감: 테이블 ${c.prev_tables} → <b>${c.tables}</b>, 마감 시각 ${esc(c.prev_close)} → <b>${esc(c.close_at)}</b></span><span class="d num">마감 때 기록: 테이블 QR ${c.sittings}회, 가게 확인 ${c.visits}건, 조용해요 ${c.quiet}, 시끄러워요 ${c.noisy}, ${c.score == null ? '판정 보류' : c.score + '점, ' + GRADE[c.grade]}</span></p>` : '';
+  const res = c ? `<p class="rxout"><span>${esc(kst(c.closed_at, true))} 마감: 테이블 ${c.prev_tables} → <b>${c.tables}</b>, 마감 시각 ${esc(c.prev_close)} → <b>${esc(c.close_at)}</b></span><span class="d num">마감 때 기록: 테이블 QR ${c.sittings}회, 가게 확인 ${c.visits}건, 주민 소음 신고 ${c.noisy}건, ${c.score == null ? '판정 보류' : c.score + '점, ' + GRADE[c.grade]}</span></p>` : '';
   return `<section class="sec"><h2>${esc(v.label)} <span class="num" style="font-size:12.5px">${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00 시작'}</span></h2>
     <p class="sub" style="margin:-6px 0 12px">참가자가 손님(라운지와 커넥트홀 테이블 QR)과 주민(${esc(v.entrance)} QR)이 되어 만든 기록이에요. 실제 성수 골목에서 잰 값이 아니에요.</p>
     <dl class="rows num">
@@ -219,7 +219,6 @@ function liveSec() {
 const FEED = {
   sit: (r) => [r.zone ? `${r.zone} ${r.table}번 테이블` : `${r.table}번 테이블`, `QR, ${LANG[r.lang] || r.lang || ''}`],
   visit: (r) => [r.shop, `가게 확인, ${r.table}번 테이블`],
-  quiet: () => ['개발장 주민', '조용해요'],
   noisy: () => ['개발장 주민', '소음 신고']
 };
 function screen(a) {
@@ -229,10 +228,10 @@ function screen(a) {
     ? `판정 보류: ${esc(a.why.join(', ') || '데이터 부족')}. 다음 배정은 테이블 ${a.tables}개, ${a.open_at}~${a.close_at} 그대로`
     : `${GRADE[a.grade]}. 다음 배정은 테이블 ${a.tables} → <b>${a.next.tables}</b>개, 마감 ${a.close_at} → <b>${a.next.close_at}</b>`;
   const feed = st.feed.length
-    ? `<ol class="feed">${st.feed.slice(0, 9).map((r) => { const [x, y] = (FEED[r.k] || (() => [r.k, '']))(r); return `<li class="${r.k}"><span class="tm num">${esc(kst(r.at))}</span><span class="fx">${esc(x)}</span><span class="fy">${esc(y)}</span></li>`; }).join('')}</ol>`
+    ? `<ol class="feed">${st.feed.filter((r) => r.k !== 'quiet').slice(0, 9).map((r) => { const [x, y] = (FEED[r.k] || (() => [r.k, '']))(r); return `<li class="${r.k}"><span class="tm num">${esc(kst(r.at))}</span><span class="fx">${esc(x)}</span><span class="fy">${esc(y)}</span></li>`; }).join('')}</ol>`
     : '<p class="sub">아직 기록이 없어요. 테이블 QR을 찍으면 여기에 바로 나와요.</p>';
   return `
-    <header class="sh"><p class="kicker"><b>밤테이블</b> 골목 성적표</p><h1>${esc(a.name)} <span class="sc num">${a.score == null ? GRADE.hold : a.score + '점, ' + GRADE[a.grade]}</span></h1>
+    <header class="sh"><p class="kicker"><b>밤테이블</b> 골목 성적표 <a class="sback" href="/ops/">관제판으로</a></p><h1>${esc(a.name)} <span class="sc num">${a.score == null ? GRADE.hold : a.score + '점, ' + GRADE[a.grade]}</span></h1>
       <p class="sub">${esc(v.label)}, ${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00부터 셉니다'}. 참가자가 손님과 주민이 되어 만든 기록이에요.</p></header>
     <div class="sparts">
       ${part('손님', g.score, R.weights.guest, `테이블 QR ${g.sittings}회, 가게 확인 ${g.visits}건, 골목 2차 ${pct(g.multi)}`)}
@@ -247,7 +246,7 @@ function screen(a) {
       <figure>${qrImg(`DEMO-t${SCREEN_TABLE}`, '테이블 QR')}<figcaption>손님: 이 자리 테이블 QR<br><span class="num">${esc(v.zones.find((z) => SCREEN_TABLE >= z.from && SCREEN_TABLE <= z.to)?.ko || '')} ${SCREEN_TABLE}번</span></figcaption></figure>
       <figure>${qrImg('DEMO-r', '주민 QR')}<figcaption>주민: ${esc(v.entrance)}<br>시끄러우면 소음 신고</figcaption></figure>
     </div>
-    <p class="foot">점수 = 손님 ${R.weights.guest} + 이웃 ${R.weights.neighbor} + 약속 ${R.weights.promise}. ${R.grade.good}점 이상이면 테이블 +${R.step.tables}개와 마감 +${R.step.minutes}분, ${R.grade.keep}점 미만이면 그만큼 줄여요. 개인 정보는 받지 않아요.</p>`;
+    <p class="foot">점수 = 손님 ${R.weights.guest} + 이웃 ${R.weights.neighbor} + 약속 ${R.weights.promise}. 개인 정보는 받지 않아요.</p>`;
 }
 
 // 가게 참여 신청 (공급자 플랫폼). 실제 가게 신청은 본인 확인 전이라 적어 낸 글을 보이지 않는다

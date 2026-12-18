@@ -163,7 +163,7 @@ export function towerHtml({ t, d, live = {}, sel = 'all', streets = null }) {
   return `<div class="tq">
     <div class="tq-top"><div class="tq-c tq-mapc">${miniMap(t, sel, streets)}</div>${cards(t, sel)}</div>
     <div class="tq-bot">
-      <section class="tq-c"><h2>추천 순위 <small>실제 기록 기준</small></h2>${rankList(t, sel)}<p class="cy-note">▲▼ 사장님 잔여석 입력으로 바뀐 자리</p>
+      <section class="tq-c"><h2>추천 순위 <small>지금 기록 기준</small></h2>${rankList(t, sel)}<p class="cy-note">▲▼ 사장님 잔여석 입력으로 바뀐 자리</p>
         <h2 class="tq-h2b">활기 흐름 <small>18시부터, 30분마다</small></h2>${actChart(t, sel)}</section>
       <section class="tq-c"><h2>시간대별 손님 <small>테이블 QR로 앉은 팀, 오늘 밤 <b class="num">${q.tot}</b>팀</small></h2>${q.html}</section>
       <section class="tq-c"><h2>골목 캐릭터</h2>${chars(t)}</section>

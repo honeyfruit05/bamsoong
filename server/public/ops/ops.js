@@ -96,7 +96,7 @@ function render() {
       ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
       <div class="who">보기 권한<b>서울시 담당자, 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
     <main class="tq-main">
-      <header class="tq-hd"><h1>오늘 밤 성수 달빛야장</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))}, 5분마다 새로</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
+      <header class="tq-hd"><h1>오늘 밤 성수 달빛야장</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))}, 5분마다 새로</span>` : ''}<span class="demo">손님, 주문, 평가, 소음 신고는 시연 기록 포함</span>
         <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button></span>
         ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
       ${body}
@@ -116,7 +116,7 @@ const deltaOf = (a) => { const x = st.delta[a.id]; return x && Date.now() - x.t 
 function relations(a, d) {
   const g = a.guest, n = a.neighbor, w = a.ways, sp = d.spill, votes = n.quiet + n.noisy, none = '기록 없음', dT = a.next.tables - a.tables;
   const li = (who, what, facts) => `<div><dt>${who}<small>${what}</small></dt><dd>${facts.map((f) => `<span>${f}</span>`).join('')}</dd></div>`;
-  return `<section class="rel num"><h2>${esc(a.name)}의 네 관계${a.role === 'demo' ? ' <em>시연 기록</em>' : ''}</h2><dl>
+  return `<section class="rel num"><h2>${esc(a.name)}의 네 관계 <em>시연 기록 포함</em></h2><dl>
     ${li('공급자 ↔ 공급자', '넘친 손님 받기', [`다른 가게가 넘겨 앉은 팀 <b>${w.from}</b>`, `${esc(sp.place)} 붐빔 <b>${sp.rate == null ? `기록 부족 (${sp.records}건)` : pct(sp.rate)}</b>`, `그에 따른 테이블 <b>${a.next.spill ? `+${a.next.spill}개` : '변동 없음'}</b>`])}
     ${li('공급자 ↔ 수요자', '손님 쏠림과 골목 2차', [`가게별 쏠림(지니) <b>${g.gini == null ? none : g.gini.toFixed(2)}</b>`, `여러 가게 이용 <b>${g.multi == null ? none : pct(g.multi)}</b>`])}
     ${li('공급자 ↔ 정부', '점수와 다음 주 배정', [`이번 주 <b>${a.score == null ? GRADE.hold : a.score + '점'}</b>`, `다음 주 테이블 <b>${a.tables} → ${a.next.tables}개</b>${dT ? ` (${dT > 0 ? '+' : ''}${dT})` : ''}`, `캐릭터 <b>${a.rating.character.length ? esc(a.rating.character.map((t) => VIBE.ko[t.k]).join(', ')) : '평가를 모으는 중'}</b>`])}

@@ -3,12 +3,19 @@
 -- 대상: 지도에 나오는 야장 19곳 (alleys.role 이 demo, pilot, dalbit, proposed)
 --   1) 테이블 QR 앉기: 12/18 18:00~04:30(한국 시간) 사이, 23시 무렵에 많게. 시범·대회장 70팀, 나머지 30팀
 --   2) 지금 앉은 테이블: 넣는 순간부터 거슬러 85분 안에 야장 테이블 수의 30~90%, 만석은 없음 (야장마다 다르게, 활기의 QR 몫이 여기서 나온다)
---   3) 가게 번호 확인: 앉은 팀의 약 75% (참여 가게가 있는 야장만)
+--   3) 가게 번호 확인: 앉은 팀의 약 75% (시범·대회장 야장만). 실제 가게에 가짜 기록을 붙이지 않게 "(예시)" 가게 S99901~S99905 로만 넣는다
 --   4) 주문: 번호 확인한 팀의 약 45%
 --   5) 손님 평가: 앉은 팀의 약 20% (세 축 없음, 골목 유형은 바꾸지 않는다)
 --   6) 주민 소음 신고: 시범·대회장 야장마다 2건 (신고 1건마다 이웃 점수 −2)
--- 화면의 "시연 기록" 표시는 그대로 둔다. 여러 번 넣어도 같은 id 는 덮어쓴다(INSERT OR REPLACE)
+-- 화면의 "시연 기록" 표시는 그대로 둔다. 다시 넣으면 앞서 넣은 SEED- 기록을 먼저 지운다 (안 지우면 확인과 평가가 쌓이고 시각이 어긋난다)
 -- 실행: npx wrangler d1 execute nightlight --remote --file=./seed/demo_night_seed.sql
+
+-- 0) 앞서 넣은 시연 기록 지우기 (demo_night_remove.sql 과 같은 줄)
+DELETE FROM orders WHERE id LIKE 'SEED-O-%';
+DELETE FROM visits WHERE id LIKE 'SEED-V-%';
+DELETE FROM alley_ratings WHERE sitting_id LIKE 'SEED-S-%';
+DELETE FROM votes WHERE voter LIKE 'SEED-R-%';
+DELETE FROM sittings WHERE id LIKE 'SEED-S-%';
 
 -- 1) 저녁 내내 앉은 팀
 INSERT OR REPLACE INTO sittings (id, alley_id, table_no, guest, code, lang, at)
@@ -30,10 +37,10 @@ SELECT 'SEED-S-' || a.id || '-now-' || n.i, a.id, n.i, 'SEED-G-' || a.id || '-no
   strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-' || (abs(random()) % 85) || ' minutes')
 FROM a JOIN n ON n.i <= max(2, a.t * a.f / 10);
 
--- 3) 가게 번호 확인 (그 야장 참여 가게 중 하나, 앉은 뒤 5~40분)
+-- 3) 가게 번호 확인 (예시 가게 5곳 중 하나, 앉은 뒤 5~40분)
 INSERT OR REPLACE INTO visits (id, sitting_id, shop_id, alley_id, at)
 SELECT 'SEED-V-' || substr(s.id, 8), s.id,
-  (SELECT x.shop_id FROM alley_shops x WHERE x.alley_id = s.alley_id ORDER BY random() LIMIT 1),
+  'S9990' || (1 + abs(random()) % 5),
   s.alley_id, min(strftime('%Y-%m-%dT%H:%M:%fZ', s.at, '+' || (5 + abs(random()) % 35) || ' minutes'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 FROM sittings s
 WHERE s.id LIKE 'SEED-S-%' AND abs(random()) % 100 < 75

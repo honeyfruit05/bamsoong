@@ -76,7 +76,9 @@ function render() {
   const jc = st.joins?.count, wait = jc ? jc.pending + jc.approved : 0;
   const T = st.tower, tabs = T ? [['all', '전체'], ...T.alleys.map((x) => [x.id, String(x.name).replace(/ 야장$/, '').replace(/^성수동/, '').replace(/상점가$/, '')])] : [];
   const nav = [['live', '관제'], ['sum', '요약'], ['join', '참여 승인', wait], ['plan', '다음 주 배정']];
-  const body = st.view === 'join' ? `<section class="tq-c tq-pane">${joins()}</section>`
+  const sa = d.alleys.find((x) => x.id === (st.tsel !== 'all' ? st.tsel : st.sel)) || a;
+  const body = st.view === 'sum' ? `<section class="tq-c tq-sum">${screen(sa)}</section>`
+    : st.view === 'join' ? `<section class="tq-c tq-pane">${joins()}</section>`
     : st.view === 'plan' ? `${planHtml({ t: T, d, live: st.live, sel: st.tsel })}
       <section class="tq-c tq-pane adm"><h2>주간 마감과 기록</h2>
         <form class="pickf" data-form="close"><input type="password" name="t" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"><button class="btn sm">이번 주 마감</button></form>
@@ -91,7 +93,7 @@ function render() {
     : towerHtml({ t: T, d, live: st.live, sel: st.tsel, streets: st.AL?.streets });
   $('#panel').innerHTML = `<div class="xw tq-shell">
     <nav class="tq-side" aria-label="관제탑 메뉴"><p class="lg"><i></i>달빛야장 관제탑</p><p class="s">서울시 담당자</p>
-      ${nav.map(([k, l, n]) => k === 'sum' ? `<a class="tq-nav" href="/ops/?screen=1&a=${encodeURIComponent(st.tsel !== 'all' ? st.tsel : st.sel)}">${l} <small>골목 성적표</small></a>` : `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
+      ${nav.map(([k, l, n]) => `<button type="button" data-view="${k}" aria-current="${st.view === k ? 'page' : 'false'}">${l}${n ? ` <span class="num">${n}</span>` : ''}</button>`).join('')}
       <div class="who">보기 권한<b>서울시 담당자, 배정 가능</b>가입 사장님은 <a href="/s/">사장님 화면</a>에서 우리 야장 숫자를 봐요</div></nav>
     <main class="tq-main">
       <header class="tq-hd"><h1>오늘 밤 성수 달빛야장</h1>${T ? `<span class="lv num"><i></i>${esc(kst(T.at))}, 5분마다 새로</span>` : ''}<span class="demo">상상플래닛은 시연 기록</span>
@@ -232,7 +234,7 @@ function screen(a) {
     ? `<ol class="feed">${st.feed.filter((r) => r.k !== 'quiet').slice(0, 9).map((r) => { const [x, y] = (FEED[r.k] || (() => [r.k, '']))(r); return `<li class="${r.k}"><span class="tm num">${esc(kst(r.at))}</span><span class="fx">${esc(x)}</span><span class="fy">${esc(y)}</span></li>`; }).join('')}</ol>`
     : '<p class="sub">아직 기록이 없어요. 테이블 QR을 찍으면 여기에 바로 나와요.</p>';
   return `
-    <header class="sh"><p class="kicker"><b>밤테이블</b> 골목 성적표 <a class="sback" href="/ops/">관제판으로</a></p><h1>${esc(a.name)} <span class="sc num">${a.score == null ? GRADE.hold : a.score + '점, ' + GRADE[a.grade]}</span></h1>
+    <header class="sh"><p class="kicker"><b>밤테이블</b> 골목 성적표${SCREEN ? ' <a class="sback" href="/ops/">관제판으로</a>' : ''}</p><h1>${esc(a.name)} <span class="sc num">${a.score == null ? GRADE.hold : a.score + '점, ' + GRADE[a.grade]}</span></h1>
       <p class="sub">${esc(v.label)}, ${v.started ? esc(kst(v.since, true)) + '부터' : '12/18 15:00부터 셉니다'}. 참가자가 손님과 주민이 되어 만든 기록이에요.</p></header>
     <div class="sparts">
       ${part('손님', g.score, R.weights.guest, `테이블 QR ${g.sittings}회, 가게 확인 ${g.visits}건, 골목 2차 ${pct(g.multi)}`)}
@@ -280,7 +282,8 @@ async function load() {
     if (!SCREEN) st.joins = await api('/api/joins').catch(() => st.joins || null);
     if (!SCREEN) st.tower = await api('/api/tower').catch(() => st.tower || null);
     trackDelta(st.d);
-    if (SCREEN) st.feed = (await api(`/api/feed?alley=${encodeURIComponent(st.sel)}&n=12`)).rows;
+    if (SCREEN || st.view === 'sum') st.feed = (await api(`/api/feed?alley=${encodeURIComponent(SCREEN || st.tsel === 'all' ? st.sel : st.tsel)}&n=12`)).rows;
+    if (SCREEN) { /* 큰 화면은 혼잡도를 따로 받지 않는다 */ }
     else if (!st.liveAt || Date.now() - st.liveAt > 60000) {
       st.liveAt = Date.now();
       for (const place of ['성수카페거리', '인사동']) st.live[place] = await api('/api/live?place=' + encodeURIComponent(place)).catch(() => null);
@@ -295,9 +298,9 @@ document.addEventListener('click', (e) => {
   if (SCREEN) return;
   if (e.target.closest('[data-help]')) return openIntro('ops', INTRO.ops);
   const vw = e.target.closest('[data-view]');
-  if (vw) { st.view = vw.dataset.view; history.replaceState(null, '', st.view === 'live' ? '/ops/' : `/ops/?v=${st.view}`); return render(); }
+  if (vw) { st.view = vw.dataset.view; history.replaceState(null, '', st.view === 'live' ? '/ops/' : `/ops/?v=${st.view}`); if (st.view === 'sum') { st.feed = []; load(); } return render(); }
   const ts = e.target.closest('[data-tsel]');
-  if (ts) { st.tsel = ts.dataset.tsel; return render(); }
+  if (ts) { st.tsel = ts.dataset.tsel; if (st.view === 'sum') { st.feed = []; load(); } return render(); }
   const cy = e.target.closest('[data-cy]');
   if (cy) { st.tsel = st.tsel === cy.dataset.cy ? 'all' : cy.dataset.cy; return render(); }
   const a = e.target.closest('[data-a]');

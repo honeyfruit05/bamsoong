@@ -270,3 +270,7 @@ body.screen .sback { margin-left: 10px; font-size: 13px; color: var(--ink-2); }
 @media (max-width: 760px) { .tq-side a.tq-nav { padding: 7px 10px; font-size: 13.5px; } .tq-side a.tq-nav small { display: none; } }
 .tq-pkg { margin: 4px 2px 0; font-size: 13px; color: var(--ink); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; }
 .tq-pkg span { font-size: 12px; color: var(--ink-3); }
+/* 요약(골목 성적표)을 관제판 본문 안에: 큰 화면용 글자를 줄여서 */
+.tq-sum { zoom: .78; padding: 22px 26px; display: grid; gap: 18px; }
+.tq-sum .feed { margin-top: 0; }
+@media (max-width: 760px) { .tq-sum { zoom: .6; padding: 16px; } .tq-sum .sqr { flex-wrap: wrap; } }

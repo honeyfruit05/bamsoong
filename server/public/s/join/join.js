@@ -1,4 +1,4 @@
-// 가게 참여 (공급자 플랫폼): 골목 테이블 정보, 유료 요금제 신청(결제 없음, 단가는 서버 PLANS), 내 신청 상태
+// 가게 참여 (공급자 플랫폼): 골목 테이블 정보, 요금제 신청(결제 없음, 단가는 서버 PLANS), 내 신청 상태
 import { towerTabs } from '/tower.js';
 import { nightHtml, rateHtml, nextHtml } from '/s/mine.js';
 // 로그인 없이 낸다. 승인 전 신청은 손님 화면에 나오지 않는다. 연락처는 받지 않는다
@@ -43,7 +43,7 @@ function form() {
         <div><label class="lb" for="close">야장 마감</label><select id="close" class="num">${I.close.map((c) => `<option${c === st.close ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
       </div>
       <p class="lb">요금제 <small class="lbs">서울시 공식 앱에 우리 가게가 실려요</small></p>
-      <div class="plans" role="radiogroup" aria-label="요금제">${Object.entries(I.plans || {}).map(([k, x]) => `<button type="button" role="radio" data-plan="${k}" aria-checked="${k === (st.plan || 'basic')}"><b>${esc(x.ko)}</b><span class="num">${x.price == null ? '단가 확정 전' : `${esc(x.per)} ${Number(x.price).toLocaleString('ko-KR')}원`}</span><small>${x.has.map(esc).join(' · ')}</small></button>`).join('')}</div>
+      <div class="plans" role="radiogroup" aria-label="요금제">${Object.entries(I.plans || {}).map(([k, x]) => `<button type="button" role="radio" data-plan="${k}" aria-checked="${k === (st.plan || 'basic')}"><b>${esc(x.ko)}</b><span class="num">${esc(x.label || '')}</span><small>${x.has.map(esc).join(' · ')}</small></button>`).join('')}</div>
       <p class="lb">참여하면 하는 일</p>
       <ul class="agr">${I.agree.map((k) => `<li><label><input type="checkbox" data-ag="${k}"${st.agree.has(k) ? ' checked' : ''}><span>${esc(AGREE[k])}</span></label></li>`).join('')}</ul>
       <p class="pinnote">신청하면 가게 PIN은 문자 대신 현장에서 전달돼요. 결제는 담당자 확인 뒤 따로 안내해요</p>
@@ -58,7 +58,7 @@ function render() {
   if (APPLY) {
     $('#main').innerHTML = `
     <p class="kicker jtop"><span><b>밤테이블</b> 사장님</span><a class="backlink" href="/s/join/">미리 보기</a></p>
-    <h1 class="aph">달빛야장 참여 신청</h1><p class="apsub">월 요금제 · 서울시 공식 앱에 실려요 · 담당자 확인 뒤 다음 주부터</p>
+    <h1 class="aph">달빛야장 참여 신청</h1><p class="apsub">월 0원부터 · 서울시 공식 앱에 실려요 · 담당자 확인 뒤 다음 주부터</p>
     ${mine()}${form()}${foot}`;
     return;
   }

@@ -268,3 +268,5 @@ body:not(.screen) .tq-main > *, body:not(.screen) .tq-shell { grid-area: auto; }
 .tq-q4 > *, .tq-top > *, .tq-bot > * { min-width: 0; }
 body.screen .sback { margin-left: 10px; font-size: 13px; color: var(--ink-2); }
 @media (max-width: 760px) { .tq-side a.tq-nav { padding: 7px 10px; font-size: 13.5px; } .tq-side a.tq-nav small { display: none; } }
+.tq-pkg { margin: 4px 2px 0; font-size: 13px; color: var(--ink); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; }
+.tq-pkg span { font-size: 12px; color: var(--ink-3); }

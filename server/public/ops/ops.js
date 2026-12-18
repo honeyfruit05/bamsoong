@@ -98,6 +98,7 @@ function render() {
         <span class="tq-tools"><button type="button" class="btn sm ghost" data-help>안내</button></span>
         ${st.view === 'join' ? '' : `<div class="tq-tabs" role="group" aria-label="야장 고르기">${tabs.map(([k, l]) => `<button type="button" data-tsel="${esc(k)}" aria-pressed="${st.tsel === k}">${esc(l)}</button>`).join('')}</div>`}</header>
       ${body}
+      <p class="tq-pkg num">달빛야장 데이터 패키지 · 표준(30~50곳) 2,000만~4,000만 원<span>원본 데이터가 아니라 가게 선정 점수, 테이블 배분, 사후 효과 검증을 묶은 것. 최종 선정은 심의위원회가 해요</span></p>
     </main></div>`;
   syncMap();
 }

@@ -42,13 +42,13 @@ function kinds(x) {
     <div class="seatbtns kinds" role="group" aria-label="좌석 설비">${KINDS.map(([k, t, sub]) => `<button type="button" data-kind="${k}" aria-pressed="${x.kind === k}">${t}<small>${sub}</small></button>`).join('')}</div>`;
 }
 // 홍보 신청과 요금제 (결제 없음, 단가는 서버 PLANS·PROMO 한 곳)
-const price = (x) => (x?.price == null ? '단가 확정 전' : `${x.per} ${Number(x.price).toLocaleString('ko-KR')}원`);
+const price = (x) => x?.label || '';
 const mmdd = (iso) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(5, 10).replace('-', '/');
 function promoTab(d) {
   const p = d.promo || {}, P = d.promoPrice || {};
   return `<div class="mn-pro">
       <p class="mn-pst"><span class="state ${p.on ? 'on' : 'off'}">${p.on ? `홍보 중 · ${mmdd(p.until)}까지` : '홍보 안 함'}</span><span class="num">${esc(price(P))}</span></p>
-      <p class="foot" style="margin:6px 0 10px">${esc(P.sub || '')}${P.days ? `, 한 번에 ${P.days}일` : ''}</p>
+      <p class="foot" style="margin:6px 0 10px">${esc(P.sub || '')}${P.days ? `, 한 번에 ${P.days}일` : ''}. ${esc(P.rule || '')}</p>
       ${p.ready === false ? '<p class="foot">홍보 기능을 준비하고 있어요</p>' : p.on ? '<button class="btn sm ghost" type="button" data-promo="off">홍보 그만하기</button>' : '<button class="btn sm" type="button" data-promo="on">홍보해 주세요</button>'}
     </div>
     <h3 class="kicker" style="margin-top:16px">요금제 <span class="mn-k-sub">지금: 기본</span></h3>

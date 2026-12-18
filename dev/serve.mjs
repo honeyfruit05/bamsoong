@@ -19,7 +19,7 @@ if (process.env.FAKE_AI) {
   const real = globalThis.fetch;
   globalThis.fetch = async (u, o) => {
     if (!String(u).includes('api.anthropic.com')) return real(u, o);
-    const b = JSON.parse(o.body), list = JSON.parse(b.system.slice(b.system.indexOf('Open now: ') + 10));
+    const b = JSON.parse(o.body), list = JSON.parse(b.system.match(/(?:Open now|Opens later today): (\[.*\])$/s)[1]);
     const ko = b.system.includes('Write in Korean');
     const text = JSON.stringify({ say: ko ? '조용히 한잔하기 좋은 곳으로 골랐어요. 둘 다 지금 영업 중이에요.' : 'Here are two that fit, both open right now.', picks: [...list.slice(0, 2).map((x) => ({ id: x.id, why: ko ? `${x.vibes[0] || x.kind} 분위기예요. ${x.closes}까지 열어요.` : `${x.vibes[0] || x.kind}, open until ${x.closes}.` })), { id: 'S99999', why: 'not real' }] });
     return new Response(JSON.stringify({ content: [{ type: 'text', text }] }), { status: 200 });

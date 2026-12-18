@@ -599,6 +599,12 @@ export function openNow(week, d = new Date()) {
   if (t && m >= t[0] && m < (t[1] <= t[0] ? t[1] + 1440 : t[1])) return t[1];
   return null;
 }
+// 지금은 닫혀 있고 오늘(KST) 안에 여는 가게면 [여는 분, 닫는 분]. 아침 투표 시간(08:00~09:50)에 '오늘 밤 여는 곳'을 고를 때 쓴다
+export function opensToday(week, d = new Date()) {
+  if (!Array.isArray(week)) return null;
+  const k = new Date(d.getTime() + 9 * 3600e3), t = week[k.getUTCDay()], m = k.getUTCHours() * 60 + k.getUTCMinutes();
+  return t && m < t[0] ? t : null;
+}
 const lateShop = (w) => Array.isArray(w) && w.some((x) => x && (x[1] <= x[0] || x[1] >= 1260));
 const DRINK_CATS = ['pocha', 'bar', 'beer', 'chimaek', 'kbbq', 'live'];
 // 손님이 고른 조건에 가게가 몇 점 맞는지. 분위기는 팀이 가게마다 확인해 고른 값, 업종은 인허가 분류
@@ -625,17 +631,20 @@ export function cleanPicks(raw, open) {
   const seen = new Set();
   const picks = (Array.isArray(raw?.picks) ? raw.picks : []).filter((x) => x && byId.has(x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, 3)
     .map((x) => ({ s: byId.get(x.id), reason: String(x.why || '').slice(0, 160) }));
-  return picks.length ? { say: String(raw.say || '').slice(0, 280), picks } : null;
+  const say = String(raw?.say || '').slice(0, 280);
+  if (picks.length) return { say, picks };
+  // AI가 일부러 아무 곳도 고르지 않았으면(빈 picks) 그 정직한 답을 그대로 쓴다. 목록 밖 가게만 골랐으면 버린다
+  return Array.isArray(raw?.picks) && !raw.picks.length && say ? { say, picks: [] } : null;
 }
-async function aiPick(env, text, lang, history, open) {
-  const list = open.map((s) => ({ id: s.id, name: s.name, kind: CAT_EN[s.cat] || 'restaurant', vibes: s.vibes.map((v) => VIBES[v].en), note: s.line || undefined, closes: hhmmOf(s.until) }));
+async function aiPick(env, text, lang, history, open, later = false) {
+  const list = open.map((s) => ({ id: s.id, name: s.name, kind: CAT_EN[s.cat] || 'restaurant', vibes: s.vibes.map((v) => VIBES[v].en), note: s.line || undefined, opens: s.opens == null ? undefined : hhmmOf(s.opens), closes: hhmmOf(s.until) }));
   const system = `You are the night guide of Bam Table, a Seoul night alley dining service in Seongsu. A guest tells you their mood or what they want tonight.
-Recommend up to 3 places, ONLY from the JSON list below. These are the places our team checked and that are open right now. Never mention a place that is not in the list, and never state a fact that is not in the list (no menus, prices or reviews you were not given).
+Recommend up to 3 places, ONLY from the JSON list below. ${later ? 'None of our checked places is open right now. These are the places our team checked that open later today; tell the guest they open tonight and when ("opens").' : 'These are the places our team checked and that are open right now.'} Never mention a place that is not in the list, and never state a fact that is not in the list (no menus, prices or reviews you were not given).
 Match on vibes first, then kind. "vibes" were checked in person by our team; if a place has no vibes, you only know its kind.
-If nothing fits, say so honestly and offer the closest places from the list.
+If nothing in the list fits what the guest asked, say so honestly in "say" and return an empty "picks" array. Do not fill picks with places that do not fit.
 Write in ${LANG_NAME[lang] || 'English'}, warm and brief, no emoji. Keep place names exactly as given.
 Reply with JSON only: {"say":"one or two sentences to the guest","picks":[{"id":"S00000","why":"one short reason grounded in the list"}]}
-Open now: ${JSON.stringify(list)}`;
+${later ? 'Opens later today' : 'Open now'}: ${JSON.stringify(list)}`;
   const messages = [];
   for (const h of (Array.isArray(history) ? history : []).slice(-3)) {
     if (!h || !h.q || !h.a) continue;
@@ -656,28 +665,33 @@ async function ask(env, body) {
   const text = String(body.text || '').slice(0, 300).trim();
   if (!text) return J({ error: 'empty' }, 400);
   const rows = (await env.DB.prepare('SELECT h.shop_id id, h.week, s.name, s.cat, v.vibes, v.line FROM hours h JOIN shops s ON s.id = h.shop_id LEFT JOIN shop_vibes v ON v.shop_id = h.shop_id').all()).results;
-  const open = [];
+  const open = [], later = [], d = new Date();
   for (const r of rows) {
     const w = JSON.parse(r.week); if (!lateShop(w)) continue;
-    const until = openNow(w); if (until == null) continue;
-    open.push({ id: r.id, name: r.name, cat: r.cat, until, vibes: (r.vibes ? JSON.parse(r.vibes) : []).filter((v) => VIBES[v]), line: r.line || null });
+    const base = { id: r.id, name: r.name, cat: r.cat, vibes: (r.vibes ? JSON.parse(r.vibes) : []).filter((v) => VIBES[v]), line: r.line || null };
+    const until = openNow(w, d);
+    if (until != null) { open.push({ ...base, until }); continue; }
+    const t = opensToday(w, d); if (t) later.push({ ...base, opens: t[0], until: t[1] });
   }
-  const shape = (s, extra) => ({ id: s.id, name: s.name, cat: s.cat, until: s.until, line: s.line, ...extra });
-  if (env.ANTHROPIC_API_KEY && open.length && await aiBudget(env)) {
+  // 지금 영업 중인 곳이 하나도 없으면(아침 투표 시간 등) 오늘 밤 여는 곳에서 고른다. when 으로 화면에 알린다
+  const when = open.length ? 'now' : 'tonight', pool = open.length ? open : later;
+  const shape = (s, extra) => ({ id: s.id, name: s.name, cat: s.cat, until: s.until, opens: s.opens ?? null, line: s.line, ...extra });
+  if (env.ANTHROPIC_API_KEY && pool.length && await aiBudget(env)) {
     try {
-      const r = await aiPick(env, text, String(body.lang || 'en'), body.history, open);
-      if (r) return J({ mode: 'ai', say: r.say, basis: 'match', open: open.length, heard: { vibes: [], cats: [] }, shops: r.picks.map(({ s, reason }) => shape(s, { reason, why: { vibes: [], cat: false } })) });
+      const r = await aiPick(env, text, String(body.lang || 'en'), body.history, pool, when === 'tonight');
+      if (r) return J({ mode: 'ai', say: r.say, basis: r.picks.length ? 'match' : 'none', when, open: open.length, heard: { vibes: [], cats: [] }, shops: r.picks.map(({ s, reason }) => shape(s, { reason, why: { vibes: [], cat: false } })) });
     } catch (e) { console.error('ask', e.message); }   // 키 오류, 장애, 깨진 답이면 아래 규칙으로. 손님 문장은 남기지 않는다
   }
   const it = await intent({ ...env, ANTHROPIC_API_KEY: null }, text);
-  const scored = open.map((s) => ({ s, m: matchShop(it, s) })).filter((x) => x.m.score > 0).sort((a, b) => b.m.score - a.m.score || a.s.name.localeCompare(b.s.name, 'ko'));
-  const pick = (scored.length ? scored : open.map((s) => ({ s, m: { vibes: [], cat: false } }))).slice(0, 3);
+  const scored = pool.map((s) => ({ s, m: matchShop(it, s) })).filter((x) => x.m.score > 0).sort((a, b) => b.m.score - a.m.score || a.s.name.localeCompare(b.s.name, 'ko'));
+  // 맞는 곳이 없으면 아무 가게나 내놓지 않는다. 빈 목록과 basis 'none' 으로 정직하게 답한다
   return J({
     mode: 'rules',
     heard: { vibes: (it.vibes || []).filter((v) => VIBES[v]), cats: it.cats || [] },
-    basis: scored.length ? 'match' : 'open',
+    basis: scored.length ? 'match' : 'none',
+    when,
     open: open.length,
-    shops: pick.map(({ s, m }) => shape(s, { why: { vibes: m.vibes, cat: m.cat } }))
+    shops: scored.slice(0, 3).map(({ s, m }) => shape(s, { why: { vibes: m.vibes, cat: m.cat } }))
   });
 }
 

@@ -1140,7 +1140,9 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (m) {
     const shopId = m[1] || body.shop;
     const pin = request.headers.get('x-shop-pin');
-    if (!tourOpen(shopId, pin, m[2] || 'confirm', M) && !(await shopAuth(env, shopId, pin))) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
+    const au = tourOpen(shopId, pin, m[2] || 'confirm', M) || await shopAuth(env, shopId, pin);
+    if (au === 'locked') return J({ error: 'PIN을 여러 번 틀려서 잠시 막았어요. 15분 뒤에 다시 넣어 주세요' }, 429);
+    if (au !== true) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
     if (p === '/api/confirm' && M === 'POST') return confirm(env, shopId, body);
     if (m[2] === 'home') return shopHome(env, shopId);
     if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);

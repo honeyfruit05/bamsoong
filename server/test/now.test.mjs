@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { nowOrder, actOf, seatLevel, openAt, typeOf, contribOf } from '../src/bamtable.js';
+import { nowOrder, actOf, seatLevel, openAt, typeOf, contribOf, demoGlow } from '../src/bamtable.js';
 
 // 계산만
 assert.equal(actOf({ qr: 0.5, city: null, sdot: null }), 0.5, '있는 자료만으로 비중을 다시 나눈다');
@@ -43,6 +43,7 @@ assert.equal(typeOf([A('loud', 'group', 'local'), A('quiet', 'solo', 'tourist'),
 const DB = makeD1();
 DB.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
 DB.exec(fs.readFileSync(new URL('../seed/bamtable.sql', import.meta.url), 'utf8'));
+DB.exec(fs.readFileSync(new URL('../seed/seoul.sql', import.meta.url), 'utf8'));
 const now = new Date(), ago = (m) => new Date(now.getTime() - m * 60000).toISOString();
 DB.exec(`UPDATE alleys SET tables=6 WHERE id='DEMO'; UPDATE alleys SET open_at='00:00', close_at='00:00';
   INSERT INTO sittings (id, alley_id, table_no, code, at) VALUES ('s1','DEMO',1,'1111','${ago(10)}'), ('s2','DEMO',1,'2222','${ago(20)}'), ('s3','DEMO',2,'3333','${ago(80)}'), ('s4','DEMO',3,'4444','${ago(100)}');
@@ -65,4 +66,12 @@ for (const [lv, v] of [['Comfortable', 0], ['Moderate', 0.33], ['Slightly crowde
   const x = await (await worker.fetch(new Request('https://x/api/now'), { DB, OPS_TOKEN: 'x' })).json();
   assert.equal(x.alleys.find((y) => y.id === 'DEMO').parts.city, v, lv);
 }
+// 손님 지도는 달빛야장·제안 골목도 싣는다. 시연 밝기(kv demo_glow)는 실제 활기보다 클 때만, demo 표시와 함께
+assert.deepEqual(demoGlow({ v: '{"A":0.5,"B":2,"C":"x"}' }), { A: 0.5 }, '0~1 숫자만');
+assert.deepEqual(demoGlow(null), {}); assert.deepEqual(demoGlow({ v: 'not json' }), {});
+assert.ok(j.alleys.some((a) => a.id.startsWith('D')) && j.alleys.some((a) => a.id.startsWith('P')), '달빛야장과 제안 골목도 있다');
+DB.exec(`INSERT INTO kv (k, v) VALUES ('demo_glow', '{"D3110902":0.9,"DEMO":0.01}')`);
+const g = await (await worker.fetch(new Request('https://x/api/now'), { DB, OPS_TOKEN: 'x' })).json();
+assert.equal(g.alleys.find((a) => a.id === 'D3110902').act, 0.9); assert.equal(g.alleys.find((a) => a.id === 'D3110902').demo, true);
+assert.equal(g.alleys.find((a) => a.id === 'DEMO').demo, undefined, '실제 활기가 더 크면 시연 값은 쓰지 않는다');
 console.log('now ok');

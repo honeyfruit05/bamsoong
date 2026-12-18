@@ -585,10 +585,21 @@ export function openAt(open_at, close_at, t = Date.now()) {
   const n = n0 < o && n0 + 1440 < c ? n0 + 1440 : n0;
   return n >= o && n < c;
 }
-async function nowList(env) { return J(await nowRows(env)); }
+// 손님 지도는 달빛야장·제안 골목까지 모두 빛으로 보인다. 관제판(nowRows 기본값)은 우리 야장 셋만.
+// 시연용 밝기(kv 'demo_glow', seed/demo_glow_seed.sql): 골목별 0~1. 실제 활기보다 크면 그 값을 쓰고 demo 표시를 붙인다
+async function nowList(env) {
+  const r = await nowRows(env, ['demo', 'pilot', 'dalbit', 'proposed']);
+  const glow = demoGlow(await env.DB.prepare("SELECT v FROM kv WHERE k='demo_glow'").first().catch(() => null));
+  r.alleys = nowOrder(r.alleys.map((x) => (glow[x.id] > x.act ? { ...x, act: glow[x.id], demo: true } : x)));
+  return J(r);
+}
+export function demoGlow(row) {
+  let g = {}; try { g = JSON.parse(row?.v || '{}') || {}; } catch { g = {}; }
+  return Object.fromEntries(Object.entries(g).filter(([, v]) => typeof v === 'number' && v >= 0 && v <= 1));
+}
 // 손님 첫 화면과 관제판이 같은 순서·활기·잔여석을 쓴다
-export async function nowRows(env) {
-  const alleys = (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('demo','pilot')").all()).results;
+export async function nowRows(env, roles = ['demo', 'pilot']) {
+  const alleys = (await env.DB.prepare(`SELECT * FROM alleys WHERE role IN (${roles.map(() => '?').join(',')})`).bind(...roles).all()).results;
   const venue = alleys.find((a) => a.id === VENUE.alley) || alleys[0];
   const t = Date.now(), iso = (m) => new Date(t - m * 60000).toISOString();
   const base = await baseline(env);

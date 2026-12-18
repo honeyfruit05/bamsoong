@@ -157,12 +157,12 @@ function syncMap() {
   if (st.view === 'home' && st.map) {
     for (const a of st.map.alleys.filter(inMood)) {
       // 야장 세 곳(대회장, 성수 시범)은 별빛: 번짐 = 활기, 글자 = 남은 테이블. 만석은 어둡게 하지 않고 '만석'이라고 쓴다
-      const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw && (a.role === 'demo' || a.role === 'pilot');
+      const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw;   // 지도의 모든 야장(대회장, 성수 시범, 달빛야장, 제안 골목)이 빛으로
       const left = star ? seatTxt(nw) : null;
       // 야장은 빛으로만: 색 = 골목 유형(골bti)의 색, 번짐 = 활기. 캐릭터는 빛을 누르면 펼쳐지는 창 안에 있다
       const cty = star ? nw.char?.type || null : null;
       const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
-      const sub = [a.role === 'demo' ? T('here') : null, ch, left].filter(Boolean).join(' · ');
+      const sub = [a.role === 'demo' ? T('here') : null, ch, a.role === 'demo' || a.role === 'pilot' ? left : null, nw?.demo && a.role !== 'demo' && a.role !== 'pilot' ? RATE[st.lang].demo : null].filter(Boolean).join(' · ');   // 시연 밝기를 쓴 먼 야장은 '시연 기록'
       const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num${star ? ' light' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${Math.max(0.15, nw.act)};--t:${cty ? TCOL[cty] : '#FFD9A0'}"` : ''}>${star ? '' : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => ((a.role === 'demo' || a.role === 'pilot') && st.view === 'home' && st.now?.alleys.some((x) => x.id === a.id) ? openNow(a.id) : openAlley(a.id)));   // 표시가 처음 만들어질 때의 값이 아니라 누를 때의 값으로 정한다
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
@@ -603,7 +603,7 @@ async function loadNow() { try { st.now = await j('/api/now'); } catch { return;
 const seatTxt = (x) => x.seat === 'full' ? E('ng_full') : E(x.seat === 'free' ? 'ng_free' : 'ng_few', { n: x.free });
 const actOf = (id) => st.now?.alleys.find((x) => x.id === id)?.act ?? null;
 function nowHtml() {
-  const xs = (st.now?.alleys || []).map((x) => ({ ...x, a: st.map?.alleys.find((y) => y.id === x.id) })).filter((x) => x.a).slice(0, 5);
+  const xs = (st.now?.alleys || []).map((x) => ({ ...x, a: st.map?.alleys.find((y) => y.id === x.id) })).filter((x) => x.a && (x.a.role === 'demo' || x.a.role === 'pilot')).slice(0, 5);   // 목록은 걸어갈 수 있는 세 곳만
   if (!xs.length) return '';
   const quiet = xs.every((x) => !x.act);
   const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
@@ -738,7 +738,7 @@ function viewTable() {
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${ticket}${seatLine(a.id)}${rating(m, done)}${typeHtml(m.loop?.rating, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot') || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
+  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${ticket}${seatLine(a.id)}${rating(m, done)}${typeHtml(m.loop?.rating?.an ? m.loop.rating : st.now?.alleys.find((x) => x.id === a.id)?.char, st.lang, nameOf(a), a.role === 'demo' || a.role === 'pilot' || !!st.now?.alleys.find((x) => x.id === a.id)?.char?.type) || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }

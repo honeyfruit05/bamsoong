@@ -1,12 +1,11 @@
+@import url('/fonts/noto-kr/noto-kr.css');
 @font-face { font-family: 'Euljiro'; src: url('/fonts/BMEuljiro.woff') format('woff'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-400.woff') format('woff'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'PlexKR'; src: url('/fonts/PlexKR-600.woff') format('woff'); font-weight: 600; font-display: swap; }
 :root {
   --bg: #141211; --panel: #1B1816; --panel-2: #262120; --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.13);
   --ink: #F3F4F5; --ink-2: rgba(243,244,245,.64); --ink-3: rgba(243,244,245,.4);
   --lit: #FFD08A; --dark: #8A827B; --unk: #3A332F; --lamp: #FFE2B8; --on-lamp: #2A1A08; --sodium: #FF9A3C; --neon: #FF4F9A; --cyan: #6FD3FF;
-  --font: 'PlexKR', 'Noto Sans CJK KR', system-ui, sans-serif;
-  --sign: 'Euljiro', 'PlexKR', 'Noto Sans CJK KR', sans-serif;
+  --font: 'Noto Sans KR', 'Noto Sans CJK KR', system-ui, sans-serif;
+  --sign: 'Euljiro', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); font-synthesis: none; -webkit-font-smoothing: antialiased; font-size: 14px; }

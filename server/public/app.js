@@ -1,7 +1,7 @@
 // 밤테이블 손님 화면: 오늘 밤 열린 골목 테이블 지도 → 테이블 QR → 약속 가게 메뉴 한 화면 → 귀가 안내
 // 테이블 QR 주소: /?t=<골목>.<테이블 번호>  (예: /?t=DEMO.3)
-import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
-import { VIBE, RATE, newRate, rateTap, rateHtml, charHtml } from '/rate.js';
+import { createBamMap, alleyFeatures, Marker, usePalette } from '/map/bammap.js';
+import { VIBE, RATE, newRate, rateTap, rateHtml, charHtml, typeHtml, minedHtml, axesKey, TCOL, typeName, typeLetters } from '/rate.js';
 const API = window.NIGHTLIGHT_API || '';
 const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
 // 사람이 쓴 5개 언어 문구 (기계 번역을 쓰지 않는다)
@@ -91,6 +91,9 @@ async function j(path, body) {
 let L = null;   // lights.json (불빛 점)
 let AL = null;  // alleys.json (골목 경계)
 // WebGL2가 없는 옛 기기(iOS 15 미만 등)에서는 지도만 빼고 나머지 화면은 그대로 쓴다
+// 영훈 테마 시도 (?theme=yh 로 켜고 ?theme= 로 끈다. 기본은 밤빛 지도 그대로)
+const THEME = q.has('theme') ? (ls.set('theme', q.get('theme') || ''), q.get('theme')) : ls.get('theme');
+if (THEME === 'yh') { document.documentElement.dataset.theme = 'yh'; usePalette('yh'); }
 let BM = null;
 try { BM = createBamMap($('#map'), { lang: st.lang, dim: st.view === 'home' ? 0.85 : 0.4 }); } catch { $('#map').classList.add('nomap'); }
 const MAP = BM && BM.map;
@@ -137,7 +140,7 @@ function syncMap() {
   if (!BM) return;
   BM.setDim(st.view === 'home' ? 0.45 : 0.3);   // 식당 불빛은 배경: 활기와 자리는 골목 띠와 '지금 갈 만한 곳'이 보여 준다
   BM.setLang(st.lang);
-  if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
+  if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys.map((a) => ({ ...a, seated: st.now?.alleys.find((x) => x.id === a.id)?.seated ?? 0 })), (a) => {
     const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
     // 열린 골목만 주황 등불색 띠로 켠다. 닫힌 골목과 제안 골목은 같은 모양의 점선 테두리만
     const open = isOpen(a), c = open ? '#FF9A3C' : '#A39E99';
@@ -156,9 +159,11 @@ function syncMap() {
       // 야장 세 곳(대회장, 성수 시범)은 별빛: 번짐 = 활기, 글자 = 남은 테이블. 만석은 어둡게 하지 않고 '만석'이라고 쓴다
       const nw = st.now?.alleys.find((x) => x.id === a.id), star = !!nw && (a.role === 'demo' || a.role === 'pilot');
       const left = star ? seatTxt(nw) : null;
-      const V = VIBE[st.lang] || VIBE.en, ch = star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
+      // 골목 유형(골bti)이 정해진 야장은 핀 자리에 그 캐릭터 그림을 띄운다 (그림: /char/{유형}.svg)
+      const cty = star ? nw.char?.type || null : null;
+      const V = VIBE[st.lang] || VIBE.en, ch = cty ? typeName(cty, st.lang) : star && nw.char?.tags?.length ? V[nw.char.tags[0]] : null;
       const sub = [a.role === 'demo' ? T('here') : null, ch, left].filter(Boolean).join(' · ');
-      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${nw.act}"` : ''}>${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => openAlley(a.id));
+      const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num${cty ? ' char' : ''}" aria-label="${esc(T('tables', { n: a.tables }))}"${star ? ` style="--a:${nw.act}${cty ? `;--t:${TCOL[cty]}` : ''}"` : ''}>${cty ? `<img src="/char/${cty}.svg" alt="" onerror="this.parentNode.classList.remove('char');this.replaceWith('${a.tables}')">` : a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(nameOf(a))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`, `alley r-${a.role}${isOpen(a) ? ' lit' : ''}${star ? ' star' : ''}${nw?.seat === 'full' ? ' full' : ''}`, () => openAlley(a.id));
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
   }
@@ -497,23 +502,23 @@ function chips() {
 const EXTRA = {
   ko: { tour: '3분 체험', gomap: '지도 보기', ride: '귀가 안내', pick: '어느 역에서 타나요?', only: '지금은 성수 일대 역만 안내해요. 다른 골목의 역은 막차 시간표를 넣는 대로 늘어나요.', off: '귀가 안내 끄기',
     stn: (t) => `${t.station_ko}역`, toward: (t) => `${t.to_ko} 방향`, line: '{n}호선', walkv: '대회장에서 걸어서 {n}분', busl: '막차 뒤에는 심야버스 {r} ({h})',
-    lang: '언어', cancel: '취소', busy: '최근 3시간 {n}팀 이용', stamped: '도장이 찍혔어요: {s}', lpg: '손님', lpn: '이웃', lpp: '약속', lscore: '이번 주 골목 점수 {s}', lnext: '다음 주 테이블 {a} → {b}개, {c} 마감', lhow: '손님 이용, 주민 평가, 가게 약속으로 매주 다시 정해요', recruit: '약속 가게 모집 중', ng_t: '공연 끝났죠? 지금 갈 달빛야장', ng_sub: '{t} 기준', ng_act: '활기', ng_free: '여유 테이블 {n}', ng_few: '임박 테이블 {n}', ng_go: '{i}번 {s} 길 안내', ng_busy: '북적', ng_some: '손님 있음', ng_quiet: '아직 오늘 밤 기록이 없어요. 남은 테이블과 거리 순이에요.', ng_how: '활기 = 테이블 QR, 서울시 혼잡도, 밤 소음 기록', ng_left: '남은 테이블 {f}/{t}', ng_qr: '도착하면 테이블 QR을 찍어 주세요.', ng_full: '만석', ng_cw: '손님 평가 {m}개가 더 모이면 이 야장의 캐릭터가 생겨요', nowtables: '오늘 밤 테이블 {n}개', nowshops: '약속 가게 {n}곳', nowopen: '지금 영업 중 {n}곳', go: '메뉴 보기', cnt: '{n}곳', lg_pilot: '성수 시범 골목', lg_dalbit: '서울 달빛야장', lg_prop: '밤테이블 제안',
+    lang: '언어', cancel: '취소', busy: '최근 3시간 {n}팀 이용', stamped: '도장이 찍혔어요: {s}', lpg: '손님', lpn: '이웃', lpp: '약속', lscore: '이번 주 골목 점수 {s}', lnext: '다음 주 테이블 {a} → {b}개, {c} 마감', lhow: '손님 이용, 주민 평가, 가게 약속으로 매주 다시 정해요', recruit: '약속 가게 모집 중', ng_t: '공연 끝났죠? 지금 갈 달빛야장', ng_actnow: '지금 활기', st_go: '길 안내', st_qr: 'QR 앉기', st_ok: '가게 확인', st_rate: '평가', st_seat: '이 야장 자리', ng_qrp: 'QR 앉기 {n}', ng_cityp: '서울시 혼잡도 {n}', ng_sdotp: '밤 소음 S-DoT {n}', ng_seats: '자리', ng_calc: '배정 {t} − 최근 90분 앉음 {s}', ng_own: '사장님 보정 {n}곳', ng_shops: '테이블을 내놓은 가게 {n}곳', ng_noshops: '아직 테이블을 내놓은 가게가 없어요', ng_sub: '{t} 기준', ng_act: '활기', ng_free: '여유 테이블 {n}', ng_few: '임박 테이블 {n}', ng_go: '{i}번 {s} 길 안내', ng_busy: '북적', ng_some: '손님 있음', ng_quiet: '아직 오늘 밤 기록이 없어요. 남은 테이블과 거리 순이에요.', ng_how: '활기 = 테이블 QR, 서울시 혼잡도, 밤 소음 기록', ng_left: '남은 테이블 {f}/{t}', ng_qr: '도착하면 테이블 QR을 찍어 주세요.', ng_full: '만석', ng_cw: '손님 평가 {m}개가 더 모이면 이 야장의 캐릭터가 생겨요', nowtables: '오늘 밤 테이블 {n}개', nowshops: '약속 가게 {n}곳', nowopen: '지금 영업 중 {n}곳', go: '메뉴 보기', cnt: '{n}곳', lg_pilot: '성수 시범 골목', lg_dalbit: '서울 달빛야장', lg_prop: '밤테이블 제안',
     why_d: '서울시가 키우는 밤 골목이에요. 늦게까지 머물 수 있게 거리와 조명, 화장실을 정비하고, 상인과 주민이 함께 정한 운영 수칙을 지켜요.', why_p: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 골목이라 밤테이블이 제안해요.', why_s: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 성수 골목이라, 밤테이블이 먼저 테이블을 놓아 보는 시범 골목이에요.', night_l: '21시 이후 외식 매출 비중', rank_p: '서울 골목상권 중간보다 낮음 (8.5~15.7%)', shops_l: '골목 음식점', shops_v: '{n}곳', join: '가게 참여', src: '서울시 상권분석서비스 추정매출 2025, 소상공인 상가정보 2026.9' },
   en: { tour: '3-minute tour', gomap: 'See the map', ride: 'Getting home', pick: 'Which station will you take?', only: 'Only stations around Seongsu for now. More stations will follow as we add their last-train timetables.', off: 'Turn off', 
     stn: (t) => `${t.station} Stn.`, toward: (t) => `toward ${t.to}`, line: 'Line {n}', walkv: '{n} min walk from the venue', busl: 'After the last train: night bus {r} ({h})',
-    lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', busy1: '1 group in the last 3 hours', nowtables1: '1 table tonight', nowshops1: '1 promise shop', cnt1: '1 alley', stamped: 'Stamped: {s}', lpg: 'Guests', lpn: 'Neighbours', lpp: 'Promises', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', ng_t: 'Show over? Where to now', ng_sub: 'As of {t}', ng_act: 'Activity', ng_free: '{n} tables free', ng_few: 'Only {n} left', ng_go: 'Directions to #{i} {s}', ng_busy: 'Busy', ng_some: 'Some guests', ng_quiet: 'Nothing recorded yet tonight. Sorted by free tables and distance.', ng_how: 'Activity = table QR scans, Seoul crowd data, night noise', ng_left: '{f} of {t} tables free', ng_qr: 'When you arrive, scan the QR on your table.', ng_full: 'Full', ng_cw: '{m} more guest ratings and this spot gets its character', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
+    lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', busy1: '1 group in the last 3 hours', nowtables1: '1 table tonight', nowshops1: '1 promise shop', cnt1: '1 alley', stamped: 'Stamped: {s}', lpg: 'Guests', lpn: 'Neighbours', lpp: 'Promises', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', ng_t: 'Show over? Where to now', ng_actnow: 'Activity now', st_go: 'Find it', st_qr: 'Scan QR', st_ok: 'Shop check', st_rate: 'Rate', st_seat: 'Tables here', ng_qrp: 'Table QR {n}', ng_cityp: 'Seoul crowd data {n}', ng_sdotp: 'Night noise S-DoT {n}', ng_seats: 'Tables', ng_calc: '{t} assigned − {s} taken in the last 90 min', ng_own: 'corrected by {n} shops', ng_shops: '{n} shops share these tables', ng_noshops: 'No shops have joined these tables yet', ng_sub: 'As of {t}', ng_act: 'Activity', ng_free: '{n} tables free', ng_few: 'Only {n} left', ng_go: 'Directions to #{i} {s}', ng_busy: 'Busy', ng_some: 'Some guests', ng_quiet: 'Nothing recorded yet tonight. Sorted by free tables and distance.', ng_how: 'Activity = table QR scans, Seoul crowd data, night noise', ng_left: '{f} of {t} tables free', ng_qr: 'When you arrive, scan the QR on your table.', ng_full: 'Full', ng_cw: '{m} more guest ratings and this spot gets its character', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
     why_d: 'A night street backed by the City of Seoul. The city is upgrading its walkways, lighting and restrooms so you can stay late, and merchants and residents keep house rules they agreed on together.', why_p: 'Busy at dinner but quiet after 9pm, so Bam Table proposes tables here.', why_s: 'A Seongsu alley that is busy at dinner but quiet after 9pm, so Bam Table pilots its tables here first.', night_l: 'Restaurant sales after 9pm', rank_p: 'Below the Seoul alley median (8.5 to 15.7%)', shops_l: 'Restaurants in this alley', shops_v: '{n}', join: 'Join as a shop', src: 'Seoul commercial district sales estimates 2025, SEMAS store data 2026.9' },
   ja: { tour: '3分体験', gomap: '地図を見る', ride: '帰り道', pick: 'どの駅から乗りますか？', only: '今は聖水周辺の駅だけです。ほかの路地の駅は終電の時刻表を入れしだい増えます。', off: '帰り道の案内をオフ',
     stn: (t) => `${t.station}駅`, toward: (t) => `${t.to}方面`, line: '{n}号線', walkv: '会場から徒歩{n}分', busl: '終電のあとは深夜バス {r}（{h}）',
-    lang: '言語', cancel: 'キャンセル', busy: '直近3時間で{n}組が利用', stamped: 'スタンプが押されました：{s}', lpg: '客', lpn: '住民', lpp: '約束', lscore: '今週の路地スコア {s}', lnext: '来週のテーブル {a} → {b}卓、{c}まで', lhow: '利用、住民の評価、店の約束で毎週決め直します', recruit: '約束店を募集中', ng_t: '公演のあとに、今行ける屋外席', ng_sub: '{t}時点', ng_act: 'にぎわい', ng_free: '空き{n}卓', ng_few: '残り{n}卓', ng_go: '{i}番 {s}へ道案内', ng_busy: 'にぎわい', ng_some: 'お客さんあり', ng_quiet: '今夜はまだ記録がありません。空きテーブルと距離の順です。', ng_how: 'にぎわい = テーブルQR、ソウル市の混雑度、夜の騒音記録', ng_left: '空きテーブル {f}/{t}', ng_qr: '着いたらテーブルのQRを読み取ってください。', ng_full: '満席', ng_cw: 'あと{m}件の評価でこの屋台席のキャラクターが決まります', nowtables: '今夜のテーブル{n}卓', nowshops: '約束店{n}軒', nowopen: '営業中{n}軒', go: 'メニューを見る', cnt: '{n}か所', lg_pilot: '聖水の試行路地', lg_dalbit: 'ソウル月明かり屋外席', lg_prop: 'パムテーブル提案',
+    lang: '言語', cancel: 'キャンセル', busy: '直近3時間で{n}組が利用', stamped: 'スタンプが押されました：{s}', lpg: '客', lpn: '住民', lpp: '約束', lscore: '今週の路地スコア {s}', lnext: '来週のテーブル {a} → {b}卓、{c}まで', lhow: '利用、住民の評価、店の約束で毎週決め直します', recruit: '約束店を募集中', ng_t: '公演のあとに、今行ける屋外席', ng_actnow: '今のにぎわい', st_go: '道案内', st_qr: 'QRで着席', st_ok: '店の確認', st_rate: '評価', st_seat: 'この屋外席', ng_qrp: 'テーブルQR {n}', ng_cityp: 'ソウル市の混雑度 {n}', ng_sdotp: '夜の騒音 S-DoT {n}', ng_seats: '席', ng_calc: '配置{t} − 直近90分の利用{s}', ng_own: '店主の補正 {n}軒', ng_shops: 'テーブルを出している店 {n}軒', ng_noshops: 'まだ参加している店はありません', ng_sub: '{t}時点', ng_act: 'にぎわい', ng_free: '空き{n}卓', ng_few: '残り{n}卓', ng_go: '{i}番 {s}へ道案内', ng_busy: 'にぎわい', ng_some: 'お客さんあり', ng_quiet: '今夜はまだ記録がありません。空きテーブルと距離の順です。', ng_how: 'にぎわい = テーブルQR、ソウル市の混雑度、夜の騒音記録', ng_left: '空きテーブル {f}/{t}', ng_qr: '着いたらテーブルのQRを読み取ってください。', ng_full: '満席', ng_cw: 'あと{m}件の評価でこの屋台席のキャラクターが決まります', nowtables: '今夜のテーブル{n}卓', nowshops: '約束店{n}軒', nowopen: '営業中{n}軒', go: 'メニューを見る', cnt: '{n}か所', lg_pilot: '聖水の試行路地', lg_dalbit: 'ソウル月明かり屋外席', lg_prop: 'パムテーブル提案',
     why_d: 'ソウル市が育てる夜の路地です。遅くまで過ごせるよう道や照明、トイレを整え、店と住民が一緒に決めた運営ルールを守ります。', why_p: '夕食どきはにぎわうのに21時を過ぎると客足が引く路地なので、パムテーブルが提案しています。', why_s: '夕食どきはにぎわうのに21時を過ぎると客足が引く聖水の路地なので、パムテーブルが先にテーブルを置いてみる試行路地です。', night_l: '21時以降の外食売上の割合', rank_p: 'ソウルの路地商圏の中央値より低い（8.5〜15.7%）', shops_l: '路地の飲食店', shops_v: '{n}軒', join: 'お店として参加', src: 'ソウル市商圏分析サービス推計売上2025年、小商工人商圏情報2026年9月' },
   'zh-CN': { tour: '3分钟体验', gomap: '查看地图', ride: '回家', pick: '您从哪个车站上车？', only: '目前只提供圣水一带的车站。其他小巷的车站会随着末班车时刻表的加入而增加。', off: '关闭回家提示',
     stn: (t) => `${t.station}站`, toward: (t) => `开往${t.to}`, line: '{n}号线', walkv: '从会场步行{n}分钟', busl: '末班车之后：深夜巴士 {r}（{h}）',
-    lang: '语言', cancel: '取消', busy: '近3小时{n}组客人', stamped: '已盖章：{s}', lpg: '客人', lpn: '居民', lpp: '承诺', lscore: '本周小巷得分 {s}', lnext: '下周餐桌 {a} → {b}张，营业至{c}', lhow: '根据客人使用、居民评价和店铺承诺每周重新决定', recruit: '正在招募承诺店铺', ng_t: '演出结束了？现在去夜桌', ng_sub: '{t} 更新', ng_act: '热闹度', ng_free: '空桌 {n}', ng_few: '仅剩 {n} 桌', ng_go: '导航到 {i}号 {s}', ng_busy: '热闹', ng_some: '有客人', ng_quiet: '今晚还没有记录。按空桌和距离排序。', ng_how: '热闹度 = 餐桌二维码、首尔拥挤度、夜间噪音', ng_left: '空桌 {f}/{t}', ng_qr: '到店后请扫描餐桌上的二维码。', ng_full: '满座', ng_cw: '再有{m}条客人评价，这里的特色就会出现', nowtables: '今晚{n}张桌', nowshops: '{n}家承诺店', nowopen: '{n}家营业中', go: '查看菜单', cnt: '{n}处', lg_pilot: '圣水试点小巷', lg_dalbit: '首尔月光露天餐座', lg_prop: '夜桌提议',
+    lang: '语言', cancel: '取消', busy: '近3小时{n}组客人', stamped: '已盖章：{s}', lpg: '客人', lpn: '居民', lpp: '承诺', lscore: '本周小巷得分 {s}', lnext: '下周餐桌 {a} → {b}张，营业至{c}', lhow: '根据客人使用、居民评价和店铺承诺每周重新决定', recruit: '正在招募承诺店铺', ng_t: '演出结束了？现在去夜桌', ng_actnow: '当前热闹度', st_go: '导航', st_qr: '扫码入座', st_ok: '店铺确认', st_rate: '评价', st_seat: '这里的座位', ng_qrp: '餐桌二维码 {n}', ng_cityp: '首尔拥挤度 {n}', ng_sdotp: '夜间噪音 S-DoT {n}', ng_seats: '座位', ng_calc: '分配{t}张 − 近90分钟使用{s}张', ng_own: '店主校正 {n}家', ng_shops: '提供餐桌的店 {n}家', ng_noshops: '还没有店铺参与', ng_sub: '{t} 更新', ng_act: '热闹度', ng_free: '空桌 {n}', ng_few: '仅剩 {n} 桌', ng_go: '导航到 {i}号 {s}', ng_busy: '热闹', ng_some: '有客人', ng_quiet: '今晚还没有记录。按空桌和距离排序。', ng_how: '热闹度 = 餐桌二维码、首尔拥挤度、夜间噪音', ng_left: '空桌 {f}/{t}', ng_qr: '到店后请扫描餐桌上的二维码。', ng_full: '满座', ng_cw: '再有{m}条客人评价，这里的特色就会出现', nowtables: '今晚{n}张桌', nowshops: '{n}家承诺店', nowopen: '{n}家营业中', go: '查看菜单', cnt: '{n}处', lg_pilot: '圣水试点小巷', lg_dalbit: '首尔月光露天餐座', lg_prop: '夜桌提议',
     why_d: '首尔市重点培育的夜间小巷。正在改善步道、照明和厕所，方便你待到深夜；商家和居民遵守共同商定的营业守则。', why_p: '晚餐时段很热闹，过了21点客人就散去的小巷，所以夜桌提议在这里摆桌。', why_s: '晚餐时段热闹、过了21点客人就散去的圣水小巷，夜桌先在这里试点摆桌。', night_l: '21点以后餐饮营业额占比', rank_p: '低于首尔小巷商圈中位数（8.5%至15.7%）', shops_l: '小巷里的餐饮店', shops_v: '{n}家', join: '店铺加入', src: '首尔市商圈分析服务2025年推估营业额、小商工人商圈信息2026年9月' },
   'zh-TW': { tour: '3分鐘體驗', gomap: '查看地圖', ride: '回家', pick: '您從哪個車站上車？', only: '目前只提供聖水一帶的車站。其他巷弄的車站會隨著末班車時刻表的加入而增加。', off: '關閉回家提示',
     stn: (t) => `${t.station}站`, toward: (t) => `開往${t.to}`, line: '{n}號線', walkv: '從會場步行{n}分鐘', busl: '末班車之後：深夜公車 {r}（{h}）',
-    lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lpg: '客人', lpn: '居民', lpp: '承諾', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', ng_t: '演出結束了？現在去夜桌', ng_sub: '{t} 更新', ng_act: '熱鬧度', ng_free: '空桌 {n}', ng_few: '僅剩 {n} 桌', ng_go: '導航到 {i}號 {s}', ng_busy: '熱鬧', ng_some: '有客人', ng_quiet: '今晚還沒有紀錄。按空桌和距離排序。', ng_how: '熱鬧度 = 餐桌QR碼、首爾擁擠度、夜間噪音', ng_left: '空桌 {f}/{t}', ng_qr: '到店後請掃描餐桌上的QR碼。', ng_full: '客滿', ng_cw: '再有{m}則客人評價，這裡的特色就會出現', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
+    lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lpg: '客人', lpn: '居民', lpp: '承諾', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', ng_t: '演出結束了？現在去夜桌', ng_actnow: '目前熱鬧度', st_go: '導航', st_qr: '掃碼入座', st_ok: '店家確認', st_rate: '評價', st_seat: '這裡的座位', ng_qrp: '餐桌QR碼 {n}', ng_cityp: '首爾擁擠度 {n}', ng_sdotp: '夜間噪音 S-DoT {n}', ng_seats: '座位', ng_calc: '分配{t}張 − 近90分鐘使用{s}張', ng_own: '店主校正 {n}家', ng_shops: '提供餐桌的店家 {n}家', ng_noshops: '還沒有店家參與', ng_sub: '{t} 更新', ng_act: '熱鬧度', ng_free: '空桌 {n}', ng_few: '僅剩 {n} 桌', ng_go: '導航到 {i}號 {s}', ng_busy: '熱鬧', ng_some: '有客人', ng_quiet: '今晚還沒有紀錄。按空桌和距離排序。', ng_how: '熱鬧度 = 餐桌QR碼、首爾擁擠度、夜間噪音', ng_left: '空桌 {f}/{t}', ng_qr: '到店後請掃描餐桌上的QR碼。', ng_full: '客滿', ng_cw: '再有{m}則客人評價，這裡的特色就會出現', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
     why_d: '首爾市重點培育的夜間巷弄。正在改善步道、照明和廁所，讓你能待到深夜；店家和居民遵守共同商定的營業守則。', why_p: '晚餐時段很熱鬧，過了21點客人就散去的巷弄，所以夜桌提議在這裡擺桌。', why_s: '晚餐時段熱鬧、過了21點客人就散去的聖水巷弄，夜桌先在這裡試行擺桌。', night_l: '21點以後餐飲營業額占比', rank_p: '低於首爾巷弄商圈中位數（8.5%至15.7%）', shops_l: '巷弄裡的餐飲店', shops_v: '{n}家', join: '店家加入', src: '首爾市商圈分析服務2025年推估營業額、小商工人商圈資訊2026年9月' }
 };
 const E = (k, v) => { let t = one(EXTRA[st.lang] || EXTRA.en, k, v); if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
@@ -608,15 +613,40 @@ function nowHtml() {
   return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${SEP()}${esc(E(quiet ? 'ng_quiet' : 'ng_how'))}</p><ol>${xs.map((x, i) => {
     const a = x.a, sa = statusOf(a), on = st.nowSel === x.id, full = x.seat === 'full';
     const meta = [T('walk', { n: walkMin(x.walk_m) }), sa.text].filter(Boolean).join(SEP());
-    const V = VIBE[st.lang] || VIBE.en, ch = x.char?.tags?.length ? x.char.tags.map((k) => V[k]).filter(Boolean).join(SEP()) : null;
+    const V = VIBE[st.lang] || VIBE.en, ty = x.char?.type, ch = ty ? `${typeLetters(ty, st.lang)} ${typeName(ty, st.lang)}` : x.char?.tags?.length ? x.char.tags.map((k) => V[k]).filter(Boolean).join(SEP()) : null;
     const pct = Math.round((x.act || 0) * 100);
     return `<li class="ng${on ? ' on' : ''}${full ? ' full' : ''}" data-ng="${esc(x.id)}">
       <span class="ngi num" aria-hidden="true">${i + 1}</span>
       <div class="ngb"><div class="ngr"><span class="ngn">${esc(nameOf(a))}</span><span class="ngs s-${x.seat || 'none'}">${esc(seatTxt(x))}</span></div>
       <div class="ngm num"><span class="ngk">${esc(E('ng_act'))}</span><span class="ngbar" aria-hidden="true"><i style="width:${pct}%"></i></span><b>${pct}</b><span class="meta">· ${esc(meta)}</span></div>
-      ${ch ? `<div class="ngc">${esc(ch)}</div>` : x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
+      ${ch ? `<div class="ngc">${ty ? `<i class="ngsw" style="--t:${TCOL[ty]}" aria-hidden="true"></i>` : ''}${esc(ch)}</div>` : x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
+      ${on ? nowDetail(x) : ''}
       ${on ? `<div class="ngact"><a class="act" href="${esc(naver(a))}" target="_blank" rel="noopener">${IC.route}<span>${esc(U('route'))}</span></a><button class="act" type="button" data-alley="${esc(x.id)}">${IC.guide}<span>${esc(E('go'))}</span></button></div><p class="ngqr">${esc(E('ng_qr'))}</p>` : ''}</div></li>`;
   }).join('')}</ol>${top >= 0 ? `<a class="nggo" href="${esc(naver(xs[top].a))}" target="_blank" rel="noopener">${esc(E('ng_go', { i: top + 1, s: nameOf(xs[top].a) }))}</a>` : ''}</section>`;
+}
+// 앉은 뒤 (시안 3번): 길 안내 → QR 앉기 → 가게 확인 → 평가 중 지금 어디인지
+function stepsHtml(nDone, rated) {
+  const at = rated ? 4 : nDone ? 3 : 2;
+  return `<ol class="steps" aria-label="${esc(E('st_qr'))}">${['st_go', 'st_qr', 'st_ok', 'st_rate'].map((k, i) => `<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''}"${i + 1 === at ? ' aria-current="step"' : ''}>${esc(E(k))}</li>`).join('')}</ol>`;
+}
+// 이 야장의 지금 자리 (/api/now 와 같은 값)
+function seatLine(id) {
+  const x = st.now?.alleys.find((y) => y.id === id);
+  return x ? `<p class="seatnow num"><span>${esc(E('st_seat'))}</span><span class="ngs s-${x.seat}">${esc(seatTxt(x))}</span></p>` : '';
+}
+// 펼친 야장 (시안 2번): 활기가 어디서 왔는지, 테이블 칸, 남은 자리 계산식, 테이블을 내놓은 가게
+function nowDetail(x) {
+  const c = x.contrib || {}, P = [['qr', 'ng_qrp'], ['city', 'ng_cityp'], ['sdot', 'ng_sdotp']].filter(([k]) => c[k] != null);
+  const names = x.names || [];
+  return `<div class="ngd num">
+    <div class="ngdh"><span>${esc(E('ng_actnow'))}</span><b>${Math.round((x.act || 0) * 100)}</b></div>
+    <div class="ngdbar" aria-hidden="true">${P.map(([k]) => `<i class="p-${k}" style="width:${c[k]}%"></i>`).join('')}</div>
+    <p class="ngdl">${P.map(([k, t]) => `<span><i class="p-${k}"></i>${esc(E(t, { n: c[k] }))}</span>`).join('')}</p>
+    <div class="ngdh"><span>${esc(E('ng_seats'))}</span></div>
+    <div class="ngtb" aria-hidden="true">${Array.from({ length: x.tables }, (_, i) => `<i${i < x.seated ? ' class="on"' : ''}></i>`).join('')}</div>
+    <p class="ngdl">${esc(E('ng_calc', { t: x.tables, s: x.seated }))}${x.owner ? SEP() + esc(E('ng_own', { n: x.owner })) : ''}</p>
+    <p class="ngdl">${esc(names.length ? E('ng_shops', { n: names.length }) : E('ng_noshops'))}</p>${names.length ? `<p class="ngdn">${esc(names.join(' · '))}</p>` : ''}
+  </div>`;
 }
 // 대회장 골목은 테이블 번호로 층을 알려 준다 (3층 라운지 1~20, 1층 커넥트홀 21~40)
 function tableName() {
@@ -646,12 +676,14 @@ function loopLine(l) {
 // 도장을 하나라도 받은 손님에게만 골목 평가를 묻는다 (앉은 자리 하나에 한 번)
 function rating(m, done) {
   if (!st.sitting || !done.length) return '';
-  return m.rated ? `<p class="rated">${esc(RATE[st.lang].done)}</p>` : rateHtml(st.rate, done, st.lang, st.rateBusy);
+  return m.rated ? `<p class="rated">${esc(RATE[st.lang].done)}</p>${st.mined?.sitting === st.sitting ? minedHtml(st.mined.k, st.mined.same, st.lang) : ''}` : rateHtml(st.rate, done, st.lang, st.rateBusy, nameOf(m.alley));
 }
 async function sendRate() {
   st.rateBusy = true; render();
   try {
-    await j('/api/rate', { sitting: st.sitting, ...st.rate, lang: st.lang });
+    const k = axesKey(st.rate.axes);
+    const res = await j('/api/rate', { sitting: st.sitting, ...st.rate, axes: k ? st.rate.axes : undefined, lang: st.lang });
+    st.mined = k ? { sitting: st.sitting, k, same: res?.same } : null;
     st.menu = await j(`/api/menu?alley=${encodeURIComponent(st.alley)}&sitting=${st.sitting}`); st.rate = newRate();
   } catch { toast(RATE[st.lang].err); }
   st.rateBusy = false; render();
@@ -686,7 +718,7 @@ function viewTable() {
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${ticket}${rating(m, done)}${charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
+  ${st.sitting ? stepsHtml(done.length, m.rated) : ''}${ticket}${seatLine(a.id)}${rating(m, done)}${typeHtml(m.loop?.rating, st.lang, nameOf(a), a.role === 'demo') || charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${loopLine(m.loop)}${shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }

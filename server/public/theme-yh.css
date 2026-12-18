@@ -1,0 +1,23 @@
+/* 영훈 테마(달빛야장 최종 시안) 시도: html[data-theme='yh'] 일 때만. ?theme=yh 로 켜고 ?theme= 로 끈다.
+   남색 바탕, 파란 주 버튼, 크림색 불빛. 기본 밤빛 지도(따뜻한 검정, 등불색 버튼)는 그대로 둔다. */
+html[data-theme='yh'] {
+  --night: #141B2A;
+  --sheet: #1A2234;
+  --chrome: rgba(26, 34, 52, 0.82);
+  --line: rgba(226, 232, 245, 0.08);
+  --line-2: rgba(226, 232, 245, 0.16);
+  --ink: #F1F4FA;
+  --ink-2: #9AA5BC;
+  --ink-3: #8D98AF;
+  --lamp: #F3E3C3;
+  --lamp-ink: #F3E3C3;
+  --on-lamp: #141B2A;
+  --glow: 0 6px 22px rgba(59, 130, 246, 0.35);
+}
+html[data-theme='yh'] .go, html[data-theme='yh'] .intro-go, html[data-theme='yh'] .tourbtn, html[data-theme='yh'] .rtgo, html[data-theme='yh'] .nggo { background: #3B82F6; color: #fff; }
+html[data-theme='yh'] .nowgo li.ng { background: #1F2940; border: 0; border-radius: 14px; padding: 12px 12px; margin-bottom: 8px; }
+html[data-theme='yh'] .nowgo ol { border-top: 0; }
+html[data-theme='yh'] .ngs.s-free { background: rgba(52, 211, 153, 0.12); }
+html[data-theme='yh'] .ngs.s-some, html[data-theme='yh'] .ngs.s-few { background: rgba(255, 179, 71, 0.12); }
+html[data-theme='yh'] .rate, html[data-theme='yh'] .ty { background: #1F2940; border: 0; border-radius: 14px; padding: 14px; }
+html[data-theme='yh'] .rtb button[aria-pressed='true'] { border-color: #3B82F6; color: #fff; background: #3B82F6; }

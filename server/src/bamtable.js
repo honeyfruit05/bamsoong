@@ -145,8 +145,19 @@ export function ratingOf(rows) {
   return {
     part: need ? null : shop == null ? again : (1 - RULES.shop_share) * again + RULES.shop_share * shop,
     // 두 번째 꼬리표는 두 명 이상 골랐을 때만 붙인다
-    view: { n, need, again, foreign: share(rows.map((r) => r.lang !== 'ko')), tags, character: need ? [] : tags.slice(0, 2).filter((t, i) => !i || t.n > 1) }
+    view: { n, need, again, foreign: share(rows.map((r) => r.lang !== 'ko')), tags, character: need ? [] : tags.slice(0, 2).filter((t, i) => !i || t.n > 1), ...typeOf(rows) }
   };
+}
+// 골목 유형(시안 5번): 세 축을 고른 평가만 센다. 축마다 앞쪽(시끌·단체·로컬) 비율, 50% 이상이면 앞쪽 글자.
+// 축을 고른 평가가 기준 수(3)보다 적으면 유형은 없다
+export const AXES = { s: ['loud', 'quiet'], c: ['group', 'solo'], g: ['local', 'tourist'] };
+export function typeOf(rows) {
+  const xs = rows.map((r) => { try { return r.axes ? JSON.parse(r.axes) : null; } catch { return null; } }).filter((x) => x && Object.keys(AXES).every((k) => AXES[k].includes(x[k])));
+  const an = xs.length;
+  if (!an) return { an, axes: null, type: null };
+  const axes = Object.fromEntries(Object.keys(AXES).map((k) => [k, Math.round((xs.filter((x) => x[k] === AXES[k][0]).length / an) * 100) / 100]));
+  const type = an < RULES.min_data.ratings ? null : Object.keys(AXES).map((k) => (axes[k] >= 0.5 ? AXES[k][0] : AXES[k][1])).join('-');
+  return { an, axes, type };
 }
 // 북적이는 곳 / 조용한 곳: 손님 꼬리표와 주민 평가. 자료가 없거나 둘이 어긋나면 어느 쪽도 아니다
 export function moodOf(view, quiet, noisy) {
@@ -164,15 +175,22 @@ async function rate(env, body) {
   if (!s) return J({ error: '테이블 QR을 먼저 찍어 주세요' }, 404);
   const seen = (await env.DB.prepare('SELECT DISTINCT shop_id FROM visits WHERE sitting_id=?').bind(s.id).all()).results.map((v) => v.shop_id);
   if (!seen.length) return J({ error: '가게 확인을 받은 손님만 골목을 평가할 수 있어요' }, 403);
-  const vibes = body.vibes ?? [], shops = body.shops ?? {};
+  const vibes = body.vibes ?? [], shops = body.shops ?? {}, axes = body.axes ?? null;
   const ok = typeof body.again === 'boolean'
+    && (axes === null || (typeof axes === 'object' && !Array.isArray(axes) && Object.keys(axes).length === 3 && Object.keys(AXES).every((k) => AXES[k].includes(axes[k]))))
     && Array.isArray(vibes) && vibes.length <= 3 && new Set(vibes).size === vibes.length && vibes.every((v) => typeof v === 'string' && Object.hasOwn(VIBES, v))
     && typeof shops === 'object' && !Array.isArray(shops) && Object.entries(shops).every(([k, v]) => seen.includes(k) && typeof v === 'boolean');
   if (!ok) return J({ error: 'bad rating' }, 400);
   const already = !!(await env.DB.prepare('SELECT 1 FROM alley_ratings WHERE sitting_id=?').bind(s.id).first());
-  await env.DB.prepare('INSERT OR IGNORE INTO alley_ratings (sitting_id, alley_id, again, vibes, shops, lang, at) VALUES (?,?,?,?,?,?,?)')
-    .bind(s.id, s.alley_id, body.again ? 1 : 0, JSON.stringify(vibes), JSON.stringify(shops), LANGS.includes(body.lang) ? body.lang : s.lang, now()).run();
-  return J({ ok: true, already });
+  const row = [s.id, s.alley_id, body.again ? 1 : 0, JSON.stringify(vibes), JSON.stringify(shops), LANGS.includes(body.lang) ? body.lang : s.lang, now()];
+  const ax = axes && JSON.stringify({ s: axes.s, c: axes.c, g: axes.g });
+  // axes 열(0010)이 아직 없는 DB에서는 축 없이 저장한다 (평가와 점수는 그대로)
+  try { await env.DB.prepare('INSERT OR IGNORE INTO alley_ratings (sitting_id, alley_id, again, vibes, shops, lang, at, axes) VALUES (?,?,?,?,?,?,?,?)').bind(...row, ax).run(); }
+  catch (e) { if (!/no column|no such column|has no column/i.test(String(e?.message || e))) throw e; await env.DB.prepare('INSERT OR IGNORE INTO alley_ratings (sitting_id, alley_id, again, vibes, shops, lang, at) VALUES (?,?,?,?,?,?,?)').bind(...row).run(); }
+  // 내 평가와 같은 유형을 고른 손님 비율 (시안 4번)
+  let same = null;
+  if (ax) { const all = (await ratingRows(env, 'alley_id=?', s.alley_id)).map((r) => r.axes).filter(Boolean); same = { n: all.length, p: all.length ? Math.round((all.filter((x) => x === ax).length / all.length) * 100) : 0 }; }
+  return J({ ok: true, already, same });
 }
 
 // ---------- 성적표 ----------
@@ -540,6 +558,11 @@ export function actOf(parts) {
   const W = ks.reduce((t, k) => t + NOW.w[k], 0);
   return Math.round((ks.reduce((t, k) => t + NOW.w[k] * Math.max(0, Math.min(1, parts[k])), 0) / W) * 100) / 100;
 }
+// 활기 100점 안에서 각 자료가 낸 몫 (시안 2번의 세 갈래 막대). 없는 자료는 null
+export function contribOf(parts) {
+  const ks = Object.keys(NOW.w).filter((k) => parts[k] != null), W = ks.reduce((t, k) => t + NOW.w[k], 0);
+  return Object.fromEntries(Object.keys(NOW.w).map((k) => [k, ks.includes(k) ? Math.round((NOW.w[k] * Math.max(0, Math.min(1, parts[k])) / W) * 100) : null]));
+}
 export function seatLevel(free, tables, owner = []) {
   const fresh = owner.filter((x) => SEAT.states.includes(x));
   if (fresh.length) {   // 사장님 보정: 가장 많이 누른 상태, 같으면 더 붐비는 쪽
@@ -550,8 +573,17 @@ export function seatLevel(free, tables, owner = []) {
   const r = free / tables;
   return free <= 0 ? 'full' : r >= 0.5 ? 'free' : r > 0.2 ? 'some' : 'few';
 }
+// 영업 시간이 끝났거나 아직 안 연 야장은 활기와 상관없이 맨 뒤, 그다음 만석
 export function nowOrder(rows) {
-  return [...rows].sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || y.act - x.act || y.free - x.free || x.walk_m - y.walk_m);
+  return [...rows].sort((x, y) => (x.open === false) - (y.open === false) || (x.seat === 'full') - (y.seat === 'full') || y.act - x.act || y.free - x.free || x.walk_m - y.walk_m);
+}
+// 야장이 지금 열려 있는가 (손님 화면 statusOf와 같은 계산: 서울 시각, 자정을 넘기는 마감)
+export function openAt(open_at, close_at, t = Date.now()) {
+  const m = (x) => { const [h, mi] = String(x).split(':').map(Number); return h * 60 + mi; };
+  const k = new Date(t + 9 * 3600e3), n0 = k.getUTCHours() * 60 + k.getUTCMinutes();
+  const o = m(open_at); let c = m(close_at); if (c <= o) c += 1440;
+  const n = n0 < o && n0 + 1440 < c ? n0 + 1440 : n0;
+  return n >= o && n < c;
 }
 async function nowList(env) { return J(await nowRows(env)); }
 // 손님 첫 화면과 관제판이 같은 순서·활기·잔여석을 쓴다
@@ -573,7 +605,7 @@ export async function nowRows(env) {
     const free = Math.max(0, tables - sat);
     const sd = base.sdot?.[a.dong];
     const parts = { qr: tables ? Math.min(1, sat / tables) : 0, city: city && String(a.dong || '').includes('성수') ? NOW.congest[city.congest] ?? null : null, sdot: sd && sd.over50 != null ? Math.min(1, sd.over50 / 0.2) : null };
-    out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, shops: mem.length, char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need }, walk_m: venue ? dist(a, venue) : 0 });
+    out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, contrib: contribOf(parts), shops: mem.length, names: mem.map((m) => m.name), open: openAt(a.open_at || '19:00', a.close_at || '23:00', t), close_at: a.close_at || '23:00', char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need, type: cv.type, axes: cv.axes, an: cv.an }, walk_m: venue ? dist(a, venue) : 0 });
   }
   return { alleys: nowOrder(out), city: city ? { place: '성수카페거리', congest: city.congest, at: city.at } : null, minutes: NOW.seat_min };
 }

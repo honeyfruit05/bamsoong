@@ -1,8 +1,8 @@
 // 로컬 확인용: public/ 정적 파일 + Worker(가짜 D1, 시드)
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const S = '/home/claude/server';
-const { makeD1 } = await import(S + '/test/d1shim.mjs');
-const worker = (await import(S + '/src/index.js')).default;
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const S = fileURLToPath(new URL('../server', import.meta.url));
+const { makeD1 } = await import('../server/test/d1shim.mjs');
+const worker = (await import('../server/src/index.js')).default;
 const DB = makeD1();
 DB.exec(fs.readFileSync(S + '/schema.sql', 'utf8'));
 DB.exec(fs.readFileSync(S + '/seed/seed.sql', 'utf8'));
@@ -37,7 +37,7 @@ http.createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
   let f = path.join(S, 'public', u.pathname === '/' ? 'index.html' : u.pathname);
-  if (!f.startsWith(S + '/public') ) { res.writeHead(403); return res.end(); }
+  if (!f.startsWith(path.join(S, 'public'))) { res.writeHead(403); return res.end(); }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
   if (!fs.existsSync(f)) { res.writeHead(404); return res.end('nf'); }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);

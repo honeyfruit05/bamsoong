@@ -269,3 +269,8 @@ body.screen .foot { font-size: 14px; margin-top: 0; }
 
 /* 한국어는 낱말 중간에서 줄이 바뀌지 않게 */
 html:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 폰 폭: 이름표와 단추 글자가 낱글자로 쪼개지지 않게, 머리줄은 내용만큼 늘어나게 */
+.title, .live, .headrow .btn { white-space: nowrap; }
+.headrow .btn { flex: none; }
+@media (max-width: 480px) { .title small { display: none; } }

@@ -470,23 +470,23 @@ function chips() {
 
 // 귀가 안내, QR 첫 화면, 범례, 제안 골목 카드 (사람이 쓴 5개 언어)
 const EXTRA = {
-  ko: { gomap: '지도 보기', ride: '귀가 안내', pick: '어느 역에서 타나요?', only: '지금은 성수 일대 역만 안내해요. 다른 골목의 역은 막차 시간표를 넣는 대로 늘어나요.', off: '귀가 안내 끄기',
+  ko: { tour: '3분 체험', gomap: '지도 보기', ride: '귀가 안내', pick: '어느 역에서 타나요?', only: '지금은 성수 일대 역만 안내해요. 다른 골목의 역은 막차 시간표를 넣는 대로 늘어나요.', off: '귀가 안내 끄기',
     stn: (t) => `${t.station_ko}역`, toward: (t) => `${t.to_ko} 방향`, line: '{n}호선', walkv: '대회장에서 걸어서 {n}분', busl: '막차 뒤에는 심야버스 {r} ({h})',
     lang: '언어', cancel: '취소', busy: '최근 3시간 {n}팀 이용', stamped: '도장이 찍혔어요: {s}', lscore: '이번 주 골목 점수 {s}', lnext: '다음 주 테이블 {a} → {b}개, {c} 마감', lhow: '손님 이용, 주민 평가, 가게 약속으로 매주 다시 정해요', recruit: '약속 가게 모집 중', nowtables: '오늘 밤 테이블 {n}개', nowshops: '약속 가게 {n}곳', nowopen: '지금 영업 중 {n}곳', go: '메뉴 보기', cnt: '{n}곳', lg_pilot: '성수 시범 골목', lg_dalbit: '서울 달빛야장', lg_prop: '밤테이블 제안',
     why_d: '서울시가 키우는 밤 골목이에요. 늦게까지 머물 수 있게 거리와 조명, 화장실을 정비하고, 상인과 주민이 함께 정한 운영 수칙을 지켜요.', why_p: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 골목이라 밤테이블이 제안해요.', why_s: '저녁 장사는 되는데 21시가 넘으면 손님이 빠지는 성수 골목이라, 밤테이블이 먼저 테이블을 놓아 보는 시범 골목이에요.', night_l: '21시 이후 외식 매출 비중', rank_p: '서울 골목상권 중간보다 낮음 (8.5~15.7%)', shops_l: '골목 음식점', shops_v: '{n}곳', join: '가게 참여', src: '서울시 상권분석서비스 추정매출 2025, 소상공인 상가정보 2026.9' },
-  en: { gomap: 'See the map', ride: 'Getting home', pick: 'Which station will you take?', only: 'Only stations around Seongsu for now. More stations will follow as we add their last-train timetables.', off: 'Turn off', 
+  en: { tour: '3-minute tour', gomap: 'See the map', ride: 'Getting home', pick: 'Which station will you take?', only: 'Only stations around Seongsu for now. More stations will follow as we add their last-train timetables.', off: 'Turn off', 
     stn: (t) => `${t.station} Stn.`, toward: (t) => `toward ${t.to}`, line: 'Line {n}', walkv: '{n} min walk from the venue', busl: 'After the last train: night bus {r} ({h})',
     lang: 'Language', cancel: 'Cancel', busy: '{n} groups in the last 3 hours', stamped: 'Stamped: {s}', lscore: 'Alley score this week {s}', lnext: 'Next week {a} → {b} tables, closing {c}', lhow: 'Reset every week from guest visits, neighbour votes and shop promises', recruit: 'Signing up shops', nowtables: '{n} tables tonight', nowshops: '{n} promise shops', nowopen: '{n} open now', go: 'See the menu', cnt: '{n} alleys', lg_pilot: 'Seongsu pilots', lg_dalbit: 'Seoul Moonlight Outdoor Dining', lg_prop: 'Bam Table picks',
     why_d: 'A night street backed by the City of Seoul. The city is upgrading its walkways, lighting and restrooms so you can stay late, and merchants and residents keep house rules they agreed on together.', why_p: 'Busy at dinner but quiet after 9pm, so Bam Table proposes tables here.', why_s: 'A Seongsu alley that is busy at dinner but quiet after 9pm, so Bam Table pilots its tables here first.', night_l: 'Restaurant sales after 9pm', rank_p: 'Below the Seoul alley median (8.5 to 15.7%)', shops_l: 'Restaurants in this alley', shops_v: '{n}', join: 'Join as a shop', src: 'Seoul commercial district sales estimates 2025, SEMAS store data 2026.9' },
-  ja: { gomap: '地図を見る', ride: '帰り道', pick: 'どの駅から乗りますか？', only: '今は聖水周辺の駅だけです。ほかの路地の駅は終電の時刻表を入れしだい増えます。', off: '帰り道の案内をオフ',
+  ja: { tour: '3分体験', gomap: '地図を見る', ride: '帰り道', pick: 'どの駅から乗りますか？', only: '今は聖水周辺の駅だけです。ほかの路地の駅は終電の時刻表を入れしだい増えます。', off: '帰り道の案内をオフ',
     stn: (t) => `${t.station}駅`, toward: (t) => `${t.to}方面`, line: '{n}号線', walkv: '会場から徒歩{n}分', busl: '終電のあとは深夜バス {r}（{h}）',
     lang: '言語', cancel: 'キャンセル', busy: '直近3時間で{n}組が利用', stamped: 'スタンプが押されました：{s}', lscore: '今週の路地スコア {s}', lnext: '来週のテーブル {a} → {b}卓、{c}まで', lhow: '利用、住民の評価、店の約束で毎週決め直します', recruit: '約束店を募集中', nowtables: '今夜のテーブル{n}卓', nowshops: '約束店{n}軒', nowopen: '営業中{n}軒', go: 'メニューを見る', cnt: '{n}か所', lg_pilot: '聖水の試行路地', lg_dalbit: 'ソウル月明かり屋外席', lg_prop: 'パムテーブル提案',
     why_d: 'ソウル市が育てる夜の路地です。遅くまで過ごせるよう道や照明、トイレを整え、店と住民が一緒に決めた運営ルールを守ります。', why_p: '夕食どきはにぎわうのに21時を過ぎると客足が引く路地なので、パムテーブルが提案しています。', why_s: '夕食どきはにぎわうのに21時を過ぎると客足が引く聖水の路地なので、パムテーブルが先にテーブルを置いてみる試行路地です。', night_l: '21時以降の外食売上の割合', rank_p: 'ソウルの路地商圏の中央値より低い（8.5〜15.7%）', shops_l: '路地の飲食店', shops_v: '{n}軒', join: 'お店として参加', src: 'ソウル市商圏分析サービス推計売上2025年、小商工人商圏情報2026年9月' },
-  'zh-CN': { gomap: '查看地图', ride: '回家', pick: '您从哪个车站上车？', only: '目前只提供圣水一带的车站。其他小巷的车站会随着末班车时刻表的加入而增加。', off: '关闭回家提示',
+  'zh-CN': { tour: '3分钟体验', gomap: '查看地图', ride: '回家', pick: '您从哪个车站上车？', only: '目前只提供圣水一带的车站。其他小巷的车站会随着末班车时刻表的加入而增加。', off: '关闭回家提示',
     stn: (t) => `${t.station}站`, toward: (t) => `开往${t.to}`, line: '{n}号线', walkv: '从会场步行{n}分钟', busl: '末班车之后：深夜巴士 {r}（{h}）',
     lang: '语言', cancel: '取消', busy: '近3小时{n}组客人', stamped: '已盖章：{s}', lscore: '本周小巷得分 {s}', lnext: '下周餐桌 {a} → {b}张，营业至{c}', lhow: '根据客人使用、居民评价和店铺承诺每周重新决定', recruit: '正在招募承诺店铺', nowtables: '今晚{n}张桌', nowshops: '{n}家承诺店', nowopen: '{n}家营业中', go: '查看菜单', cnt: '{n}处', lg_pilot: '圣水试点小巷', lg_dalbit: '首尔月光露天餐座', lg_prop: '夜桌提议',
     why_d: '首尔市重点培育的夜间小巷。正在改善步道、照明和厕所，方便你待到深夜；商家和居民遵守共同商定的营业守则。', why_p: '晚餐时段很热闹，过了21点客人就散去的小巷，所以夜桌提议在这里摆桌。', why_s: '晚餐时段热闹、过了21点客人就散去的圣水小巷，夜桌先在这里试点摆桌。', night_l: '21点以后餐饮营业额占比', rank_p: '低于首尔小巷商圈中位数（8.5%至15.7%）', shops_l: '小巷里的餐饮店', shops_v: '{n}家', join: '店铺加入', src: '首尔市商圈分析服务2025年推估营业额、小商工人商圈信息2026年9月' },
-  'zh-TW': { gomap: '查看地圖', ride: '回家', pick: '您從哪個車站上車？', only: '目前只提供聖水一帶的車站。其他巷弄的車站會隨著末班車時刻表的加入而增加。', off: '關閉回家提示',
+  'zh-TW': { tour: '3分鐘體驗', gomap: '查看地圖', ride: '回家', pick: '您從哪個車站上車？', only: '目前只提供聖水一帶的車站。其他巷弄的車站會隨著末班車時刻表的加入而增加。', off: '關閉回家提示',
     stn: (t) => `${t.station}站`, toward: (t) => `開往${t.to}`, line: '{n}號線', walkv: '從會場步行{n}分鐘', busl: '末班車之後：深夜公車 {r}（{h}）',
     lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
     why_d: '首爾市重點培育的夜間巷弄。正在改善步道、照明和廁所，讓你能待到深夜；店家和居民遵守共同商定的營業守則。', why_p: '晚餐時段很熱鬧，過了21點客人就散去的巷弄，所以夜桌提議在這裡擺桌。', why_s: '晚餐時段熱鬧、過了21點客人就散去的聖水巷弄，夜桌先在這裡試行擺桌。', night_l: '21點以後餐飲營業額占比', rank_p: '低於首爾巷弄商圈中位數（8.5%至15.7%）', shops_l: '巷弄裡的餐飲店', shops_v: '{n}家', join: '店家加入', src: '首爾市商圈分析服務2025年推估營業額、小商工人商圈資訊2026年9月' }
@@ -515,6 +515,7 @@ function render() {
   $('#app').dataset.view = st.view;
   document.documentElement.lang = st.lang;
   $('#langCode').textContent = { 'zh-CN': '简', 'zh-TW': '繁' }[st.lang] || st.lang.toUpperCase();
+  $('#tourBtn').textContent = E('tour'); $('#tourBtn').href = `/tour/?lang=${st.lang}`;
   chips();
   const af = document.activeElement?.name === 'q' ? [document.activeElement.value, document.activeElement.selectionStart] : null;
   if (af) st.ask.q = af[0];
@@ -753,6 +754,7 @@ function introHtml() {
     <div class="intro-langs" role="radiogroup">${LANGS.map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === st.lang}" data-ilang="${k}">${esc(n)}</button>`).join('')}</div>
     <ol class="intro-steps">${steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
     <button type="button" class="intro-go" data-igo>${esc(st.view === 'table' ? E('go') : E('gomap'))}</button>
+    ${atTable ? '' : `<a class="intro-tour" data-itour href="/tour/?lang=${st.lang}">${esc(E('tour'))}</a>`}
   </div>`;
 }
 function showIntro() {
@@ -760,6 +762,7 @@ function showIntro() {
   el.addEventListener('click', (e) => {
     const l = e.target.closest('[data-ilang]');
     if (l) { st.lang = l.dataset.ilang; ls.set('lang', st.lang); el.innerHTML = introHtml(); render(); loadMap(); el.querySelector(`[data-ilang="${st.lang}"]`)?.focus(); return; }
+    if (e.target.closest('[data-itour]')) { ls.set('intro0', '1'); return; }
     if (e.target.closest('[data-igo]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); }
   });
   $('#app').appendChild(el);

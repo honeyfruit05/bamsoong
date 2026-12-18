@@ -356,7 +356,7 @@ async function sit(env, body) {
   // 같은 기기가 같은 골목에 3시간 안에 다시 찍으면 같은 자리로 본다
   if (guest) {
     const prev = await env.DB.prepare('SELECT * FROM sittings WHERE alley_id=? AND guest=? AND at>=? ORDER BY at DESC LIMIT 1').bind(a.id, guest, new Date(Date.now() - 3 * 3600e3).toISOString()).first();
-    if (prev) return J({ sitting: prev.id, code: prev.code, at: prev.at, again: true });
+    if (prev) return J({ sitting: prev.id, code: prev.code, table: prev.table_no, at: prev.at, again: true });
   }
   let code;
   for (let i = 0; i < 8; i++) {
@@ -365,9 +365,9 @@ async function sit(env, body) {
     if (!dup) break;
   }
   const id = rid('T');
-  const lang = String(body.lang || 'en').slice(0, 8);
-  await env.DB.prepare('INSERT INTO sittings (id, alley_id, table_no, guest, code, lang, at) VALUES (?,?,?,?,?,?,?)').bind(id, a.id, Math.max(1, Math.min(99, +body.table || 1)), guest, code, lang, now()).run();
-  return J({ sitting: id, code, at: now() });
+  const lang = String(body.lang || 'en').slice(0, 8), table = Math.max(1, Math.min(99, +body.table || 1));
+  await env.DB.prepare('INSERT INTO sittings (id, alley_id, table_no, guest, code, lang, at) VALUES (?,?,?,?,?,?,?)').bind(id, a.id, table, guest, code, lang, now()).run();
+  return J({ sitting: id, code, table, at: now() });
 }
 
 async function report(env, body) {
@@ -589,6 +589,11 @@ async function ask(env, body) {
   });
 }
 
+// 3분 체험(/tour/)에서 PIN 없이 여는 가상 가게 한 곳. 첫 화면 보기와 손님 번호 확인만 열고, 약속과 메뉴는 PIN이 있어야 한다.
+// PIN을 보냈다면 이 가게도 평소처럼 확인한다 (틀린 PIN은 401)
+const TOUR_SHOP = 'S99901';
+const tourOpen = (shopId, pin, what, M) => shopId === TOUR_SHOP && !pin && ((what === 'home' && M === 'GET') || (what === 'confirm' && M === 'POST'));
+
 export async function handle(env, request, url, body, { shopAuth }) {
   const p = url.pathname, M = request.method;
   if (M !== 'GET') mapMemo.clear();
@@ -644,7 +649,8 @@ export async function handle(env, request, url, body, { shopAuth }) {
   const m = p.match(/^\/api\/confirm$|^\/api\/bshop\/(S\d{5})\/(home|pledge|menu)$/);
   if (m) {
     const shopId = m[1] || body.shop;
-    if (!(await shopAuth(env, shopId, request.headers.get('x-shop-pin')))) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
+    const pin = request.headers.get('x-shop-pin');
+    if (!tourOpen(shopId, pin, m[2] || 'confirm', M) && !(await shopAuth(env, shopId, pin))) return J({ error: '가게 번호나 PIN이 맞지 않아요' }, 401);
     if (p === '/api/confirm' && M === 'POST') return confirm(env, shopId, body);
     if (m[2] === 'home') return shopHome(env, shopId);
     if (m[2] === 'pledge' && M === 'POST') return pledge(env, shopId, body);

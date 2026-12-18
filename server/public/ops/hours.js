@@ -20,8 +20,12 @@ const VIBE = [
 ];
 const VKO = Object.fromEntries(VIBE.map(([k, n]) => [k, n]));
 const CLASH = { lively: 'cozy', cozy: 'lively', casual: 'fancy', fancy: 'casual' };   // 같이 고를 수 없는 짝
-const GOAL = 40;
+const GOAL0 = 40;
 const st = { rows: [], cur: null, skip: new Set(), same: true, o: null, c: null, off: new Set(), week: Array(7).fill(undefined), dv: [], dl: '', paste: '', busy: false };
+// 링크로 나눠 주기: /ops/hours?p=3/10 은 10명 중 3번째 사람 몫(목록에서 10곳마다 하나씩), #t=토큰 은 토큰 칸을 채운다 (주소창에서는 바로 지움)
+const PART = (() => { const m = /^(\d+)\/(\d+)$/.exec(new URLSearchParams(location.search).get('p') || ''); return m && +m[1] >= 1 && +m[1] <= +m[2] ? { k: +m[1], n: +m[2] } : null; })();
+const GOAL = PART ? Math.ceil(GOAL0 / PART.n) : GOAL0;   // 나눠 맡으면 한 사람 몫의 목표
+{ const t = /(?:^#|&)t=([^&]+)/.exec(location.hash); if (t) { ss.set('opstok', decodeURIComponent(t[1])); history.replaceState(null, '', location.pathname + location.search); } }
 $('#tok').value = ss.get('opstok'); $('#who').value = ss.get('who');
 $('#tok').addEventListener('input', (e) => { ss.set('opstok', e.target.value); setup(); });
 $('#who').addEventListener('input', (e) => { ss.set('who', e.target.value); setup(); });
@@ -67,7 +71,7 @@ export function parse(text) {
   return w;
 }
 const done = (r) => !!r.week;
-const pool = () => st.rows.filter((r) => $('#all').checked || r.grp === 0);
+const pool = () => st.rows.filter((r) => $('#all').checked || r.grp === 0).filter((r, i) => !PART || i % PART.n === PART.k - 1);
 const queue = () => pool().filter((r) => !done(r) && !st.skip.has(r.id));
 const current = () => st.rows.find((r) => r.id === st.cur) || queue()[0] || null;
 // 지금 입력한 값으로 일주일 표를 만든다. 덜 채웠으면 null
@@ -99,11 +103,13 @@ function hoursHtml() {
     ? `<div class="same"><label>여는 시각<input type="time" data-o value="${st.o != null ? hhmm(st.o) : ''}"></label><label>닫는 시각<input type="time" data-c value="${st.c != null ? hhmm(st.c) : ''}"></label></div>
        <div class="offs"><span>쉬는 요일</span>${DAYS.map((d, i) => `<button type="button" data-offd="${i}" aria-pressed="${st.off.has(i)}">${d}</button>`).join('')}</div>`
     : `<div class="days">${DAYS.map((d, i) => { const v = st.week[i]; return `<div><span>${d}</span><input type="time" data-d="${i}" data-k="0" value="${v && v[0] != null ? hhmm(v[0]) : ''}" ${v === null ? 'disabled' : ''} aria-label="${d} 여는 시각"><input type="time" data-d="${i}" data-k="1" value="${v && v[1] != null ? hhmm(v[1]) : ''}" ${v === null ? 'disabled' : ''} aria-label="${d} 닫는 시각"><label><input type="checkbox" data-off="${i}" ${v === null ? 'checked' : ''}> 휴무</label></div>`; }).join('')}</div>`;
-  return `<div class="modes" role="group" aria-label="입력 방식"><button type="button" data-mode="same" aria-pressed="${st.same}">매일 같은 시간</button><button type="button" data-mode="each" aria-pressed="${!st.same}">요일마다 다름</button></div>
+  return `<label class="pst"><b>네이버 지도의 영업시간을 통째로 복사해 붙이기</b><textarea data-paste placeholder="네이버 지도에서 영업시간의 펼쳐보기를 누르고, 요일과 시간이 보이는 부분을 끌어서 복사해 여기에 붙이면 아래 칸이 채워져요.">${esc(st.paste)}</textarea></label>
+    <div id="hstate">${state}</div>
+    <p class="hint">붙인 뒤 아래 칸이 맞는지만 보고, 틀리면 직접 고쳐요.</p>
+    <div class="modes" role="group" aria-label="입력 방식"><button type="button" data-mode="same" aria-pressed="${st.same}">매일 같은 시간</button><button type="button" data-mode="each" aria-pressed="${!st.same}">요일마다 다름</button></div>
     ${body}
     <p class="hint">닫는 시각이 여는 시각보다 이르면 다음 날 새벽으로 봐요 (17:00, 02:00). 24시간이면 00:00, 00:00.</p>
-    <details class="pst"${st.paste ? ' open' : ''}><summary>영업시간 글자를 붙여 넣어 채우기</summary><textarea data-paste placeholder="네이버 지도의 영업시간을 직접 복사해 붙이면 위 칸이 채워져요. 예: 월~토 17:00 - 02:00, 일 정기휴무">${esc(st.paste)}</textarea></details>
-    <div id="hstate">${state}</div>`;
+`;
 }
 function cardHtml(r, pos, total) {
   const meta = [['밤 장사 업종', '', '낮 장사로 보임 (이름 기준)'][r.grp] || '', r.zone && r.zone !== '골목 밖' ? r.zone : '', r.floor ? r.floor + '층' : ''].filter(Boolean).join(', ');
@@ -126,7 +132,9 @@ function cardHtml(r, pos, total) {
 function render() {
   setup();
   const p = pool(), n = p.filter(done).length, mine = p.filter((r) => done(r) && r.by_who && r.by_who === $('#who').value.trim()).length;
-  $('#count').textContent = `${$('#all').checked ? '전체 음식점' : '밤 장사 업종'} ${p.length}곳 중 ${n}곳 확인${mine ? ` (내가 ${mine}곳)` : ''}. 먼저 ${GOAL}곳을 채우면 추천이 제대로 돌아가요.`;
+  $('#count').textContent = PART
+    ? `${PART.n}명이 나눈 ${PART.k}번째 몫: ${p.length}곳 중 ${n}곳 확인. 위에서부터 ${GOAL}곳을 먼저 채워 주세요 (팀 전체 ${GOAL0}곳이 목표).`
+    : `${$('#all').checked ? '전체 음식점' : '밤 장사 업종'} ${p.length}곳 중 ${n}곳 확인${mine ? ` (내가 ${mine}곳)` : ''}. 먼저 ${GOAL}곳을 채우면 추천이 제대로 돌아가요.`;
   $('#prog').style.width = Math.min(100, Math.round((n / GOAL) * 100)) + '%';
   const q = queue(), r = current();
   $('#focus').innerHTML = r ? cardHtml(r, Math.max(1, q.findIndex((x) => x.id === r.id) + 1), q.length) : '<p class="foot">이 목록은 모두 확인했어요. "나머지 음식점도"를 켜면 이어서 나와요.</p>';

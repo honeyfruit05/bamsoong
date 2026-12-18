@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
 import { parseHours, readSheet, sheetRows, toSql, checkSql } from '../tools/sheet_to_sql.mjs';
+import { parseTsv, pastedRows, weekText } from '../public/ops/sheet.js';
 
 // ---- 영업시간 글 읽기 ----
 const H = (t) => parseHours(t);
@@ -28,6 +29,20 @@ assert.ok(H('금~일 19:00-02:00').notes.some((n) => n.includes('휴무로')));
 assert.ok(H('').error);
 assert.ok(H('전화 문의').error);
 assert.ok(H('월 25:00 - 26:00').error);
+
+// ---- 웹 붙여넣기 (/ops/paste): 엑셀에서 복사한 탭 글 ----
+assert.deepEqual(parseTsv('a\t"x\ny ""q"""\tb\r\nc\td\r\n'), [['a', 'x\ny "q"', 'b'], ['c', 'd']]);
+{
+  const line = ['1', 'S00001', '가게', '포차', '성수역', '1', '지도 열기', '영업 중', '"월~목 17:00 - 01:00\n금~토 17:00 - 02:00\n일 휴무"', '북적북적', '', '', '소개', '영훈', ''].join('\t');
+  const withHead = pastedRows(['순서\t가게 ID\t가게 이름\t업종\t위치(상권)\t층\t네이버 지도\t상태\t영업시간\t분위기 1\t분위기 2\t분위기 3\t한 줄 소개\t확인한 사람\t메모', line].join('\n'));
+  assert.equal(withHead.ok.length, 1);
+  assert.equal(withHead.ok[0].at, '2번째 줄');
+  assert.equal(weekText(withHead.ok[0].week), '월~목 17:00~01:00, 금~토 17:00~02:00, 일 휴무');
+  // 머리줄 없이, A열 없이 B열(가게 ID)부터 복사해도 같은 결과
+  const noHead = pastedRows(line.split('\t').slice(1).join('\t'));
+  assert.deepEqual(noHead.ok.map((x) => [x.id, x.who, x.vibes, x.line, x.at]), [['S00001', '영훈', ['lively'], '소개', '1번째 줄']]);
+  assert.throws(() => pastedRows('그냥 글'), /가게 ID/);
+}
 
 // ---- 시험용 xlsx 만들기 (엑셀처럼 공유 문자열 + 압축) ----
 function xlsx(rows) {

@@ -130,3 +130,5 @@ CREATE TABLE IF NOT EXISTS live (place TEXT NOT NULL, at TEXT NOT NULL, congest 
 
 -- 팀이 직접 확인한 영업시간. week: 일~토 7칸, 칸마다 [여는 분, 닫는 분] 또는 null(휴무). 닫는 분이 여는 분보다 작으면 다음 날 새벽
 CREATE TABLE IF NOT EXISTS hours (shop_id TEXT PRIMARY KEY, week TEXT NOT NULL, by_who TEXT, at TEXT NOT NULL);
+-- 팀이 가게를 확인하고 고른 분위기 (추천은 이 값과 영업시간만 쓴다)
+CREATE TABLE IF NOT EXISTS shop_vibes (shop_id TEXT PRIMARY KEY, vibes TEXT NOT NULL, line TEXT, by_who TEXT, at TEXT NOT NULL);

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
 import worker from '../src/index.js';
-import { gini, weekStart, baseTables, sinceFor, zoneOf, VENUE, kstIso } from '../src/bamtable.js';
+import { gini, weekStart, baseTables, sinceFor, zoneOf, VENUE, kstIso, openNow, matchShop, cleanPicks } from '../src/bamtable.js';
 
 const DB = makeD1();
 for (const f of ['../schema.sql', '../seed/seed.sql', '../seed/bamtable.sql', '../seed/seoul.sql', '../seed/demo_shop_PRIVATE.sql']) DB.exec(fs.readFileSync(new URL(f, import.meta.url), 'utf8'));
@@ -211,4 +211,48 @@ assert.equal(rv.json.alley.dong, '성수2가1동');
 menu = await call('GET', '/api/menu?alley=DEMO');
 assert.equal(menu.json.venue.zones.length, 2);
 assert.equal(menu.json.alley.name, '상상플래닛 야장');
+
+// 분위기 추천: 지금 열려 있는 확인 가게 안에서만, 팀이 고른 분위기와 업종으로 고른다
+{
+  const W = (a, b) => Array(7).fill([a, b]);
+  const fri2230 = new Date('2026-12-18T13:30:00Z'), sat0100 = new Date('2026-12-18T16:00:00Z'), fri1000 = new Date('2026-12-18T01:00:00Z');
+  assert.equal(openNow(W(1020, 120), fri2230), 120);    // 17:00~02:00, 금 22:30 영업 중
+  assert.equal(openNow(W(1020, 120), sat0100), 120);    // 자정 넘어 전날 영업이 이어짐
+  assert.equal(openNow(W(1020, 120), fri1000), null);   // 금 10:00 닫힘
+  assert.equal(openNow(W(660, 1320), fri2230), null);   // 22:00에 닫음
+  assert.equal(matchShop({ vibes: ['cozy'], cats: ['bar'], drinks: [] }, { cat: 'bar', vibes: ['cozy', 'solo'] }).score, 4);
+  assert.equal(matchShop({ vibes: ['lively'], cats: [], drinks: [] }, { cat: 'bar', vibes: [] }).score, 0);
+  const pick = (await env.DB.prepare("SELECT id, cat FROM shops WHERE cat IN ('bar','kbbq') ORDER BY cat, id").all()).results;
+  const bar = pick.find((x) => x.cat === 'bar').id, bbq = pick.find((x) => x.cat === 'kbbq').id;
+  const ops = { 'x-ops-token': 'ops-test' };
+  for (const id of [bar, bbq]) assert.equal((await call('POST', '/api/ops/hours', { shop: id, week: Array(7).fill([0, 1440]) }, ops)).status, 200);
+  assert.equal((await call('POST', '/api/ops/vibes', { shop: bar, vibes: ['cozy', 'nope'], line: '창가 자리' })).status, 403);
+  assert.equal((await call('POST', '/api/ops/vibes', { shop: bar, vibes: ['cozy', 'nope'], line: '창가 자리' }, ops)).status, 200);
+  let a = await call('POST', '/api/ask', { text: 'somewhere quiet and cozy' });
+  assert.equal(a.json.basis, 'match'); assert.equal(a.json.shops[0].id, bar); assert.deepEqual(a.json.shops[0].why.vibes, ['cozy']); assert.equal(a.json.shops[0].line, '창가 자리');
+  a = await call('POST', '/api/ask', { text: '고기 먹고 싶어' });
+  assert.equal(a.json.shops[0].id, bbq); assert.equal(a.json.shops[0].why.cat, true);
+  a = await call('POST', '/api/ask', { text: 'zzzz' });
+  assert.equal(a.json.basis, 'open'); assert.equal(a.json.open, 2);
+  assert.equal((await call('POST', '/api/ask', { text: '' })).status, 400);
+  // AI 안내: 목록 밖 가게와 중복은 버리고, 답이 깨지거나 상한을 넘으면 규칙으로 내려간다
+  assert.equal(cleanPicks({ say: 'x', picks: [{ id: 'S99999', why: 'made up' }] }, [{ id: bar }]), null);
+  const realFetch = globalThis.fetch; let sent = null, reply = null;
+  globalThis.fetch = async (u, o) => { sent = JSON.parse(o.body); return new Response(JSON.stringify({ content: [{ type: 'text', text: reply }] }), { status: 200 }); };
+  env.ANTHROPIC_API_KEY = 'test'; env.ASK_DAILY_CAP = 2;
+  reply = JSON.stringify({ say: '조용한 곳을 골랐어요.', picks: [{ id: bar, why: '조용하고 아늑해요' }, { id: 'S99999', why: '없는 가게' }, { id: bar, why: '중복' }] });
+  a = await call('POST', '/api/ask', { text: '조용한 곳', lang: 'ko', history: [{ q: '안녕', a: '안녕하세요' }] });
+  assert.equal(a.json.mode, 'ai'); assert.equal(a.json.shops.length, 1); assert.equal(a.json.shops[0].id, bar); assert.equal(a.json.shops[0].reason, '조용하고 아늑해요');
+  assert.equal(sent.messages.length, 3); assert.ok(sent.system.includes(bar)); assert.ok(sent.system.includes('Korean'));
+  reply = 'sorry, not json';
+  a = await call('POST', '/api/ask', { text: 'somewhere quiet and cozy', lang: 'en' });
+  assert.equal(a.json.mode, 'rules'); assert.equal(a.json.shops[0].id, bar);
+  sent = null;
+  a = await call('POST', '/api/ask', { text: 'somewhere quiet and cozy', lang: 'en' });   // 상한 2회를 넘음
+  assert.equal(a.json.mode, 'rules'); assert.equal(sent, null);
+  globalThis.fetch = realFetch; delete env.ANTHROPIC_API_KEY; delete env.ASK_DAILY_CAP;
+  const todo = await call('GET', '/api/hours/todo?n=1100');
+  assert.deepEqual(todo.json.rows.find((r) => r.id === bar).vibes, ['cozy']);
+  for (const id of [bar, bbq]) await call('POST', '/api/ops/hours', { shop: id, week: null }, ops);
+}
 console.log('bamtable ok', { before, after: d.score, grade: d.grade, next: d.next });

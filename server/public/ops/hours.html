@@ -26,6 +26,12 @@
 .hx label { font-size: 13px; color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
 .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .bar input { background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 10px; color: var(--ink); padding: 8px 10px; font: 16px var(--ui); min-width: 0; flex: 1 1 120px; }
+.vb { display: grid; gap: 6px; }
+.vbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.vbs label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; font-size: 13.5px; cursor: pointer; }
+.vbs label:has(input:checked) { border-color: #F2C879; color: #F2C879; }
+.vbs input { accent-color: #F2C879; margin: 0; }
+.vb input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: transparent; color: inherit; font: inherit; font-size: 14px; }
 </style>
 </head>
 <body class="page">

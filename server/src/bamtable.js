@@ -2,6 +2,8 @@
 // 손님 테이블 QR → 가게 확인 버튼 → 주민 입구 QR → 주간 골목 성적표 → 다음 주 테이블 배정
 import { romanize } from './romanize.js';
 import { homeGuide, cityNow } from './transit.js';
+import { intent } from './intent.js';
+import { VIBES } from './vibes.js';
 
 const J = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
 const now = () => new Date().toISOString();
@@ -496,6 +498,97 @@ async function liveSeries(env, url) {
 }
 
 // ---------- 길잡이 ----------
+
+// 영업시간으로 지금 열려 있는지 (KST). week = 일~토 7칸, 칸은 [여는 분, 닫는 분] 또는 null. 닫는 분이 여는 분보다 작으면 다음 날 새벽
+export function openNow(week, d = new Date()) {
+  if (!Array.isArray(week)) return null;
+  const k = new Date(d.getTime() + 9 * 3600e3), day = k.getUTCDay(), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+  const y = week[(day + 6) % 7], t = week[day];
+  if (y && y[1] <= y[0] && m < y[1]) return y[1];
+  if (t && m >= t[0] && m < (t[1] <= t[0] ? t[1] + 1440 : t[1])) return t[1];
+  return null;
+}
+const lateShop = (w) => Array.isArray(w) && w.some((x) => x && (x[1] <= x[0] || x[1] >= 1260));
+const DRINK_CATS = ['pocha', 'bar', 'beer', 'chimaek', 'kbbq', 'live'];
+// 손님이 고른 조건에 가게가 몇 점 맞는지. 분위기는 팀이 가게마다 확인해 고른 값, 업종은 인허가 분류
+export function matchShop(it, shop) {
+  const vibes = (it.vibes || []).filter((v) => (shop.vibes || []).includes(v));
+  const cat = (it.cats || []).includes(shop.cat);
+  const drink = !!(it.drinks || []).length && DRINK_CATS.includes(shop.cat);
+  return { score: vibes.length * 2 + (cat ? 2 : 0) + (drink ? 1 : 0), vibes, cat };
+}
+// 분위기 추천: 팀이 영업시간을 확인했고 지금 열려 있는 가게 안에서만 고른다. 손님 문장은 저장하지 않는다
+const hhmmOf = (m) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const LANG_NAME = { ko: 'Korean', en: 'English', ja: 'Japanese', 'zh-CN': 'Simplified Chinese', 'zh-TW': 'Traditional Chinese' };
+// AI 안내: Claude가 목록 안에서만 고르고 손님 언어로 이유를 쓴다. 하루 호출 상한(ASK_DAILY_CAP, 기본 1500)을 넘으면 규칙으로 내려간다
+async function aiBudget(env) {
+  const k = 'ask_' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const n = +((await env.DB.prepare('SELECT v FROM kv WHERE k=?').bind(k).first())?.v || 0);
+  if (n >= (+env.ASK_DAILY_CAP || 1500)) return false;
+  await env.DB.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').bind(k, String(n + 1)).run();
+  return true;
+}
+// 목록에 없는 가게, 너무 긴 글은 버린다 (AI가 가게를 지어내지 못하게). 고른 곳이 없으면 null
+export function cleanPicks(raw, open) {
+  const byId = new Map(open.map((s) => [s.id, s]));
+  const seen = new Set();
+  const picks = (Array.isArray(raw?.picks) ? raw.picks : []).filter((x) => x && byId.has(x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, 3)
+    .map((x) => ({ s: byId.get(x.id), reason: String(x.why || '').slice(0, 160) }));
+  return picks.length ? { say: String(raw.say || '').slice(0, 280), picks } : null;
+}
+async function aiPick(env, text, lang, history, open) {
+  const list = open.map((s) => ({ id: s.id, name: s.name, kind: CAT_EN[s.cat] || 'restaurant', vibes: s.vibes.map((v) => VIBES[v].en), note: s.line || undefined, closes: hhmmOf(s.until) }));
+  const system = `You are the night guide of Bam Table, a Seoul night alley dining service in Seongsu. A guest tells you their mood or what they want tonight.
+Recommend up to 3 places, ONLY from the JSON list below. These are the places our team checked and that are open right now. Never mention a place that is not in the list, and never state a fact that is not in the list (no menus, prices or reviews you were not given).
+Match on vibes first, then kind. "vibes" were checked in person by our team; if a place has no vibes, you only know its kind.
+If nothing fits, say so honestly and offer the closest places from the list.
+Write in ${LANG_NAME[lang] || 'English'}, warm and brief, no emoji. Keep place names exactly as given.
+Reply with JSON only: {"say":"one or two sentences to the guest","picks":[{"id":"S00000","why":"one short reason grounded in the list"}]}
+Open now: ${JSON.stringify(list)}`;
+  const messages = [];
+  for (const h of (Array.isArray(history) ? history : []).slice(-3)) {
+    if (!h || !h.q || !h.a) continue;
+    messages.push({ role: 'user', content: String(h.q).slice(0, 300) }, { role: 'assistant', content: String(h.a).slice(0, 300) });
+  }
+  messages.push({ role: 'user', content: text });
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: env.ASK_MODEL || 'claude-haiku-5-5', max_tokens: 500, system, messages })
+  });
+  if (!res.ok) throw new Error('ai ' + res.status);
+  const raw = ((await res.json()).content || []).map((c) => c.text || '').join('');
+  return cleanPicks(JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)), open);
+}
+async function ask(env, body) {
+  const text = String(body.text || '').slice(0, 300).trim();
+  if (!text) return J({ error: 'empty' }, 400);
+  const rows = (await env.DB.prepare('SELECT h.shop_id id, h.week, s.name, s.cat, v.vibes, v.line FROM hours h JOIN shops s ON s.id = h.shop_id LEFT JOIN shop_vibes v ON v.shop_id = h.shop_id').all()).results;
+  const open = [];
+  for (const r of rows) {
+    const w = JSON.parse(r.week); if (!lateShop(w)) continue;
+    const until = openNow(w); if (until == null) continue;
+    open.push({ id: r.id, name: r.name, cat: r.cat, until, vibes: (r.vibes ? JSON.parse(r.vibes) : []).filter((v) => VIBES[v]), line: r.line || null });
+  }
+  const shape = (s, extra) => ({ id: s.id, name: s.name, cat: s.cat, until: s.until, line: s.line, ...extra });
+  if (env.ANTHROPIC_API_KEY && open.length && await aiBudget(env)) {
+    try {
+      const r = await aiPick(env, text, String(body.lang || 'en'), body.history, open);
+      if (r) return J({ mode: 'ai', say: r.say, basis: 'match', open: open.length, heard: { vibes: [], cats: [] }, shops: r.picks.map(({ s, reason }) => shape(s, { reason, why: { vibes: [], cat: false } })) });
+    } catch (e) { /* 키 오류, 장애, 깨진 답이면 아래 규칙으로 */ }
+  }
+  const it = await intent({ ...env, ANTHROPIC_API_KEY: null }, text);
+  const scored = open.map((s) => ({ s, m: matchShop(it, s) })).filter((x) => x.m.score > 0).sort((a, b) => b.m.score - a.m.score || a.s.name.localeCompare(b.s.name, 'ko'));
+  const pick = (scored.length ? scored : open.map((s) => ({ s, m: { vibes: [], cat: false } }))).slice(0, 3);
+  return J({
+    mode: 'rules',
+    heard: { vibes: (it.vibes || []).filter((v) => VIBES[v]), cats: it.cats || [] },
+    basis: scored.length ? 'match' : 'open',
+    open: open.length,
+    shops: pick.map(({ s, m }) => shape(s, { why: { vibes: m.vibes, cat: m.cat } }))
+  });
+}
+
 export async function handle(env, request, url, body, { shopAuth }) {
   const p = url.pathname, M = request.method;
   if (M !== 'GET') mapMemo.clear();
@@ -511,7 +604,18 @@ export async function handle(env, request, url, body, { shopAuth }) {
     const n = Math.min(1100, +url.searchParams.get('n') || 150);
     // 순서: 밤 장사 업종(술집·고기·치킨·해산물) 먼저, 이름으로 보아 낮 장사 위주인 곳(김밥·포케·샌드위치 등)은 맨 뒤. 같은 묶음 안에서는 대회장에서 가까운 순
     const rows = (await env.DB.prepare(`SELECT s.id, s.name, s.cat, s.floor, s.zone, h.week, h.by_who, CASE WHEN s.name LIKE '%포케%' OR s.name LIKE '%샐러드%' OR s.name LIKE '%샌드위치%' OR s.name LIKE '%서브웨이%' OR s.name LIKE '%브런치%' OR s.name LIKE '%베이글%' OR s.name LIKE '%베이커리%' OR s.name LIKE '%도시락%' OR s.name LIKE '%김밥%' OR s.name LIKE '%토스트%' OR s.name LIKE '%본죽%' OR s.name LIKE '%구내식당%' OR s.name LIKE '%케이터링%' OR s.name LIKE '%함바%' THEN 2 WHEN s.cat IN ('pocha','bar','beer','chimaek','kbbq','live','seafood') THEN 0 ELSE 1 END grp FROM shops s LEFT JOIN hours h ON h.shop_id=s.id WHERE s.night_candidate=1 AND (s.cat IS NULL OR s.cat NOT IN ('cafe','conv')) AND s.src_license IS NOT NULL AND s.src_sbiz IS NOT NULL ORDER BY grp, (s.lat-37.54142)*(s.lat-37.54142)+(s.lng-127.058195)*(s.lng-127.058195)*0.63 LIMIT ?`).bind(n).all()).results;
-    return J({ rows: rows.map((r) => ({ ...r, week: r.week ? JSON.parse(r.week) : null })) });
+    const vb = Object.fromEntries((await env.DB.prepare('SELECT shop_id, vibes, line FROM shop_vibes').all()).results.map((v) => [v.shop_id, v]));
+    return J({ vibes: Object.fromEntries(Object.entries(VIBES).map(([k, v]) => [k, v.en])), rows: rows.map((r) => ({ ...r, week: r.week ? JSON.parse(r.week) : null, vibes: vb[r.id] ? JSON.parse(vb[r.id].vibes) : null, line: vb[r.id]?.line || '' })) });
+  }
+  if (p === '/api/ask' && M === 'POST') return ask(env, body);
+  // 팀이 가게를 확인하고 고른 분위기와 한 줄 소개
+  if (p === '/api/ops/vibes' && M === 'POST') {
+    if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);
+    if (!/^S\d{5}$/.test(String(body.shop || ''))) return J({ error: 'bad shop' }, 400);
+    const vs = Array.isArray(body.vibes) ? [...new Set(body.vibes)].filter((v) => VIBES[v]) : null;
+    if (!vs) return J({ error: 'bad vibes' }, 400);
+    await env.DB.prepare('INSERT OR REPLACE INTO shop_vibes (shop_id, vibes, line, by_who, at) VALUES (?,?,?,?,?)').bind(body.shop, JSON.stringify(vs), String(body.line || '').slice(0, 60) || null, String(body.by || '').slice(0, 20) || null, now()).run();
+    return J({ ok: true });
   }
   if (p === '/api/ops/hours' && M === 'POST') {
     if (!env.OPS_TOKEN || request.headers.get('x-ops-token') !== env.OPS_TOKEN) return J({ error: 'forbidden' }, 403);

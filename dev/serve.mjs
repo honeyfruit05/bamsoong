@@ -13,6 +13,18 @@ DB.exec(fs.readFileSync(S + '/seed/demo_shop_PRIVATE.sql', 'utf8'));
 if (fs.existsSync(S + '/seed/example_shops_PRIVATE.sql')) DB.exec(fs.readFileSync(S + '/seed/example_shops_PRIVATE.sql', 'utf8'));
 globalThis.__DB = DB;
 const env = { DB, OPS_TOKEN: 'dev', AI: { async run(m, x) { return { translated_text: x.text }; } } };
+// FAKE_AI=1: Claude 호출을 흉내 낸다 (화면 확인용). 목록의 앞 두 곳을 고르고, 없는 가게 하나를 섞어 걸러지는지 본다
+if (process.env.FAKE_AI) {
+  env.ANTHROPIC_API_KEY = 'dev';
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, o) => {
+    if (!String(u).includes('api.anthropic.com')) return real(u, o);
+    const b = JSON.parse(o.body), list = JSON.parse(b.system.slice(b.system.indexOf('Open now: ') + 10));
+    const ko = b.system.includes('Write in Korean');
+    const text = JSON.stringify({ say: ko ? '조용히 한잔하기 좋은 곳으로 골랐어요. 둘 다 지금 영업 중이에요.' : 'Here are two that fit, both open right now.', picks: [...list.slice(0, 2).map((x) => ({ id: x.id, why: ko ? `${x.vibes[0] || x.kind} 분위기예요. ${x.closes}까지 열어요.` : `${x.vibes[0] || x.kind}, open until ${x.closes}.` })), { id: 'S99999', why: 'not real' }] });
+    return new Response(JSON.stringify({ content: [{ type: 'text', text }] }), { status: 200 });
+  };
+}
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.woff': 'font/woff', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 http.createServer(async (req, res) => {
   // 로컬 확인 전용: 가게 PIN 화면 대신 쿠폰을 바로 확인 처리 (배포 코드에는 없다)

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS shop_vibes (shop_id TEXT PRIMARY KEY, vibes TEXT NOT NULL, line TEXT, by_who TEXT, at TEXT NOT NULL);

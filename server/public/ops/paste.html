@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>명단 붙여넣기 | 밤테이블</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/r/r.css">
+<link rel="stylesheet" href="/s/s.css">
+<style>
+.bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.bar input { background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 10px; color: var(--ink); padding: 9px 11px; font: 16px var(--ui); min-width: 0; flex: 1 1 200px; }
+.how { margin: 14px 0 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.how li + li { margin-top: 2px; }
+#src { width: 100%; box-sizing: border-box; min-height: 150px; margin-top: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line-2); border-radius: 12px; color: var(--ink); padding: 10px 12px; font: 14px/1.45 var(--ui); }
+#sumr { margin: 12px 0 0; font-size: 14.5px; line-height: 1.55; }
+#sumr b { color: var(--lamp); font-weight: 600; }
+.err { color: #FFB39A; }
+.grp { margin: 20px 0 0; font-size: 14px; font-weight: 600; color: var(--lamp); }
+.grp.bad { color: #FFB39A; }
+.grp.dim { color: var(--ink-3); }
+.lst { list-style: none; padding: 0; margin: 6px 0 0; }
+.lst li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.lst .nm { font-family: var(--name); font-size: 17px; color: var(--ink); overflow-wrap: anywhere; }
+.lst .nm small { font-family: var(--ui); font-size: 12px; color: var(--ink-3); margin-left: 6px; }
+.lst .nt { color: #FFB39A; }
+.lst .ok { color: #8FD9A8; }
+.act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.act .btn { flex: 1 1 220px; }
+</style>
+</head>
+<body class="page">
+<main class="paper" id="main">
+<p class="kicker"><b>밤테이블</b> 팀 도구</p>
+<h1>명단 붙여넣기</h1>
+<p>팀원이 채운 가게 확인 명단을 엑셀이나 구글 시트에서 복사해 붙이면, 영업시간과 분위기를 한 번에 저장해요.</p>
+<ol class="how">
+<li>명단 시트에서 머리줄(순서, 가게 ID …)부터 채운 줄까지 골라 복사합니다. 머리줄 없이 A열부터 복사해도 돼요.</li>
+<li>아래 칸에 붙여 넣으면 저장할 가게와 문제가 있는 줄이 바로 나와요. 아직 저장되지 않아요.</li>
+<li>"확인한 사람" 칸이 채워진 줄만 저장해요. 상태가 폐업이면 지도에서 뺍니다.</li>
+<li>같은 가게를 다시 저장하면 새 값으로 바뀌어요.</li>
+</ol>
+<div class="bar"><input id="tok" type="password" placeholder="운영 토큰" autocomplete="off" aria-label="운영 토큰"></div>
+<textarea id="src" placeholder="명단 칸을 복사해 여기에 붙여 넣으세요" aria-label="명단 붙여넣기"></textarea>
+<p id="sumr" role="status"></p>
+<div id="view"></div>
+<div class="act" id="act" hidden><button class="btn" type="button" id="save"></button></div>
+<p class="foot">프로그램이 지도 사이트를 대신 읽어 오지 않아요. 사람이 지도를 보고 적은 명단만 넣어 주세요.</p>
+<p class="foot"><a class="backlink" href="/ops/hours">한 가게씩 확인하기</a> · <a class="backlink" href="/ops/">성적표로 돌아가기</a></p>
+</main>
+<script type="module" src="/ops/paste.js"></script>
+</body>
+</html>

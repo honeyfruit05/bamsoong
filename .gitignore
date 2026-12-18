@@ -6,3 +6,4 @@ __pycache__/
 *PRIVATE*
 server/seed/seed.sql
 .dev.vars
+server/seed/real_shops*.sql

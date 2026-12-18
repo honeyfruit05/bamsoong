@@ -24,3 +24,7 @@ directory = "./public"
 # 5분마다 성수카페거리와 인사동 실시간 도시데이터 기록 (밤테이블 성적표 비교, 어젯밤 재생)
 [triggers]
 crons = ["*/5 * * * *"]
+
+# DB(D1)가 서울(ICN)에 있다. 한국 손님 요청이 미국(LAX)에서 처리되는 일이 있어 DB 왕복이 느려지므로 서버를 DB 옆에서 돌린다
+[placement]
+region = "aws:ap-northeast-2"

@@ -297,7 +297,7 @@ function cardHtml(list, k) {
     <b class="lname">${esc(name)}</b><span class="lmeta">${esc(meta)}</span>
     ${hrs || ''}
     ${hrs ? '' : GKEY ? `<div class="lgoogle" data-g="${k}"><span class="lgwait">${esc(X.gwait)}</span></div>` : `<span class="lnight"><i></i>${esc(X.nohours)}</span>`}
-    ${alley ? `<span class="lfoot"><em>${ICON.ok}${esc(X.promise)}</em><button type="button" data-lalley="${esc(alley)}">${esc(X.menu)}</button></span>` : `<span class="lfoot"><span class="lnot">${esc(X.not)}</span><a class="lroute" href="${esc(naverUrl(name + ' ' + (zone || '성수')))}" target="_blank" rel="noopener">${IC.route}${esc(U('route'))}</a></span>`}
+    ${alley ? `<span class="lfoot"><em>${ICON.ok}${esc(X.promise)}</em><button type="button" data-lalley="${esc(alley)}">${esc(X.menu)}</button></span>` : `<span class="lfoot"><span class="lnot">${esc(X.not)}</span></span>`}
     ${more}
   </div>`;
 }
@@ -452,7 +452,10 @@ const U = (k, v) => { let t = (UI2[st.lang] || UI2.en)[k]; for (const [a, b] of 
 const tagOf = (role) => (UI2[st.lang] || UI2.en).tag[role] || '';
 // 운영 상태 (한국 시간). 마감이 자정을 넘기는 골목도 센다
 const toMin = (hhmm) => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return h * 60 + m; };
+// 12/19 은수 "싹다 운영중으로": 시연 동안 손님 화면의 모든 야장은 운영 중으로 본다 (서버 /api/now 의 open 도 같다)
+const ALL_OPEN = true;
 function statusOf(a) {
+  if (ALL_OPEN) return { k: 'on', text: `${U('on')}${SEP()}${U('until', { t: a.close_at })}`, left: 240 };
   const d = nowDate(), k = new Date(d.getTime() + 9 * 3600e3), now = k.getUTCHours() * 60 + k.getUTCMinutes();
   let o = toMin(a.open_at), c = toMin(a.close_at); if (c <= o) c += 1440;
   const n = now < o && now + 1440 < c ? now + 1440 : now;
@@ -523,6 +526,20 @@ const EXTRA = {
     s_pay: '結帳', s_how: '評價後得1枚印章。集滿3處不同夜桌的印章，可換角色周邊。', s_got: '印章 {n}/3', s_full: '已集滿3枚印章，可換周邊（示範版不實際兌換）。', s_wait: '店家確認號碼{c}後，就能評價並獲得印章。', o_send: '送出訂單 · {n}份', o_sum: '合計 {p}', o_pay: '在店裡付款。不需要姓名或聯絡方式。', o_done: '訂單已送出', o_code: '店家會用號碼{c}確認。在店裡付款。', o_ride: '查看回家和末班車', o_plus: '再加一份{s}', o_minus: '減少一份{s}', o_fail: '訂單未能送出', lang: '語言', cancel: '取消', busy: '近3小時{n}組客人', stamped: '已蓋章：{s}', lpg: '客人', lpn: '居民', lpp: '承諾', lscore: '本週巷弄得分 {s}', lnext: '下週餐桌 {a} → {b}張，營業至{c}', lhow: '依客人使用、居民評價和店家承諾每週重新決定', recruit: '正在招募承諾店家', ng_t: '演出結束了？現在去夜桌', ng_actnow: '目前熱鬧度', q_ph: '搜尋', q_none: '沒有找到相符的夜桌或店家', ng_chn: '由{n}則客人評價決定的類型', st_go: '導航', st_qr: '掃碼入座', st_ok: '店家確認', st_rate: '評價', st_seat: '這裡的座位', ng_qrp: '餐桌QR碼 {n}', ng_cityp: '首爾擁擠度 {n}', ng_sdotp: '夜間噪音 S-DoT {n}', ng_seats: '座位', ng_calc: '分配{t}張 − 近90分鐘使用{s}張', ng_own: '店主校正 {n}家', ng_shops: '提供餐桌的店家 {n}家', ng_noshops: '還沒有店家參與', ng_sub: '{t} 更新', ng_act: '熱鬧度', ng_free: '空桌 {n}', ng_few: '僅剩 {n} 桌', ng_go: '預留 {i}號 {s} 的座位', ng_busy: '熱鬧', ng_some: '有客人', ng_quiet: '今晚還沒有紀錄。按空桌和距離排序。', ng_how: '熱鬧度 = 餐桌QR碼、首爾擁擠度、夜間噪音', ng_light: '地圖上的光越亮，那裡現在越熱鬧。熱鬧度綜合餐桌QR碼、首爾擁擠度和夜間噪音紀錄。', h_demo: '這是示範畫面。不會真的預訂，也不收集姓名或聯絡方式。', h_n: '幾位？', h_when: '什麼時候到？', h_10: '10分鐘內', h_30: '30分鐘內', h_go: '預留座位', h_ok: '已預留座位：{p}，{w}', h_okn: '示範紀錄。到達後請掃描餐桌QR碼。', h_route: '開啟導航', h_close: '關閉', h_p: ['1人', '2人', '3人', '4人以上'], ng_left: '空桌 {f}/{t}', ng_qr: '到店後請掃描餐桌上的QR碼。', ng_full: '客滿', ng_cw: '再有{m}則客人評價，這裡的特色就會出現', nowtables: '今晚{n}張桌', nowshops: '{n}家承諾店', nowopen: '{n}家營業中', go: '查看菜單', cnt: '{n}處', lg_pilot: '聖水試行巷弄', lg_dalbit: '首爾月光露天餐座', lg_prop: '夜桌提議',
     why_d: '首爾市重點培育的夜間巷弄。正在改善步道、照明和廁所，讓你能待到深夜；店家和居民遵守共同商定的營業守則。', why_p: '晚餐時段很熱鬧，過了21點客人就散去的巷弄，所以夜桌提議在這裡擺桌。', why_s: '晚餐時段熱鬧、過了21點客人就散去的聖水巷弄，夜桌先在這裡試行擺桌。', night_l: '21點以後餐飲營業額占比', rank_p: '低於首爾巷弄商圈中位數（8.5%至15.7%）', shops_l: '巷弄裡的餐飲店', shops_v: '{n}家', join: '店家加入', src: '首爾市商圈分析服務2025年推估營業額、小商工人商圈資訊2026年9月' }
 };
+// 12/19 1차 피드백: 목록 단순화, 정렬·필터, 홍보, 예약 표시, 화면 안 길 안내
+const NEW = {
+  ko: { min: '{n}분', km: '{n}km', sort: '정렬', s_act: '활기순', s_walk: '가까운 순', s_free: '여유순', ty: '성향 색으로 고르기', ty_all: '모두', none: '고른 성향의 야장이 없어요', promo: '홍보', promo_by: '{s} 홍보', w: ['20분 뒤', '30분 뒤', '1시간 뒤'], cx_rule: '도착 10분 전에 알려 드려요. 취소는 도착 15분 전까지 돼요.', held: '예약됨', at: '{t} 도착', cx: '취소', cx_late: '취소 마감', cx_done: '예약을 취소했어요', go: '길 안내', alert: '{s} 도착 10분 전이에요. {p} 자리를 잡아 두었어요.', r_to: '{s}까지 걸어서', r_m: '{n}m', r_end: '안내 끝', r_line: '경로를 못 받아 직선으로 보여요', r_by: '경로 OSRM · OpenStreetMap', r_me: '내 위치', r_venue: '위치를 못 받아 대회장에서 출발해요', r_arr: '거의 다 왔어요' },
+  en: { min: '{n} min', km: '{n} km', sort: 'Sort', s_act: 'Liveliest', s_walk: 'Nearest', s_free: 'Most free', ty: 'Pick by colour', ty_all: 'All', none: 'No spot of that type', promo: 'Ad', promo_by: 'Ad · {s}', w: ['In 20 min', 'In 30 min', 'In 1 hour'], cx_rule: 'We’ll remind you 10 min before. You can cancel until 15 min before.', held: 'Held', at: 'arrive {t}', cx: 'Cancel', cx_late: 'Too late to cancel', cx_done: 'Hold cancelled', go: 'Directions', alert: '10 min to {s}. Your table for {p} is held.', r_to: 'Walk to {s}', r_m: '{n} m', r_end: 'End', r_line: 'No route found, showing a straight line', r_by: 'Route OSRM · OpenStreetMap', r_me: 'You', r_venue: 'No location, starting from the venue', r_arr: 'Almost there' },
+  ja: { min: '{n}分', km: '{n}km', sort: '並べ替え', s_act: 'にぎわい順', s_walk: '近い順', s_free: '空き順', ty: '色で選ぶ', ty_all: 'すべて', none: 'そのタイプの屋外席はありません', promo: '広告', promo_by: '広告・{s}', w: ['20分後', '30分後', '1時間後'], cx_rule: '到着10分前にお知らせします。キャンセルは到着15分前まで。', held: '確保済み', at: '{t}着', cx: 'キャンセル', cx_late: 'キャンセル期限切れ', cx_done: '確保を取り消しました', go: '道案内', alert: '{s}まであと10分。{p}の席を確保しています。', r_to: '{s}まで徒歩', r_m: '{n}m', r_end: '案内終了', r_line: '経路が取れず直線で表示しています', r_by: '経路 OSRM・OpenStreetMap', r_me: '現在地', r_venue: '位置が取れないため会場から出発します', r_arr: 'もうすぐです' },
+  'zh-CN': { min: '{n}分钟', km: '{n}公里', sort: '排序', s_act: '最热闹', s_walk: '最近', s_free: '空桌最多', ty: '按颜色选', ty_all: '全部', none: '没有这种类型的夜桌', promo: '推广', promo_by: '推广 · {s}', w: ['20分钟后', '30分钟后', '1小时后'], cx_rule: '到达前10分钟提醒你。到达前15分钟内不能取消。', held: '已预留', at: '{t}到达', cx: '取消', cx_late: '已过取消时间', cx_done: '已取消预留', go: '导航', alert: '还有10分钟到{s}。已为{p}预留座位。', r_to: '步行到{s}', r_m: '{n}米', r_end: '结束导航', r_line: '未取得路线，显示直线', r_by: '路线 OSRM · OpenStreetMap', r_me: '我的位置', r_venue: '无法取得位置，从会场出发', r_arr: '快到了' },
+  'zh-TW': { min: '{n}分鐘', km: '{n}公里', sort: '排序', s_act: '最熱鬧', s_walk: '最近', s_free: '空桌最多', ty: '按顏色選', ty_all: '全部', none: '沒有這種類型的夜桌', promo: '推廣', promo_by: '推廣 · {s}', w: ['20分鐘後', '30分鐘後', '1小時後'], cx_rule: '到達前10分鐘提醒你。到達前15分鐘內不能取消。', held: '已預留', at: '{t}到達', cx: '取消', cx_late: '已過取消時間', cx_done: '已取消預留', go: '導航', alert: '還有10分鐘到{s}。已為{p}預留座位。', r_to: '步行到{s}', r_m: '{n}公尺', r_end: '結束導航', r_line: '未取得路線，顯示直線', r_by: '路線 OSRM · OpenStreetMap', r_me: '我的位置', r_venue: '無法取得位置，從會場出發', r_arr: '快到了' },
+};
+const N = (k, v) => { let t = (NEW[st.lang] || NEW.en)[k] ?? NEW.en[k]; if (Array.isArray(t)) return t; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
+const SV = {
+  table: '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="2.6" rx="1" fill="currentColor"/><path d="M4 6.6v7M12 6.6v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+  walk: '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="9.2" cy="2.4" r="1.6" fill="currentColor"/><path d="M8.6 5.2 7.2 9.6l2.4 2.2.8 3.2M7.8 6.4 5.2 8l-.6 2.4M8.6 5.2l1.8 2.8 2.4.6M7.2 9.6l-1.6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const walkTxt = (m) => (m > 2400 ? N('km', { n: (m / 1000).toFixed(1) }) : N('min', { n: walkMin(m) }));
 const E = (k, v) => { let t = one(EXTRA[st.lang] || EXTRA.en, k, v); if (typeof t === 'function') return t(v); for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
 
 const SECT = {
@@ -552,7 +569,7 @@ function render() {
   legend();
   sheet.classList.toggle('closed', !st.sheetOpen);
   if (!st.sheetOpen) sheet.scrollTop = 0;
-  homePill();
+  homePill(); holdPill();
   syncMap();
 }
 
@@ -605,24 +622,30 @@ async function loadNow() { try { st.now = await j('/api/now'); } catch { return;
 const seatTxt = (x) => x.seat === 'full' ? E('ng_full') : E(x.seat === 'free' ? 'ng_free' : 'ng_few', { n: x.free });
 const actOf = (id) => st.now?.alleys.find((x) => x.id === id)?.act ?? null;
 function nowHtml() {
-  const xs = (st.now?.alleys || []).map((x) => ({ ...x, a: st.map?.alleys.find((y) => y.id === x.id) })).filter((x) => x.a && (x.a.role === 'demo' || x.a.role === 'pilot')).slice(0, 5);   // 목록은 걸어갈 수 있는 세 곳만
-  if (!xs.length) return '';
-  const quiet = xs.every((x) => !x.act);
+  const all = (st.now?.alleys || []).map((x) => ({ ...x, a: st.map?.alleys.find((y) => y.id === x.id) })).filter((x) => x.a && (x.a.role === 'demo' || x.a.role === 'pilot') && x.open !== false);   // 걸어갈 수 있는 곳만, 영업 전은 추천하지 않는다
+  if (!all.length) return '';
+  const tys = [...new Set(all.map((x) => x.char?.type).filter(Boolean))];
+  if (st.ngTy && !tys.includes(st.ngTy)) st.ngTy = null;
+  const key = { act: (x, y) => (y.act || 0) - (x.act || 0), walk: (x, y) => x.walk_m - y.walk_m, free: (x, y) => y.free - x.free }[st.ngSort || 'act'];
+  const xs = all.filter((x) => !st.ngTy || x.char?.type === st.ngTy).sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || key(x, y) || x.walk_m - y.walk_m).slice(0, 5);
+  const quiet = all.every((x) => !x.act);
   const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
-  const naver = (a) => naverUrl(a.role === 'demo' ? '상상플래닛 성수' : shortName(a.name));
   const top = xs.findIndex((x) => x.seat !== 'full');
-  return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${quiet ? SEP() + esc(E('ng_quiet')) : ''}</p><ol>${xs.map((x, i) => {
-    const a = x.a, sa = statusOf(a), on = st.nowSel === x.id, full = x.seat === 'full';
-    const meta = [T('walk', { n: walkMin(x.walk_m) }), sa.text].filter(Boolean).join(SEP());
+  const ctl = `<div class="ngctl"><div class="ngsort" role="radiogroup" aria-label="${esc(N('sort'))}">${['act', 'walk', 'free'].map((k) => `<button type="button" role="radio" aria-checked="${(st.ngSort || 'act') === k}" data-ngsort="${k}">${esc(N('s_' + k))}</button>`).join('')}</div>
+    ${tys.length > 1 ? `<div class="ngty" role="group" aria-label="${esc(N('ty'))}">${tys.map((t) => `<button type="button" data-ngty="${t}" aria-pressed="${st.ngTy === t}" aria-label="${esc(typeName(t, st.lang))}" title="${esc(typeName(t, st.lang))}" style="--t:${TCOL[t]}"></button>`).join('')}</div>` : ''}</div>`;
+  return `<section class="nowgo" aria-labelledby="ngT"><p class="ngnote num">${esc(E('ng_sub', { t: at }))}${quiet ? SEP() + esc(E('ng_quiet')) : ''}</p>${ctl}${xs.length ? '' : `<p class="ngnone">${esc(N('none'))}</p>`}<ol>${xs.map((x, i) => {
+    const a = x.a, on = st.nowSel === x.id, full = x.seat === 'full';
     const V = VIBE[st.lang] || VIBE.en, ty = x.char?.type, ch = ty ? `${typeLetters(ty, st.lang)} ${typeName(ty, st.lang)}` : x.char?.tags?.length ? x.char.tags.map((k) => V[k]).filter(Boolean).join(SEP()) : null;
     const pct = Math.round((x.act || 0) * 100);
-    return `<li class="ng${on ? ' on' : ''}${full ? ' full' : ''}" data-ng="${esc(x.id)}">
+    const seat = full ? esc(E('ng_full')) : `${SV.table}<b>${x.free}</b>`;
+    return `<li class="ng${on ? ' on' : ''}${full ? ' full' : ''}" data-ng="${esc(x.id)}"${ty ? ` style="--t:${TCOL[ty]}"` : ''}>
       <span class="ngi num" aria-hidden="true">${i + 1}</span>
-      <div class="ngb"><div class="ngr"><span class="ngn">${esc(nameOf(a))}</span><span class="ngs s-${x.seat || 'none'}">${esc(seatTxt(x))}</span></div>
-      <div class="ngm num"><span class="ngk">${esc(E('ng_act'))}</span><span class="ngbar" aria-hidden="true"><i style="width:${pct}%${ty ? `;--t:${TCOL[ty]}` : ''}"></i></span><b>${pct}</b><span class="meta">· ${esc(meta)}</span></div>
-      ${ch ? `<div class="ngc">${ty ? `<i class="ngsw" style="--t:${TCOL[ty]}" aria-hidden="true"></i>` : ''}${esc(ch)}</div>` : x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
+      <div class="ngb"><div class="ngr"><span class="ngn">${esc(nameOf(a))}</span><span class="ngs s-${x.seat || 'none'}" role="img" aria-label="${esc(seatTxt(x))}" title="${esc(seatTxt(x))}">${seat}</span></div>
+      <div class="ngm num"><span class="ngk">${esc(E('ng_act'))}</span><span class="ngbar" aria-hidden="true"><i style="width:${pct}%"></i></span><b>${pct}</b><span class="ngwalk" aria-label="${esc(T('walk', { n: walkMin(x.walk_m) }))}">${SV.walk}${esc(walkTxt(x.walk_m))}</span></div>
+      ${x.promo ? `<div class="ngpromo"><span>${esc(N('promo'))}</span>${esc(x.promo.name)}</div>` : ''}
+      ${on && ch ? `<div class="ngc">${ty ? `<i class="ngsw" aria-hidden="true"></i>` : ''}${esc(ch)}</div>` : on && x.char?.need ? `<div class="ngw">${esc(E('ng_cw', { m: x.char.need }))}</div>` : ''}
       ${on ? nowDetail(x) : ''}
-      ${on ? `<div class="ngact"><button class="act" type="button" data-hold="${esc(x.id)}">${IC.route}<span>${esc(U('route'))}</span></button><button class="act" type="button" data-alley="${esc(x.id)}">${IC.guide}<span>${esc(E('go'))}</span></button></div><p class="ngqr">${esc(E('ng_qr'))}</p>` : ''}</div></li>`;
+      ${on ? `<div class="ngact"><button class="act" type="button" data-hold="${esc(x.id)}">${IC.route}<span>${esc(E('h_go'))}</span></button><button class="act" type="button" data-alley="${esc(x.id)}">${IC.guide}<span>${esc(E('go'))}</span></button></div><p class="ngqr">${esc(E('ng_qr'))}</p>` : ''}</div></li>`;
   }).join('')}</ol>${top >= 0 ? `<button type="button" class="nggo" data-hold="${esc(xs[top].id)}">${esc(E('ng_go', { i: top + 1, s: nameOf(xs[top].a) }))}</button>` : ''}</section>`;
 }
 // 앉은 뒤 (시안 3번): 길 안내 → QR 앉기 → 가게 확인 → 평가 중 지금 어디인지
@@ -741,7 +764,7 @@ function viewTable() {
   <div class="head place">${back}<div class="pt"><h2>${esc(nameOf(a))}</h2>${st.lang === 'ko' ? '' : `<span class="roman">${esc(shortName(a.name))}</span>`}<span class="ptag r-${a.role}">${a.role === 'dalbit' || a.role === 'proposed' ? ROLE_ICON[a.role] : ''}${esc(tagOf(a.role))}</span></div></div>
   <p class="pstat num"><i class="sdot ${isOpen(a) ? 'on' : ''}"></i>${esc([sa.text, T('tables', { n: a.tables }), L && st.map ? (() => { const x = st.map.alleys.find((y) => y.id === a.id); return x ? T('walk', { n: walkMin(fromVenue(x)) }) : null; })() : null].filter(Boolean).join(SEP()))}</p>
   <div class="acts">
-    <a class="act" href="${esc(naverUrl(a.role === 'demo' ? '상상플래닛 성수' : shortName(a.name)))}" target="_blank" rel="noopener">${IC.route}<span>${esc(U('route'))}</span></a>
+    <button class="act" type="button" data-route="${esc(a.id)}">${IC.route}<span>${esc(U('route'))}</span></button>
     ${sat() ? `<button class="act" type="button" data-act="home">${IC.home}<span>${esc(U('home'))}</span></button>` : ''}
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
@@ -863,19 +886,23 @@ function introHtml() {
   </div>`;
 }
 // 자리 잡기 (시연): 길 안내 전에 인원과 도착 시각을 고른다. 서버에 아무것도 보내지 않고, 이름·연락처·결제는 받지 않는다
+// 잡은 자리는 이 기기에만 둔다 (ls 'hold'). 왼쪽 위 '예약됨' 표시, 도착 10분 전 알림, 취소는 도착 15분 전까지
+const HOLD_MIN = [20, 30, 60], HOLD_RULE = { alert: 10, cancel: 15, keep: 30 };
 const hold = { id: null, p: 1, w: 0, done: false };
+const hmTime = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
+function myHold() { try { const h = JSON.parse(ls.get('hold') || 'null'); return h && Date.now() < h.arrive + HOLD_RULE.keep * 60e3 ? h : null; } catch { return null; } }
 function holdHtml() {
   const x = st.now?.alleys.find((y) => y.id === hold.id), a = st.map?.alleys.find((y) => y.id === hold.id);
   if (!x || !a) return '';
-  const P = E('h_p'), W = [E('h_10'), E('h_30')];
-  const url = naverUrl(a.role === 'demo' ? '상상플래닛 성수' : shortName(a.name));
+  const P = E('h_p'), W = N('w'), h = myHold();
   const pick = (k, arr, cur) => `<div class="hold-pick" role="radiogroup">${arr.map((t, i) => `<button type="button" role="radio" aria-checked="${i === cur}" data-h${k}="${i}">${esc(t)}</button>`).join('')}</div>`;
   return `<div class="intro-card hold-card" role="dialog" aria-modal="true" aria-labelledby="holdT">
     <div class="hold-top"><div class="hold-h"><small>${esc(E('h_go'))}</small><h2 id="holdT">${esc(nameOf(a))}</h2></div><span class="ngs s-${x.seat || 'none'}">${esc(seatTxt(x))}</span></div>
     <p class="hold-demo">${esc(E('h_demo'))}</p>
-    ${hold.done ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[hold.p], w: W[hold.w] }))}</span></p><p class="hold-sub">${esc(E('h_okn'))}</p>
-    <a class="intro-go hold-go" href="${esc(url)}" target="_blank" rel="noopener">${esc(E('h_route'))}</a>`
+    ${hold.done && h ? `<p class="hold-ok">${ICON.ok}<span>${esc(E('h_ok', { p: P[h.p], w: N('at', { t: hmTime(h.arrive) }) }))}</span></p><p class="hold-sub">${esc(N('cx_rule'))}</p>
+    <button type="button" class="intro-go hold-go" data-hroute>${esc(N('go'))}</button>`
     : `<p class="intro-l">${esc(E('h_n'))}</p>${pick('p', P, hold.p)}<p class="intro-l">${esc(E('h_when'))}</p>${pick('w', W, hold.w)}
+    <p class="hold-sub">${esc(N('cx_rule'))}</p>
     <button type="button" class="intro-go" data-hgo>${esc(E('h_go'))}</button>`}
     <button type="button" class="hold-x" data-hx>${esc(E('h_close'))}</button>
   </div>`;
@@ -888,12 +915,98 @@ function openHold(id) {
     const b = e.target.closest('button');
     if (e.target === el || b?.dataset.hx !== undefined) { el.remove(); return; }
     if (!b) return;
-    if (b.dataset.hp !== undefined) hold.p = +b.dataset.hp; else if (b.dataset.hw !== undefined) hold.w = +b.dataset.hw; else if (b.dataset.hgo !== undefined) hold.done = true; else return;
+    if (b.dataset.hroute !== undefined) { el.remove(); return startRoute(hold.id); }
+    if (b.dataset.hp !== undefined) hold.p = +b.dataset.hp; else if (b.dataset.hw !== undefined) hold.w = +b.dataset.hw;
+    else if (b.dataset.hgo !== undefined) {
+      const a = st.map?.alleys.find((y) => y.id === hold.id);
+      ls.set('hold', JSON.stringify({ id: hold.id, name: a ? a.name : '', p: hold.p, arrive: Date.now() + HOLD_MIN[hold.w] * 60e3, at: Date.now() }));
+      hold.done = true; askNotify(); armHold(); holdPill();
+    } else return;
     el.innerHTML = holdHtml(); el.querySelector(hold.done ? '.hold-go' : `[data-h${b.dataset.hp !== undefined ? 'p' : 'w'}="${b.dataset.hp ?? b.dataset.hw}"]`)?.focus();
   });
   $('#app').appendChild(el);
   requestAnimationFrame(() => el.querySelector('[aria-checked="true"]')?.focus());
 }
+// 도착 10분 전 알림: 브라우저 알림을 허락했으면 알림으로, 아니면 화면 안 안내로. 기기 안에서만 울린다 (서버 푸시 없음)
+function askNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch { /* 없는 브라우저 */ } }
+let holdTimer = 0;
+function armHold() {
+  clearTimeout(holdTimer);
+  const h = myHold(); if (!h || h.alerted) return;
+  const wait = h.arrive - HOLD_RULE.alert * 60e3 - Date.now();
+  holdTimer = setTimeout(() => {
+    const now = myHold(); if (!now || now.at !== h.at) return;
+    const a = st.map?.alleys.find((y) => y.id === h.id), msg = N('alert', { s: a ? nameOf(a) : h.name, p: E('h_p')[h.p] });
+    let shown = false;
+    try { if ('Notification' in window && Notification.permission === 'granted') { new Notification('밤테이블', { body: msg, tag: 'bt-hold' }); shown = true; } } catch { /* 모바일 일부는 서비스 워커 알림만 된다 */ }
+    if (!shown || !document.hidden) toast(msg);
+    ls.set('hold', JSON.stringify({ ...now, alerted: true }));
+  }, Math.max(0, wait));
+}
+function holdPill() {
+  let el = $('#holdPill'); const h = myHold();
+  if (!h || st.route) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'holdPill'; el.className = 'holdpill chrome'; $('#app').appendChild(el); }
+  const a = st.map?.alleys.find((y) => y.id === h.id), canCx = Date.now() < h.arrive - HOLD_RULE.cancel * 60e3;
+  el.innerHTML = `<span class="hp-ok">${ICON.ok}</span><span class="hp-t"><b>${esc(N('held'))} · ${esc(a ? nameOf(a) : h.name)}</b><small class="num">${esc(E('h_p')[h.p])} · ${esc(N('at', { t: hmTime(h.arrive) }))}</small></span>
+    <button type="button" data-hpgo>${esc(N('go'))}</button>${canCx ? `<button type="button" data-hpcx>${esc(N('cx'))}</button>` : `<span class="hp-late">${esc(N('cx_late'))}</span>`}`;
+}
+document.addEventListener('click', (e) => {
+  const p = e.target.closest('#holdPill'); if (!p) return;
+  const h = myHold(); if (!h) return holdPill();
+  if (e.target.closest('[data-hpgo]')) return startRoute(h.id);
+  if (e.target.closest('[data-hpcx]') && Date.now() < h.arrive - HOLD_RULE.cancel * 60e3) { ls.set('hold', ''); clearTimeout(holdTimer); holdPill(); toast(N('cx_done')); }
+});
+
+// 화면 안 길 안내 (12/19 은수: 네이버 지도로 넘기지 않는다). 경로는 서버(/api/route)가 공개 OSRM 도보 경로에 대신 묻는다
+// 내 위치는 이 기기에서만 지도에 그린다. 경로를 물을 때만 좌표(약 10m 단위)가 서버를 거쳐 경로 서버로 간다
+let me = null, meMk = null, meWatch = null;
+function watchMe() {
+  if (meWatch !== null || !('geolocation' in navigator) || !BM) return;
+  meWatch = navigator.geolocation.watchPosition((p) => {
+    me = [p.coords.longitude, p.coords.latitude];
+    if (!meMk) { const el = document.createElement('div'); el.className = 'me-dot'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', N('r_me')); meMk = new Marker({ element: el }).setLngLat(me).addTo(MAP); } else meMk.setLngLat(me);
+    if (st.route) routeTick();
+  }, () => { meWatch = -1; }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+const meters = (a, b) => Math.round(Math.hypot((a[1] - b[1]) * 111000, (a[0] - b[0]) * 88200));
+async function startRoute(id) {
+  const a = st.map?.alleys.find((y) => y.id === id); if (!a || !BM) return;
+  $('#hold')?.remove();
+  watchMe();
+  const to = lightAt(a);
+  const from = me || (await new Promise((ok) => { if (!('geolocation' in navigator)) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok([p.coords.longitude, p.coords.latitude]), () => ok(null), { timeout: 6000, maximumAge: 30000 }); }));
+  const start = from && meters(from, to) < 20000 ? from : L.venue;
+  let r = null;
+  try { r = (await j(`/api/route?flng=${start[0]}&flat=${start[1]}&tlng=${to[0]}&tlat=${to[1]}`)).route; } catch { r = null; }
+  st.route = { id, to, coords: r?.coords || [start, to], m: r?.m ?? meters(start, to), s: r?.s ?? null, line: !r, venue: !from };
+  st.sheetOpen = false; sheet.classList.add('closed'); holdPill();
+  drawRoute(); routeTick();
+  setTimeout(() => { if (!st.route) return; MAP.stop(); MAP.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); BM.fit(st.route.coords, { ...pad(40), top: innerWidth >= 720 ? 170 : 240, left: (innerWidth >= 720 ? 480 : 0) + 40, right: 60 }); }, 400);   // 시트가 접힌 뒤 재야 지도 칸이 맞다. 앞선 ease가 남긴 지도 여백을 비워야 맞추기가 실패하지 않는다
+}
+function drawRoute() {
+  const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: st.route ? st.route.coords : [] } };
+  const go = () => {
+    if (MAP.getSource('walk')) return MAP.getSource('walk').setData(data);
+    MAP.addSource('walk', { type: 'geojson', data });
+    MAP.addLayer({ id: 'walk-case', type: 'line', source: 'walk', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0F1626', 'line-width': 9, 'line-opacity': 0.9 } });
+    MAP.addLayer({ id: 'walk-line', type: 'line', source: 'walk', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#5B9BFF', 'line-width': 5, 'line-dasharray': st.route?.line ? [1.5, 1.5] : [1, 0] } });
+  };
+  if (MAP.isStyleLoaded()) go(); else MAP.once('load', go);
+}
+function routeTick() {
+  const r = st.route; if (!r) return;
+  let el = $('#routeBar');
+  if (!el) { el = document.createElement('div'); el.id = 'routeBar'; el.className = 'routebar chrome'; el.setAttribute('role', 'status'); $('#app').appendChild(el); }
+  const a = st.map?.alleys.find((y) => y.id === r.id);
+  const left = me && !r.venue ? Math.min(r.m, meters(me, r.to)) : r.m;
+  const near = me && !r.venue && meters(me, r.to) < 40;
+  el.innerHTML = `<span class="rb-t"><small>${esc(N('r_to', { s: a ? nameOf(a) : '' }))}</small><b class="num">${near ? esc(N('r_arr')) : `${esc(N('min', { n: walkMin(left / 1.3) }))} · ${esc(N('r_m', { n: left }))}`}</b>${r.line ? `<small class="rb-w">${esc(N('r_line'))}</small>` : r.venue ? `<small class="rb-w">${esc(N('r_venue'))}</small>` : ''}<small class="rb-by">${esc(N('r_by'))}</small></span><button type="button" data-rend>${esc(N('r_end'))}</button>`;
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#routeBar [data-rend]')) return;
+  st.route = null; $('#routeBar')?.remove(); drawRoute(); holdPill();
+});
 // 5개 밖의 언어 (12/19 은수): 화면을 영어로 두고 브라우저 번역이나 Google 번역으로 넘긴다.
 // Google에는 공개 주소(첫 화면, 영어)만 보낸다. 테이블 번호, 앉은 기록, 기기 표시 같은 주소 뒤 값은 붙이지 않는다
 const OTHER_TXT = '🌐 Other · Otros · Autres · Khác';
@@ -919,7 +1032,7 @@ function showIntro() {
     if (l) { st.lang = l.dataset.ilang; ls.set('lang', st.lang); el.innerHTML = introHtml(); render(); loadMap(); el.querySelector(`[data-ilang="${st.lang}"]`)?.focus(); return; }
     if (e.target.closest('[data-lother]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); return openOther(); }
     if (e.target.closest('[data-itour]')) { ls.set('intro0', '1'); return; }
-    if (e.target.closest('[data-igo]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); }
+    if (e.target.closest('[data-igo]')) { ls.set(st.view === 'table' ? 'intro1' : 'intro0', '1'); el.remove(); watchMe(); }
   });
   $('#app').appendChild(el);
   requestAnimationFrame(() => el.querySelector('[aria-checked="true"]')?.focus());
@@ -936,6 +1049,9 @@ sheet.addEventListener('click', async (e) => {
   if (b.dataset.act === 'share' && st.menu) return shareAlley(st.menu.alley);
   if (b.dataset.act === 'home') return openRide();
   if (b.dataset.hold) return openHold(b.dataset.hold);
+  if (b.dataset.route) return startRoute(b.dataset.route);
+  if (b.dataset.ngsort) { st.ngSort = b.dataset.ngsort; return render(); }
+  if (b.dataset.ngty) { st.ngTy = st.ngTy === b.dataset.ngty ? null : b.dataset.ngty; return render(); }
   if (b.dataset.qi || b.dataset.qd) { const [sh, it] = (b.dataset.qi || b.dataset.qd).split('|'), c = (st.cart[sh] ||= {}); c[it] = Math.max(0, Math.min(20, (c[it] || 0) + (b.dataset.qi ? 1 : -1))); if (!c[it]) delete c[it]; return render(); }
   if (b.dataset.pay) { st.paying = true; render(); requestAnimationFrame(() => $('#rateBox')?.scrollIntoView({ block: 'start', behavior: 'smooth' })); return; }
   if (b.dataset.order) {
@@ -1062,7 +1178,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && Da
   await loadMap();
   loadNow(); every(30000, loadNow);
   fetch('/api/cfg').then((r) => r.json()).then((c) => { GKEY = c.gmaps || null; }).catch(() => {});
-  if (q.has('intro') || !ls.get(st.view === 'table' ? 'intro1' : 'intro0')) showIntro();
+  if (q.has('intro') || !ls.get(st.view === 'table' ? 'intro1' : 'intro0')) showIntro(); else watchMe();
+  holdPill(); armHold(); every(30000, holdPill);
   // 다른 가게가 자리가 없어 넘긴 손님: 그 가게에서 가까운 테이블 골목을 먼저 연다 (어느 가게인지는 보이지 않는다)
   const from = !tParam && q.get('from') ? await j('/api/near?from=' + encodeURIComponent(q.get('from'))).catch(() => null) : null;
   if (from) ls.set('from', `${q.get('from')}@${Date.now()}`);

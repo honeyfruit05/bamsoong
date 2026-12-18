@@ -147,3 +147,5 @@ CREATE TABLE IF NOT EXISTS sit_via (sitting_id TEXT PRIMARY KEY, via TEXT NOT NU
 -- promises: {약속 키: yes/no}, menu: [{ko, price}], wants: 관심 있는 유료 도움 키 목록. 연락처 칸은 없다
 CREATE TABLE IF NOT EXISTS join_requests (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, alley_id TEXT, promises TEXT NOT NULL, menu TEXT NOT NULL, hours TEXT, line TEXT, wants TEXT NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL, decided_at TEXT);
 CREATE INDEX IF NOT EXISTS join_requests_shop ON join_requests (shop_id, status);
+CREATE TABLE IF NOT EXISTS promos (id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, alley_id TEXT NOT NULL, state TEXT NOT NULL, start_at TEXT NOT NULL, end_at TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS promos_alley ON promos (alley_id, state, end_at);

@@ -513,6 +513,55 @@ async function tableMenu(env, url) {
   return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), rated: sid ? (await ratingRows(env, 'sitting_id=?', sid)).length > 0 : false, shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
 }
 
+// 공연 끝나고 지금 갈 곳 (손님 첫 화면). 빛나는 단위는 가게가 아니라 골목의 야장(테이블 모임)이다 (12/18 은수 결정)
+// 활기(0~1) = 세 자료를 합친 값. 있는 것만으로 비중을 다시 나눈다
+//   qr   0.6  최근 90분 테이블 QR로 앉은 테이블 수 / 배정 테이블 수 (우리 기록, 1순위)
+//   city 0.25 서울시 실시간 도시데이터 '성수카페거리' 혼잡도 (성수 골목에만, 30분 안 기록)
+//   sdot 0.15 동 단위 S-DoT 22~01시 50dB 넘는 밤의 비율 (지난 기록, 밤에 사람이 모이는 동인지)
+// 잔여석 = 배정 테이블 − 최근 90분 QR로 앉은 테이블(번호가 다른 것만). 사장님 좌석 버튼(오래되지 않은 값)이 있으면 그 다수결로 보정한다
+export const NOW = { seat_min: 90, city_min: 30, w: { qr: 0.6, city: 0.25, sdot: 0.15 }, congest: { Relaxed: 0, 여유: 0, Normal: 0.33, 보통: 0.33, 'Slightly Crowded': 0.67, '약간 붐빔': 0.67, Crowded: 1, 붐빔: 1 } };
+export function actOf(parts) {
+  const ks = Object.keys(NOW.w).filter((k) => parts[k] != null);
+  if (!ks.length) return 0;
+  const W = ks.reduce((t, k) => t + NOW.w[k], 0);
+  return Math.round((ks.reduce((t, k) => t + NOW.w[k] * Math.max(0, Math.min(1, parts[k])), 0) / W) * 100) / 100;
+}
+export function seatLevel(free, tables, owner = []) {
+  const fresh = owner.filter((x) => SEAT.states.includes(x));
+  if (fresh.length) {   // 사장님 보정: 가장 많이 누른 상태, 같으면 더 붐비는 쪽
+    const n = Object.fromEntries(SEAT.states.map((k) => [k, fresh.filter((x) => x === k).length]));
+    return [...SEAT.states].reverse().reduce((best, k) => (n[k] > n[best] ? k : best), 'full');
+  }
+  if (!tables) return null;
+  const r = free / tables;
+  return free <= 0 ? 'full' : r >= 0.5 ? 'free' : r > 0.2 ? 'some' : 'few';
+}
+export function nowOrder(rows) {
+  return [...rows].sort((x, y) => (x.seat === 'full') - (y.seat === 'full') || y.act - x.act || y.free - x.free || x.walk_m - y.walk_m);
+}
+async function nowList(env) {
+  const alleys = (await env.DB.prepare("SELECT * FROM alleys WHERE role IN ('demo','pilot')").all()).results;
+  const venue = alleys.find((a) => a.id === VENUE.alley) || alleys[0];
+  const t = Date.now(), iso = (m) => new Date(t - m * 60000).toISOString();
+  const base = await baseline(env);
+  const city = await env.DB.prepare("SELECT congest, at FROM live WHERE place=? AND at LIKE '%T%' AND at>=? ORDER BY at DESC LIMIT 1").bind('성수카페거리', iso(NOW.city_min)).first().catch(() => null);
+  const out = [], vs = await venueSince(env);
+  for (const a of alleys) {
+    const tables = a.tables ?? baseTables(a.night_share);
+    // 야장 캐릭터: 손님 평가 꼬리표가 쌓이면 저절로 생긴다 (ratingOf와 같은 기준, 기준 수 전에는 빈 값)
+    const cv = ratingOf(await ratingRows(env, 'alley_id=? AND at>=?', a.id, sinceFor(a, vs))).view;
+    const sat = (await env.DB.prepare('SELECT COUNT(DISTINCT COALESCE(table_no, id)) n FROM sittings WHERE alley_id=? AND at>=?').bind(a.id, iso(NOW.seat_min)).first()).n;
+    const mem = (await members(env, a.id)).filter((m) => m.badge === 'on');
+    const seats = await seatsOf(env, mem.map((m) => m.id));
+    const owner = mem.map((m) => seatNow(seats[m.id])).filter((x) => x && x !== 'stale');
+    const free = Math.max(0, tables - sat);
+    const sd = base.sdot?.[a.dong];
+    const parts = { qr: tables ? Math.min(1, sat / tables) : 0, city: city && String(a.dong || '').includes('성수') ? NOW.congest[city.congest] ?? null : null, sdot: sd && sd.over50 != null ? Math.min(1, sd.over50 / 0.2) : null };
+    out.push({ id: a.id, tables, seated: Math.min(sat, tables), free, seat: seatLevel(free, tables, owner), owner: owner.length, act: actOf(parts), parts, shops: mem.length, char: { tags: cv.character.map((t) => t.k), n: cv.n, need: cv.need }, walk_m: venue ? dist(a, venue) : 0 });
+  }
+  return J({ alleys: nowOrder(out), city: city ? { place: '성수카페거리', congest: city.congest, at: city.at } : null, minutes: NOW.seat_min });
+}
+
 // 넘김 링크(/?from=가게 번호)로 온 손님에게 먼저 보여 줄, 그 가게에서 가장 가까운 테이블 골목
 async function nearAlley(env, shopId) {
   const s = await fromShop(env, shopId);
@@ -971,6 +1020,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (p === '/api/cfg') return J({ gmaps: env.GMAPS_KEY || null });
   if (p === '/api/map') return mapView(env, url);
   if (p === '/api/near') return nearAlley(env, url.searchParams.get('from'));
+  if (p === '/api/now') return nowList(env);
   if (p === '/api/menu') return tableMenu(env, url);
   if (p === '/api/visit' && M === 'POST') return sit(env, body);
   if (p === '/api/rate' && M === 'POST') return rate(env, body);

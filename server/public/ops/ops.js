@@ -2,6 +2,7 @@
 // 이번 주 손님 지표, 이웃 지표, 약속 이행률을 합쳐 다음 주 테이블 수와 운영 시간을 낸다
 // 큰 화면 모드: /ops/?screen=1 (대회장 모니터. 입력 칸 없이 성적표와 최근 기록만, 4초마다 갱신)
 import { loopHtml, loopFrom, timelineHtml } from '/loop.js';
+import { VIBE, charHtml } from '/rate.js';
 import { introOnce, openIntro, INTRO } from '/intro.js';
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
 
@@ -138,6 +139,8 @@ function detail(a) {
   return `<section class="sec"><h2>${esc(a.name)} <span class="num">${a.score == null ? GRADE.hold : a.score + ' / 100'}</span></h2>
     ${st.AL?.streets?.[a.id] ? `<p class="sub num" style="margin:-6px 0 10px">${esc(st.AL.streets[a.id].road)} ${st.AL.streets[a.id].m}m 구간 (우리 제안)</p>` : ''}
     ${loopHtml(loopFrom(a, R), { delta: deltaOf(a) })}
+    ${charHtml({ rating: a.rating, quiet: n.quiet, noisy: n.noisy }, 'ko', a.role === 'demo')}
+    ${a.rating.tags.length ? `<h3 class="h3">손님이 고른 골목 분위기</h3><dl class="rows num">${a.rating.tags.map((t) => row(VIBE.ko[t.k], `${t.n}건`, `평가 ${a.rating.n}건 중`, t.n / a.rating.n)).join('')}</dl>` : ''}
     ${timelineHtml(a.timeline)}
     <div class="parts">
       <div class="part"><h3>손님 <b class="num">${ring(g.score == null ? null : g.score / R.weights.guest, 18, 3)}${g.score == null ? '-' : g.score} / ${R.weights.guest}</b></h3><dl class="rows num">
@@ -145,6 +148,7 @@ function detail(a) {
         ${row('가게 확인', `${g.visits}건`, '', null)}
         ${row('가게별 쏠림 (지니)', g.gini == null ? '-' : g.gini.toFixed(2), `${R.gini_ok} 이하`, g.gini == null ? null : 1 - g.gini)}
         ${row('골목 2차 (가게 2곳 이상)', pct(g.multi), `${R.multi_ok * 100}% 이상`, g.multi == null ? null : g.multi / R.multi_ok)}
+        ${row('골목에 다시 오고 싶다', a.rating.n ? `${pct(a.rating.again)} (평가 ${a.rating.n}건)` : '-', `평가 ${R.min_data.ratings}건부터 반영`, a.rating.again)}
         ${row('체류 (중앙값)', g.stay_min == null ? '-' : g.stay_min + '분', '2주차 실측 후', null)}
         ${row('외국어 화면 비율', pct(g.foreign), '', null)}
       </dl></div>
@@ -159,7 +163,7 @@ function detail(a) {
         ${row('손님 위반 신고', `${p.reports}건`, '', null)}
         ${row('약속 가게', `${a.members}곳`, '', null)}
       </dl>
-      ${a.shops.length ? `<ul class="list">${a.shops.map((s) => `<li><div><div class="nm">${esc(s.name)}</div><div class="k num">약속 ${s.kept}/${s.of}, 확인 손님 ${s.visits}명${s.reports ? `, 신고 ${s.reports}건` : ''}${s.badge === 'paused' ? ', 배지 정지' : ''}</div></div></li>`).join('')}</ul>` : ''}</div>
+      ${a.shops.length ? `<ul class="list">${a.shops.map((s) => `<li><div><div class="nm">${esc(s.name)}</div><div class="k num">약속 ${s.kept}/${s.of}, 확인 손님 ${s.visits}명${s.good + s.bad ? `, 좋았어요 ${s.good}, 아쉬웠어요 ${s.bad}` : ''}${s.reports ? `, 신고 ${s.reports}건` : ''}${s.badge === 'paused' ? ', 배지 정지' : ''}</div></div></li>`).join('')}</ul>` : ''}</div>
     </div>
     <p class="why">${a.grade === 'hold' ? esc(a.why.join(', ') || '판정 기준 전') + '. 데이터가 모일 때까지 테이블 수와 시간은 그대로예요.' : `${GRADE[a.grade]}: 다음 주 테이블 ${a.next.tables}개, ${a.open_at}~${a.next.close_at}`}</p>
   </section>`;
@@ -230,6 +234,7 @@ function rules(R) {
     ${R.grade.good}점 이상이면 테이블 +${R.step.tables}개와 마감 +${R.step.minutes}분 (최대 ${R.bounds.tables[1]}개, ${R.bounds.close[1]}),
     ${R.grade.keep}점 미만이면 테이블 -${R.step.tables}개와 마감 -${R.step.minutes}분 (최소 ${R.bounds.tables[0]}개, ${R.bounds.close[0]}).
     테이블 QR 이용이 ${R.min_data.sittings}회 미만이거나 약속 가게가 없으면 판정을 보류해요. 주민 평가가 ${R.min_data.votes}명 미만이면 S-DoT 값만 써요.
+    손님 점수는 이용량, 가게별 분산, 여러 가게 이용, 골목 평가의 평균이에요. 골목 평가는 가게 확인을 받은 손님만 남기고, ${R.min_data.ratings}건부터 넣어요.
     첫 주 테이블 수는 21시 이후 외식 매출 비중이 낮을수록 많게 (4~8개) 정해요. 밤이 약한 골목일수록 테이블로 채울 자리가 커서예요.
     판정 전에도 같은 식으로 지금 추세를 보여 주지만, 실제 배정은 주간 마감 때만 바뀌어요.
     ${R.spill ? `이번 주 ${R.spill.hours[0]}~${R.spill.hours[1] + 1}시 ${R.spill.place}가 ${Math.round(R.spill.ok * 100)}% 이상 붐비면(실시간 도시데이터) 넘친 손님을 받을 시범 골목은 테이블 +${R.spill.tables}개를 더 받아요. 붐비는 성수동카페거리 자신은 받지 않아요.` : ''}</p></section>`;

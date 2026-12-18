@@ -1,4 +1,4 @@
-// 3분 체험(/tour/): PIN 없이 열리는 것은 밤숭이네의 첫 화면과 번호 확인뿐인지, 네 걸음이 점수까지 이어지는지
+// 3분 체험(/tour/): PIN 없이 열리는 것은 밤숭이네의 첫 화면과 번호 확인뿐인지, 다섯 걸음이 점수까지 이어지는지
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { makeD1 } from './d1shim.mjs';
@@ -17,7 +17,7 @@ const count = async (sql) => (await DB.prepare(sql).first()).n;
 // 체험 가게는 대회장 골목에만 속한다. 다른 골목에 넣으면 PIN 없는 확인이 그 골목 기록까지 바꾼다
 assert.deepEqual((await DB.prepare("SELECT alley_id FROM alley_shops WHERE shop_id='S99901'").all()).results.map((r) => r.alley_id), ['DEMO']);
 
-// 네 걸음
+// 다섯 걸음
 const g = 'abcdef0123456789';
 const before = (await call('GET', '/api/menu?alley=DEMO')).json.loop;
 const sit = await call('POST', '/api/visit', { alley: 'DEMO', table: 7, g, lang: 'en' });
@@ -30,11 +30,14 @@ assert.ok(!/pin/i.test(JSON.stringify(home.json)), '첫 화면 응답에 PIN이 
 const ok = await call('POST', '/api/confirm', { shop: 'S99901', code: sit.json.code });
 assert.equal(ok.status, 200);
 assert.equal(ok.json.table, 7);
+assert.equal((await call('POST', '/api/rate', { sitting: sit.json.sitting, again: true, vibes: ['cozy'], shops: { S99901: true }, lang: 'en' })).status, 200);
 assert.equal((await call('POST', '/api/vote', { alley: 'DEMO', v: 'quiet', g })).status, 200);
 const after = (await call('GET', '/api/menu?alley=DEMO')).json.loop;
 assert.equal(after.sittings, before.sittings + 1);
 assert.equal(after.visits, before.visits + 1);
 assert.equal(after.quiet, before.quiet + 1);
+assert.equal(after.rating.n, before.rating.n + 1);
+assert.deepEqual(after.rating.tags, [{ k: 'cozy', n: 1 }]);
 assert.notEqual(after.trend.score, before.trend.score);
 
 // 다른 가게는 PIN 없이 아무것도 열리지 않는다 (같은 골목의 예시 가게와 실제 성수 가게)

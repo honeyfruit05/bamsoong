@@ -1,6 +1,7 @@
 // 밤테이블 손님 화면: 오늘 밤 열린 골목 테이블 지도 → 테이블 QR → 약속 가게 메뉴 한 화면 → 귀가 안내
 // 테이블 QR 주소: /?t=<골목>.<테이블 번호>  (예: /?t=DEMO.3)
 import { createBamMap, alleyFeatures, Marker } from '/map/bammap.js';
+import { VIBE, RATE, newRate, rateTap, rateHtml, charHtml } from '/rate.js';
 const API = window.NIGHTLIGHT_API || '';
 const LANGS = [['en', 'English'], ['ko', '한국어'], ['ja', '日本語'], ['zh-CN', '简体中文'], ['zh-TW', '繁體中文']];
 // 사람이 쓴 5개 언어 문구 (기계 번역을 쓰지 않는다)
@@ -69,7 +70,7 @@ function pickLang(c) {
 }
 const GID = (() => { let g = ls.get('gid'); if (!/^[0-9a-f]{16}$/.test(g || '')) { g = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); ls.set('gid', g); } return g; })();
 const tParam = (q.get('t') || '').match(/^([A-Z0-9]+)\.(\d{1,2})$/);
-const st = { ask: { q: '', busy: false, res: null, err: false }, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
+const st = { rate: newRate(), rateBusy: false, ask: { q: '', busy: false, res: null, err: false }, grp: new Set(), ride: ls.get('ride') || '', prev: 'home', lang: pickLang(q.get('lang') || ls.get('lang') || navigator.language), view: tParam ? 'table' : 'home', map: null, alley: tParam ? tParam[1] : null, tableNo: tParam ? +tParam[2] : null, menu: null, sitting: null, code: null, sel: -1, reportFor: null, msg: '', open: new Set() };
 const T = (k, v = {}) => String((I18N[st.lang] || I18N.en)[k] ?? I18N.en[k] ?? k).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
 const SEP = () => (st.lang === 'ja' ? '、' : st.lang.startsWith('zh') ? '，' : st.lang === 'ko' ? ', ' : ', ');
 
@@ -125,12 +126,15 @@ function legend() {
 }
 const metersTo = (a, b) => Math.hypot((a[1] - b[1]) * 111000, (a[0] - b[0]) * 88200);
 
+// '북적이는 곳', '조용한 곳' 칩을 누르면 그 골목만 남긴다
+const MOODS = ['lively', 'calm'];
+const inMood = (a) => !MOODS.includes(st.focus) || a.mood === st.focus;
 function syncMap() {
   if (!BM) return;
   BM.setDim(st.view === 'home' ? 0.85 : 0.4);
   BM.setLang(st.lang);
   if (st.map && AL) BM.setAlleys(alleyFeatures(AL, st.map.alleys, (a) => {
-    const on = st.view === 'home' || a.id === st.alley;
+    const on = st.view === 'home' ? inMood(a) : a.id === st.alley;
     // 서울 달빛야장은 달빛 은색 실선, 밤테이블 제안은 등불색 점선, 성수는 등불색 채움
     if (a.role === 'dalbit') return { fc: '#A9B9E6', lc: '#C9D4F2', fo: on ? 0.07 : 0.03, lo: on ? 0.75 : 0.25, lw: 1.4 };
     if (a.role === 'proposed') return { fc: '#FFC478', lc: '#FFD9A0', fo: on ? 0.025 : 0.01, lo: on ? 0.85 : 0.25, lw: 1.8, dash: 'dot' };
@@ -141,7 +145,7 @@ function syncMap() {
   const nearIds = new Set(st.view === 'home' && st.map ? st.map.alleys.filter((a) => metersTo([a.lng, a.lat], L.venue) < 120).map((a) => a.id) : []);
   if (st.view !== 'home') mark('you', L.venue, '<span class="me"></span>', 'you');
   if (st.view === 'home' && st.map) {
-    for (const a of st.map.alleys) {
+    for (const a of st.map.alleys.filter(inMood)) {
       const m = mark('a:' + a.id, [a.lng, a.lat], `<span class="apin num" aria-label="${esc(T('tables', { n: a.tables }))}">${a.tables}</span><span class="aname">${ROLE_ICON[a.role] || ''}${esc(shortName(a.name))}${a.role === 'demo' ? `<small>${esc(T('here'))}</small>` : ''}</span>`, 'alley r-' + a.role, () => openAlley(a.id));
       m.el.dataset.alley = a.id; m.role = a.role; m.d = a.id === 'DEMO' ? -1 : metersTo([a.lng, a.lat], L.venue);
     }
@@ -163,7 +167,7 @@ function declutterAlleys() {
   const top = ($('#homePill').hidden ? $('.topbar') : $('#homePill')).getBoundingClientRect().bottom + 4;
   const bottom = $('#sheet').getBoundingClientRect().top;
   // 지금 보고 있는 묶음(서울 달빛야장, 제안 골목)의 이름표가 먼저 자리를 잡는다
-  const ROLE = { all: ['demo', 'dalbit', 'proposed', 'pilot'], near: ['demo', 'pilot'], dalbit: ['dalbit'], prop: ['proposed'] }[st.focus || 'near'];
+  const ROLE = { all: ['demo', 'dalbit', 'proposed', 'pilot'], near: ['demo', 'pilot'], dalbit: ['dalbit'], prop: ['proposed'] }[st.focus || 'near'] || ['demo', 'pilot'];
   const ms = [...marks.entries()].filter(([k]) => k.startsWith('a:')).map(([, m]) => m).sort((a, b) => (ROLE.includes(b.role) - ROLE.includes(a.role)) || a.d - b.d);
   const W = innerWidth, pins = [];
   // 지도 위에 떠 있는 단추(대회장으로, 칩 줄)도 이름표가 피해 갈 자리다
@@ -406,18 +410,23 @@ const G = () => GUIDE[st.lang] || GUIDE.en;
 const UI2 = {
   ko: { on: '운영 중', until: '{t} 종료', pre: '운영 전', starts: '{t} 시작', done: '오늘 운영 끝', route: '길찾기', home: '귀가', share: '공유', guide: '안내',
     cp: '밤테이블 주문 번호', valid: '오늘 {t}까지', left: '마감까지 {d}', hm: '{h}시간 {m}분', mm: '{m}분', stamps: '도장 {n}', copied: '주소를 복사했어요', rideOn: '{s} 막차 안내를 켰어요', rideOff: '귀가 안내를 껐어요',
+    lively: '북적이는 곳', calm: '조용한 곳', nomood: '아직 평가가 충분히 모인 골목이 없어요',
     all: '전체', near: '성수', dalbit: '달빛야장', prop: '제안 골목', recenter: '대회장으로', tag: { demo: '본선 대회장', pilot: '시범 골목', dalbit: '서울 달빛야장', proposed: '밤테이블 제안' } },
   en: { on: 'Open now', until: 'until {t}', pre: 'Not open yet', starts: 'opens {t}', done: 'Closed for tonight', route: 'Directions', home: 'Get home', share: 'Share', guide: 'Guide',
     cp: 'Bam Table order number', valid: 'Valid today until {t}', left: '{d} left', hm: '{h}h {m}m', mm: '{m} min', stamps: '{n} stamps', copied: 'Link copied', rideOn: 'Last-train alerts on for {s}', rideOff: 'Getting-home alerts off',
+    lively: 'Lively', calm: 'Quiet', nomood: 'No alley has enough ratings yet',
     all: 'All', near: 'Seongsu', dalbit: 'Moonlight', prop: 'Our picks', recenter: 'Back to the venue', tag: { demo: 'Final venue', pilot: 'Pilot alley', dalbit: 'Seoul Moonlight Outdoor Dining', proposed: 'Bam Table pick' } },
   ja: { on: '営業中', until: '{t}まで', pre: '営業前', starts: '{t}から', done: '本日の営業終了', route: '道案内', home: '帰り道', share: '共有', guide: '案内',
     cp: 'パムテーブル注文番号', valid: '本日{t}まで有効', left: '終了まで{d}', hm: '{h}時間{m}分', mm: '{m}分', stamps: 'スタンプ{n}', copied: 'リンクをコピーしました', rideOn: '{s}の終電案内をオンにしました', rideOff: '帰り道の案内をオフにしました',
+    lively: 'にぎやか', calm: '静か', nomood: '評価が十分に集まった路地はまだありません',
     all: 'すべて', near: '聖水', dalbit: '月明かり', prop: '提案の路地', recenter: '会場へ戻る', tag: { demo: '本選会場', pilot: '試行路地', dalbit: 'ソウル月明かり屋外席', proposed: 'パムテーブル提案' } },
   'zh-CN': { on: '营业中', until: '至{t}', pre: '尚未开始', starts: '{t}开始', done: '今日已结束', route: '路线', home: '回家', share: '分享', guide: '说明',
     cp: '夜桌点餐号码', valid: '今天{t}前有效', left: '距结束{d}', hm: '{h}小时{m}分', mm: '{m}分钟', stamps: '印章{n}', copied: '已复制链接', rideOn: '已开启{s}末班车提示', rideOff: '已关闭回家提示',
+    lively: '热闹', calm: '安静', nomood: '还没有评价足够的小巷',
     all: '全部', near: '圣水', dalbit: '月光露天座', prop: '提议小巷', recenter: '回到会场', tag: { demo: '决赛会场', pilot: '试点小巷', dalbit: '首尔月光露天餐座', proposed: '夜桌提议' } },
   'zh-TW': { on: '營業中', until: '至{t}', pre: '尚未開始', starts: '{t}開始', done: '今日已結束', route: '路線', home: '回家', share: '分享', guide: '說明',
     cp: '夜桌點餐號碼', valid: '今天{t}前有效', left: '距結束{d}', hm: '{h}小時{m}分', mm: '{m}分鐘', stamps: '印章{n}', copied: '已複製連結', rideOn: '已開啟{s}末班車提示', rideOff: '已關閉回家提示',
+    lively: '熱鬧', calm: '安靜', nomood: '還沒有評價足夠的巷弄',
     all: '全部', near: '聖水', dalbit: '月光露天座', prop: '提議巷弄', recenter: '回到會場', tag: { demo: '決賽會場', pilot: '試行巷弄', dalbit: '首爾月光露天餐座', proposed: '夜桌提議' } }
 };
 const U = (k, v) => { let t = (UI2[st.lang] || UI2.en)[k]; for (const [a, b] of Object.entries(v || {})) t = t.replace('{' + a + '}', b); return t; };
@@ -457,14 +466,18 @@ function chips() {
   let el = $('#chips');
   if (!el) {
     el = document.createElement('nav'); el.id = 'chips'; el.className = 'mchips';
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (!b) return; st.focus = b.dataset.chip; chips(); fitAll(st.focus); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (!b) return;
+      const k = b.dataset.chip;
+      if (MOODS.includes(k) && !st.map?.alleys.some((a) => a.mood === k)) return toast(U('nomood'));
+      st.focus = k; chips(); syncMap(); fitAll(k);
+    });
     $('.topbar').after(el);
     const f = document.createElement('button'); f.id = 'recenter'; f.className = 'fab chrome'; f.type = 'button'; f.innerHTML = IC.target;
-    f.addEventListener('click', () => { st.focus = 'near'; chips(); fitAll('near'); });
+    f.addEventListener('click', () => { st.focus = 'near'; chips(); syncMap(); fitAll('near'); });
     $('#app').appendChild(f);
   }
   const cur = st.focus || 'near';
-  el.innerHTML = ['all', 'near', 'dalbit', 'prop'].map((k) => `<button type="button" data-chip="${k}" aria-pressed="${k === cur}">${k === 'dalbit' ? ROLE_ICON.dalbit : k === 'prop' ? ROLE_ICON.proposed : ''}${esc(U(k))}</button>`).join('');
+  el.innerHTML = ['all', 'near', ...MOODS, 'dalbit', 'prop'].map((k) => `<button type="button" data-chip="${k}" aria-pressed="${k === cur}">${k === 'dalbit' ? ROLE_ICON.dalbit : k === 'prop' ? ROLE_ICON.proposed : ''}${esc(U(k))}</button>`).join('');
   $('#recenter').setAttribute('aria-label', U('recenter'));
 }
 
@@ -565,16 +578,11 @@ function viewHome() {
 
 // 분위기 추천: 팀이 영업시간을 확인했고 지금 영업 중인 가게 안에서만 고른다 (서버는 문장을 저장하지 않는다)
 const ASK = {
-  ko: { ph: '오늘 밤 어떤 곳을 찾으세요?', go: '찾기', heard: '이렇게 알아들었어요', fit: '맞는 점', fb: '딱 맞는 곳은 아직 없어요. 지금 영업 중인 곳이에요.', none: '지금 영업 중인 확인 가게가 없어요.', err: '지금은 찾을 수 없어요. 잠시 뒤에 다시 해 주세요.', scope: '영업시간을 확인한 가게 중 지금 영업 중인 {n}곳에서 골라요', clear: '지우기',
-    v: { local: '현지인이 가는 곳', lively: '북적북적', cozy: '조용하고 아늑', romantic: '데이트', trendy: '힙한 곳', korean: '한국다운 경험', casual: '가볍고 저렴', fancy: '특별한 날', solo: '혼자', snack: '늦은 야식' } },
-  en: { ph: 'What kind of place tonight?', go: 'Find', heard: 'We understood', fit: 'Fits', fb: 'No exact match yet. These are open now.', none: 'No checked shop is open right now.', err: 'Can’t search right now. Try again shortly.', scope: 'Picked from {n} shops open now, hours checked by our team', clear: 'Clear',
-    v: { local: 'Where locals go', lively: 'Lively', cozy: 'Quiet and cozy', romantic: 'Date', trendy: 'Trendy', korean: 'Very Korean', casual: 'Casual and cheap', fancy: 'Special night', solo: 'Solo', snack: 'Late bite' } },
-  ja: { ph: '今夜はどんなお店がいいですか？', go: '探す', heard: 'こう理解しました', fit: '合う点', fb: 'ぴったりの店はまだありません。営業中の店です。', none: '確認済みで営業中の店がありません。', err: '今は探せません。少ししてからお試しください。', scope: '営業時間を確認した店のうち、営業中の{n}軒から選びます', clear: '消す',
-    v: { local: '地元の人が行く店', lively: 'にぎやか', cozy: '静かで落ち着く', romantic: 'デート', trendy: 'おしゃれ', korean: '韓国らしい体験', casual: '気軽で安い', fancy: '特別な夜', solo: 'ひとり', snack: '夜食' } },
-  'zh-CN': { ph: '今晚想去什么样的店？', go: '查找', heard: '我们的理解', fit: '符合', fb: '暂时没有完全符合的店，以下是正在营业的店。', none: '目前没有已确认且营业中的店。', err: '暂时无法查找，请稍后再试。', scope: '从已确认营业时间、正在营业的{n}家店中挑选', clear: '清除',
-    v: { local: '本地人常去', lively: '热闹', cozy: '安静舒适', romantic: '约会', trendy: '时髦', korean: '韩国特色体验', casual: '轻松实惠', fancy: '特别的夜晚', solo: '一个人', snack: '夜宵' } },
-  'zh-TW': { ph: '今晚想去什麼樣的店？', go: '尋找', heard: '我們的理解', fit: '符合', fb: '暫時沒有完全符合的店，以下是營業中的店。', none: '目前沒有已確認且營業中的店。', err: '暫時無法尋找，請稍後再試。', scope: '從已確認營業時間、營業中的{n}家店中挑選', clear: '清除',
-    v: { local: '在地人常去', lively: '熱鬧', cozy: '安靜舒適', romantic: '約會', trendy: '時髦', korean: '韓國特色體驗', casual: '輕鬆實惠', fancy: '特別的夜晚', solo: '一個人', snack: '宵夜' } }
+  ko: { ph: '오늘 밤 어떤 곳을 찾으세요?', go: '찾기', heard: '이렇게 알아들었어요', fit: '맞는 점', fb: '딱 맞는 곳은 아직 없어요. 지금 영업 중인 곳이에요.', none: '지금 영업 중인 확인 가게가 없어요.', err: '지금은 찾을 수 없어요. 잠시 뒤에 다시 해 주세요.', scope: '영업시간을 확인한 가게 중 지금 영업 중인 {n}곳에서 골라요', clear: '지우기', v: VIBE.ko },
+  en: { ph: 'What kind of place tonight?', go: 'Find', heard: 'We understood', fit: 'Fits', fb: 'No exact match yet. These are open now.', none: 'No checked shop is open right now.', err: 'Can’t search right now. Try again shortly.', scope: 'Picked from {n} shops open now, hours checked by our team', clear: 'Clear', v: VIBE.en },
+  ja: { ph: '今夜はどんなお店がいいですか？', go: '探す', heard: 'こう理解しました', fit: '合う点', fb: 'ぴったりの店はまだありません。営業中の店です。', none: '確認済みで営業中の店がありません。', err: '今は探せません。少ししてからお試しください。', scope: '営業時間を確認した店のうち、営業中の{n}軒から選びます', clear: '消す', v: VIBE.ja },
+  'zh-CN': { ph: '今晚想去什么样的店？', go: '查找', heard: '我们的理解', fit: '符合', fb: '暂时没有完全符合的店，以下是正在营业的店。', none: '目前没有已确认且营业中的店。', err: '暂时无法查找，请稍后再试。', scope: '从已确认营业时间、正在营业的{n}家店中挑选', clear: '清除', v: VIBE['zh-CN'] },
+  'zh-TW': { ph: '今晚想去什麼樣的店？', go: '尋找', heard: '我們的理解', fit: '符合', fb: '暫時沒有完全符合的店，以下是營業中的店。', none: '目前沒有已確認且營業中的店。', err: '暫時無法尋找，請稍後再試。', scope: '從已確認營業時間、營業中的{n}家店中挑選', clear: '清除', v: VIBE['zh-TW'] }
 };
 const ASK_Q = { lively: 'lively', cozy: 'quiet and cozy', local: 'where locals go', solo: 'alone' };
 function askHtml(nOpen) {
@@ -639,6 +647,19 @@ function loopLine(l) {
   const t = l.trend, d = t.tables - l.tables;
   return `<p class="loopline num"><b>${esc(E('lscore', { s: t.score.toFixed(1) }))}</b><span class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(E('lnext', { a: l.tables, b: t.tables, c: t.close_at }))}</span><small>${esc(E('lhow'))}</small></p>`;
 }
+// 도장을 하나라도 받은 손님에게만 골목 평가를 묻는다 (앉은 자리 하나에 한 번)
+function rating(m, done) {
+  if (!st.sitting || !done.length) return '';
+  return m.rated ? `<p class="rated">${esc(RATE[st.lang].done)}</p>` : rateHtml(st.rate, done, st.lang, st.rateBusy);
+}
+async function sendRate() {
+  st.rateBusy = true; render();
+  try {
+    await j('/api/rate', { sitting: st.sitting, ...st.rate, lang: st.lang });
+    st.menu = await j(`/api/menu?alley=${encodeURIComponent(st.alley)}&sitting=${st.sitting}`); st.rate = newRate();
+  } catch { toast(RATE[st.lang].err); }
+  st.rateBusy = false; render();
+}
 function viewTable() {
   const m = st.menu;
   const back = `<button class="back" type="button" data-go="home" aria-label="${esc(T('back'))}">${ICON.back}</button>`;
@@ -669,7 +690,7 @@ function viewTable() {
     <button class="act" type="button" data-act="share">${IC.share}<span>${esc(U('share'))}</span></button>
     <button class="act" type="button" data-go="guide">${IC.guide}<span>${esc(U('guide'))}</span></button>
   </div>
-  ${ticket}${streetLine(a)}${facts(a)}${loopLine(m.loop)}${shops}
+  ${ticket}${rating(m, done)}${charHtml(m.loop, st.lang, a.role === 'demo')}${streetLine(a)}${facts(a)}${loopLine(m.loop)}${shops}
   ${m.not_yet ? `<p class="hint">${esc(T('notyet', { n: m.not_yet }))}</p>` : ''}
   ${st.msg ? `<p class="ok-msg">${esc(st.msg)}</p>` : ''}`;
 }
@@ -795,6 +816,7 @@ sheet.addEventListener('click', async (e) => {
   if (b.dataset.go === 'guide') return go(() => { st.view = 'guide'; render(); sheet.scrollTop = 0; });
   if (b.dataset.go === 'home') return back();
   if (b.dataset.alley) return openAlley(b.dataset.alley);
+  if (b.dataset.rt) { if (b.dataset.rt === 'send') return sendRate(); rateTap(st.rate, b.dataset.rt); return render(); }
   if (b.dataset.repopen) { st.reportFor = b.dataset.repopen; return render(); }
   if (b.dataset.toggle) { const id = b.dataset.toggle; st.open.has(id) ? st.open.delete(id) : st.open.add(id); st.sel = st.menu.shops.findIndex((x) => x.id === id); return render(); }
   if (b.dataset.rep) {
@@ -806,7 +828,7 @@ sheet.addEventListener('click', async (e) => {
 
 async function openAlley(id, push = true) {
   if (push) { trail.push(snap()); try { history.pushState({ bt: trail.length }, ''); } catch { /* */ } }
-  st.alley = id; st.view = 'table'; st.sel = -1; st.menu = null; st.code = null; st.sitting = null; st.msg = ''; st.open = new Set();
+  st.rate = newRate(); st.alley = id; st.view = 'table'; st.sel = -1; st.menu = null; st.code = null; st.sitting = null; st.msg = ''; st.open = new Set();
   render();
   await loadMenu();
 }
@@ -821,7 +843,7 @@ function fitTable() {
 }
 function fitAll(k = 'near') {
   if (!st.map || !L) return;
-  const xs = k === 'all' ? st.map.alleys : (groupsOf(st.map).find(([g]) => g === k) || [, []])[1];
+  const xs = k === 'all' ? st.map.alleys : MOODS.includes(k) ? st.map.alleys.filter(inMood) : (groupsOf(st.map).find(([g]) => g === k) || [, []])[1];
   requestAnimationFrame(() => fit(k === 'near' ? [L.venue, ...xs.map((a) => [a.lng, a.lat])] : xs.map((a) => [a.lng, a.lat])));
 }
 // 테이블 QR로 들어오면 앉은 기록을 만들고 번호를 받는다. 가게가 확인하면 도장이 찍힌다

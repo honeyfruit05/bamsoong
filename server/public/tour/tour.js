@@ -1,6 +1,7 @@
-// 3분 체험: 한 사람이 폰 하나로 손님 → 가게 → 주민 → 성적표를 차례로 해 본다
+// 3분 체험: 한 사람이 폰 하나로 손님 → 가게 → 골목 평가 → 주민 → 성적표를 차례로 해 본다
 // 기록은 실제 API로 남긴다. 대회장 골목(DEMO)과 가상 가게 밤숭이네(S99901)에서만 돈다
 import { LANGS, I18N } from '/tour/text.js';
+import { RATE, newRate, rateTap, rateHtml, charHtml } from '/rate.js';
 const ALLEY = 'DEMO', SHOP = 'S99901';
 const ICON = {
   quiet: '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M23 6a11 11 0 1 0 5 16A12 12 0 0 1 23 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -22,9 +23,9 @@ let lang = pickLang(new URLSearchParams(location.search).get('lang') || ls.get('
 const T = (k, v = {}) => String(I18N[lang][k]).replace(/\{(\w)\}/g, (_, x) => v[x] ?? '');
 
 // 새로 고쳐도 이어 간다. 손님 번호는 3시간만 쓸 수 있어서 그 무렵이 된 체험은 처음부터 시작한다
-const fresh = () => ({ step: 1, table: 1 + Math.floor(Math.random() * 40), before: null, sit: null, checked: null, vote: null });
+const fresh = () => ({ step: 1, table: 1 + Math.floor(Math.random() * 40), before: null, sit: null, checked: null, rated: false, vote: null });
 let s = (() => { try { const x = JSON.parse(ls.get('tour')); return x?.sit && Date.now() - Date.parse(x.sit.at) < 170 * 60e3 ? x : fresh(); } catch { return fresh(); } })();
-let busy = false, err = '', typed = null, shop = null, after = null;
+let busy = false, err = '', typed = null, shop = null, after = null, menu = null, mine = newRate();
 
 async function api(p, body) {
   const r = await fetch(p, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
@@ -39,8 +40,9 @@ const vote = async (v) => { s.vote = (await api('/api/vote', { alley: ALLEY, v, 
 // 걸음마다 먼저 읽어 둘 것
 async function enter() {
   if (s.step === 2) await loadShop();
-  if (s.step === 3) s.vote = (await api(`/api/vote?alley=${ALLEY}&g=${GID}`)).today;   // 오늘 이미 평가한 기기
-  if (s.step === 4) after = await loop();
+  if (s.step === 3) { menu = await api(`/api/menu?alley=${ALLEY}&sitting=${s.sit.sitting}`); s.rated = menu.rated; }   // 이 자리에서 이미 남긴 평가
+  if (s.step === 4) s.vote = (await api(`/api/vote?alley=${ALLEY}&g=${GID}`)).today;   // 오늘 이미 평가한 기기
+  if (s.step === 5) after = await loop();
 }
 const DO = {
   async sit() {
@@ -58,6 +60,7 @@ const DO = {
     }
     await loadShop();
   },
+  async rate() { await api('/api/rate', { sitting: s.sit.sitting, ...mine, lang }); s.rated = true; mine = newRate(); },
   quiet: () => vote('quiet'), noisy: () => vote('noisy'), undo: () => vote('undo'),
   async next() { s.step++; await enter(); },
   async again() { s.step = 1; after = null; },
@@ -81,18 +84,20 @@ const VIEW = {
   2: () => (!shop ? waiting() : `<div class="tcard"><p class="tname">${esc(shop.shop.name)}</p><p class="tsub num">${esc(T('today', { n: shop.today.visits }))}</p>
       ${s.checked ? `<p class="msg ok">${esc(T('d2', { n: s.checked }))}</p>` : `<form class="codein" id="tform"><input id="tcode" class="num" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${esc(T('code'))}" value="${esc(typed ?? s.sit.code)}"><button class="btn" ${busy ? 'disabled' : ''}>${esc(T('b2'))}</button></form>`}</div>
     ${s.checked ? next() : ''}`),
-  3: () => `<div class="votes" role="group" aria-label="${esc(T('h3'))}">${['quiet', 'noisy'].map((k) => `<button type="button" class="${k}" data-do="${k}" aria-pressed="${s.vote === k}" ${s.vote || busy ? 'disabled' : ''}>${ICON[k]}${esc(T(k))}</button>`).join('')}</div>
-    ${s.vote ? `<p class="done">${esc(T('d3'))} <button type="button" class="undo" data-do="undo">${esc(T('undo'))}</button></p>${next()}` : ''}`,
-  4: () => {
+  3: () => (!menu ? waiting() : s.rated ? `<p class="rated">${esc(RATE[lang].done)}</p>${next()}` : rateHtml(mine, menu.shops.filter((x) => x.visited), lang, busy)),
+  4: () => `<div class="votes" role="group" aria-label="${esc(T('h4'))}">${['quiet', 'noisy'].map((k) => `<button type="button" class="${k}" data-do="${k}" aria-pressed="${s.vote === k}" ${s.vote || busy ? 'disabled' : ''}>${ICON[k]}${esc(T(k))}</button>`).join('')}</div>
+    ${s.vote ? `<p class="done">${esc(T('d4'))} <button type="button" class="undo" data-do="undo">${esc(T('undo'))}</button></p>${next()}` : ''}`,
+  5: () => {
     if (!after) return waiting();
     const b = s.before, a = after, R = a.rules, d = Math.round((a.trend.score - b.trend.score) * 10) / 10;
     const row = (k, x, y) => `<tr${x !== y ? ' class="ch"' : ''}><th scope="row">${esc(T(k))}</th><td class="num">${esc(x)}</td><td class="num">${esc(y)}</td></tr>`;
     const two = (k, unit, get) => row(k, T(unit, { n: f1(get(b)) }), T(unit, { n: f1(get(a)) }));
     return `<p class="tres ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${esc(d ? T(d > 0 ? 'up' : 'down', { n: f1(Math.abs(d)) }) : T('same'))}</p>
     <table class="tcmp"><thead><tr><td></td><th scope="col">${esc(T('was'))}</th><th scope="col">${esc(T('now'))}</th></tr></thead><tbody>
-      ${two('r_sit', 'cnt', (l) => l.sittings)}${two('r_visit', 'cnt', (l) => l.visits)}${two('r_quiet', 'cnt', (l) => l.quiet)}${two('r_noisy', 'cnt', (l) => l.noisy)}
+      ${two('r_sit', 'cnt', (l) => l.sittings)}${two('r_visit', 'cnt', (l) => l.visits)}${two('r_rate', 'cnt', (l) => l.rating?.n || 0)}${two('r_quiet', 'cnt', (l) => l.quiet)}${two('r_noisy', 'cnt', (l) => l.noisy)}
       ${two('r_score', 'pts', (l) => l.trend.score)}${two('r_tables', 'tb', (l) => l.trend.tables)}${row('r_close', b.trend.close_at, a.trend.close_at)}
     </tbody></table>
+    ${charHtml(a, lang, true)}
     <p class="tsum">${esc(T('sum'))}</p>
     <p class="foot">${esc(T('rule', { g: R.w.guest, b: R.w.neighbor, p: R.w.promise, a: R.good, t: R.tables, m: R.minutes, k: R.keep }))} ${esc(T('base', { n: a.tables, c: a.close_at }))}${a.trend.provisional && a.trend.need ? ' ' + esc(T('need', { n: a.trend.need })) : ''}</p>
     <a class="btn wide" href="/ops/">${esc(T('ops'))}</a><p class="foot tight">${esc(T('opsn'))}</p>
@@ -109,10 +114,15 @@ function render() {
     <ol class="tsteps">${I18N[lang].who.map((w, i) => `<li class="${i + 1 < s.step ? 'past' : i + 1 === s.step ? 'cur' : ''}" ${i + 1 === s.step ? 'aria-current="step"' : ''}><i class="num">${i + 1}</i>${esc(w)}</li>`).join('')}</ol>
     <p class="tpos num">${esc(T('pos', { n: s.step }))}</p>
     <h1 id="th" tabindex="-1">${esc(T('h' + s.step))}</h1>
-    ${s.step < 4 ? `<p>${esc(T('p' + s.step))}</p>` : ''}
+    ${s.step < 5 ? `<p>${esc(T('p' + s.step))}</p>` : ''}
     <div aria-live="polite">${VIEW[s.step]()}${err ? `<p class="msg no" role="alert">${esc(err)}</p>` : ''}</div>
-    ${s.step < 4 ? `<p class="foot"><a class="backlink" href="/">${esc(T('quit'))}</a></p>` : ''}`;
+    ${s.step < 5 ? `<p class="foot"><a class="backlink" href="/">${esc(T('quit'))}</a></p>` : ''}`;
 }
+document.addEventListener('click', (e) => {
+  const r = e.target.closest('[data-rt]'); if (!r || r.disabled || busy) return;
+  if (r.dataset.rt === 'send') return run('rate');
+  rateTap(mine, r.dataset.rt); render();
+});
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) run(b.dataset.do); });
 document.addEventListener('input', (e) => { if (e.target.id === 'tcode') typed = e.target.value.trim(); });
 document.addEventListener('submit', (e) => { e.preventDefault(); run('check'); });

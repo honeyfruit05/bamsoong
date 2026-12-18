@@ -132,3 +132,7 @@ CREATE TABLE IF NOT EXISTS live (place TEXT NOT NULL, at TEXT NOT NULL, congest 
 CREATE TABLE IF NOT EXISTS hours (shop_id TEXT PRIMARY KEY, week TEXT NOT NULL, by_who TEXT, at TEXT NOT NULL);
 -- 팀이 가게를 확인하고 고른 분위기 (추천은 이 값과 영업시간만 쓴다)
 CREATE TABLE IF NOT EXISTS shop_vibes (shop_id TEXT PRIMARY KEY, vibes TEXT NOT NULL, line TEXT, by_who TEXT, at TEXT NOT NULL);
+
+-- 손님의 골목 평가 (2026-12-18): 앉은 자리 하나에 한 번. vibes는 꼬리표 목록, shops는 {가게 번호: 좋았어요 여부}
+CREATE TABLE IF NOT EXISTS alley_ratings (sitting_id TEXT PRIMARY KEY, alley_id TEXT NOT NULL, again INTEGER NOT NULL, vibes TEXT NOT NULL, shops TEXT NOT NULL, lang TEXT, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS alley_ratings_alley ON alley_ratings (alley_id, at);

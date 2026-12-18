@@ -39,7 +39,8 @@ export const RULES = {
   quiet_ok: 0.7,         // 주민 조용해요 70% 이상
   noise_line: 50,        // S-DoT 22시 이후 50dB 주의선
   grade: { good: 80, keep: 60 },
-  min_data: { sittings: 5, votes: 3 },
+  min_data: { sittings: 5, votes: 3, ratings: 3 },
+  shop_share: 0.3,       // 골목 평가에서 가게 좋았어요의 몫. 가게 하나가 골목 점수를 좌우하지 않게 (시범 운영에서 조정)
   step: { tables: 2, minutes: 30 },
   bounds: { tables: [2, 12], close: ['22:00', '23:30'] },
   badge_pause_weeks: 3,
@@ -130,6 +131,52 @@ async function promisesOf(env, ids) {
   const o = {}; for (const r of rows) (o[r.shop_id] ||= {})[r.k] = r.v; return o;
 }
 
+// ---------- 골목 평가와 캐릭터 ----------
+// 표(0006)를 만들기 전에 코드가 먼저 배포돼도 점수와 지도는 평가 없이 그대로 돈다
+async function ratingRows(env, where, ...args) {
+  try { return (await env.DB.prepare(`SELECT * FROM alley_ratings WHERE ${where}`).bind(...args).all()).results; }
+  catch (e) { if (/no such table/i.test(String(e?.message || e))) return []; throw e; }
+}
+// part: 손님 점수에 들어갈 0~1 값 (기준 수 전이면 null). view: 화면에 보일 캐릭터와 근거
+export function ratingOf(rows) {
+  const n = rows.length, need = Math.max(0, RULES.min_data.ratings - n);
+  const share = (xs) => (xs.length ? xs.filter(Boolean).length / xs.length : null);
+  const again = share(rows.map((r) => r.again)), shop = share(rows.flatMap((r) => Object.values(JSON.parse(r.shops))));
+  const picked = rows.flatMap((r) => JSON.parse(r.vibes));
+  const tags = Object.keys(VIBES).map((k) => ({ k, n: picked.filter((x) => x === k).length })).filter((t) => t.n).sort((a, b) => b.n - a.n);
+  return {
+    part: need ? null : shop == null ? again : (1 - RULES.shop_share) * again + RULES.shop_share * shop,
+    // 두 번째 꼬리표는 두 명 이상 골랐을 때만 붙인다
+    view: { n, need, again, foreign: share(rows.map((r) => r.lang !== 'ko')), tags, character: need ? [] : tags.slice(0, 2).filter((t, i) => !i || t.n > 1) }
+  };
+}
+// 북적이는 곳 / 조용한 곳: 손님 꼬리표와 주민 평가. 자료가 없거나 둘이 어긋나면 어느 쪽도 아니다
+export function moodOf(view, quiet, noisy) {
+  const tag = (k) => view.tags.find((t) => t.k === k)?.n || 0, votes = quiet + noisy;
+  const guest = view.need ? 0 : Math.sign(tag('lively') - tag('cozy'));
+  const q = votes >= RULES.min_data.votes ? quiet / votes : 0.5;
+  const s = guest + (q >= RULES.quiet_ok ? -1 : q <= 1 - RULES.quiet_ok ? 1 : 0);
+  return s > 0 ? 'lively' : s < 0 ? 'calm' : null;
+}
+const OURS = ['demo', 'pilot', 'reference'];   // 우리 테이블이 있는 골목만 캐릭터를 만든다 (달빛야장, 제안 골목은 손님 평가가 없다)
+const LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW'];
+// 가게 확인을 한 번 이상 받은 손님만, 앉은 자리 하나에 한 번
+async function rate(env, body) {
+  const s = await env.DB.prepare('SELECT id, alley_id, lang FROM sittings WHERE id=?').bind(String(body.sitting || '')).first();
+  if (!s) return J({ error: '테이블 QR을 먼저 찍어 주세요' }, 404);
+  const seen = (await env.DB.prepare('SELECT DISTINCT shop_id FROM visits WHERE sitting_id=?').bind(s.id).all()).results.map((v) => v.shop_id);
+  if (!seen.length) return J({ error: '가게 확인을 받은 손님만 골목을 평가할 수 있어요' }, 403);
+  const vibes = body.vibes ?? [], shops = body.shops ?? {};
+  const ok = typeof body.again === 'boolean'
+    && Array.isArray(vibes) && vibes.length <= 3 && new Set(vibes).size === vibes.length && vibes.every((v) => typeof v === 'string' && Object.hasOwn(VIBES, v))
+    && typeof shops === 'object' && !Array.isArray(shops) && Object.entries(shops).every(([k, v]) => seen.includes(k) && typeof v === 'boolean');
+  if (!ok) return J({ error: 'bad rating' }, 400);
+  const already = !!(await env.DB.prepare('SELECT 1 FROM alley_ratings WHERE sitting_id=?').bind(s.id).first());
+  await env.DB.prepare('INSERT OR IGNORE INTO alley_ratings (sitting_id, alley_id, again, vibes, shops, lang, at) VALUES (?,?,?,?,?,?,?)')
+    .bind(s.id, s.alley_id, body.again ? 1 : 0, JSON.stringify(vibes), JSON.stringify(shops), LANGS.includes(body.lang) ? body.lang : s.lang, now()).run();
+  return J({ ok: true, already });
+}
+
 // ---------- 성적표 ----------
 export async function scoreAlley(env, a, base, since = weekStart(), spill = null) {
   const mem = await members(env, a.id);
@@ -139,6 +186,8 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
   const votes = (await env.DB.prepare('SELECT v, COUNT(*) n FROM votes WHERE alley_id=? AND at>=? GROUP BY v').bind(a.id, since).all()).results;
   const reps = (await env.DB.prepare('SELECT shop_id, k, COUNT(*) n FROM reports WHERE alley_id=? AND at>=? GROUP BY shop_id, k').bind(a.id, since).all()).results;
   const prom = await promisesOf(env, ids);
+  const rates = await ratingRows(env, 'alley_id=? AND at>=?', a.id, since);
+  const rating = ratingOf(rates);
 
   // 손님
   const bySit = {}; for (const v of vis) (bySit[v.sitting_id] ||= []).push(v);
@@ -150,7 +199,7 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
   const g = gini(counts);
   const foreign = sit.length ? sit.filter((s) => s.lang && s.lang !== 'ko').length / sit.length : null;
   const guestEnough = sit.length >= RULES.min_data.sittings;
-  const guestParts = [clamp01(sit.length / RULES.target_sittings), g == null ? null : (g <= RULES.gini_ok ? 1 : clamp01(1 - (g - RULES.gini_ok) / 0.6)), multi == null ? null : clamp01(multi / RULES.multi_ok)];
+  const guestParts = [clamp01(sit.length / RULES.target_sittings), g == null ? null : (g <= RULES.gini_ok ? 1 : clamp01(1 - (g - RULES.gini_ok) / 0.6)), multi == null ? null : clamp01(multi / RULES.multi_ok), rating.part];
   const guest = guestEnough ? RULES.weights.guest * avg(guestParts) : null;
 
   // 이웃
@@ -164,12 +213,13 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
 
   // 약속
   let ok = 0, total = 0;
+  const shopMarks = rates.map((r) => JSON.parse(r.shops));
   const shopRows = mem.map((m) => {
     const p = prom[m.id] || {};
     const broken = reps.filter((r) => r.shop_id === m.id);
     const kept = PKEYS.filter((k) => p[k] === 'yes' && !broken.some((r) => r.k === k)).length;
     ok += kept; total += PKEYS.length;
-    return { id: m.id, name: m.name, badge: m.badge, kept, of: PKEYS.length, reports: broken.reduce((s, r) => s + r.n, 0), visits: vis.filter((v) => v.shop_id === m.id).length };
+    return { id: m.id, name: m.name, badge: m.badge, kept, of: PKEYS.length, reports: broken.reduce((s, r) => s + r.n, 0), visits: vis.filter((v) => v.shop_id === m.id).length, good: shopMarks.filter((x) => x[m.id] === true).length, bad: shopMarks.filter((x) => x[m.id] === false).length };
   });
   const compliance = total ? ok / total : null;
   const promise = compliance == null ? null : RULES.weights.promise * compliance;
@@ -211,6 +261,7 @@ export async function scoreAlley(env, a, base, since = weekStart(), spill = null
     id: a.id, name: a.name, role: a.role, dong: a.dong, lat: a.lat, lng: a.lng,
     night_share: a.night_share, tables, open_at: a.open_at || '19:00', close_at: close,
     members: shopRows.length,
+    rating: OURS.includes(a.role) ? { ...rating.view, mood: moodOf(rating.view, q, nz) } : null,
     guest: { sittings: sit.length, visits: vis.length, gini: g == null ? null : Math.round(g * 100) / 100, multi, stay_min: stays.length ? Math.round(stays[Math.floor(stays.length / 2)]) : null, foreign, score: guest == null ? null : Math.round(guest) },
     neighbor: { quiet: q, noisy: nz, quiet_rate: quietRate, sdot: sd, score: Math.round(neighbor) },
     promise: { compliance, reports: reps.reduce((s, r) => s + r.n, 0), score: promise == null ? null : Math.round(promise) },
@@ -318,11 +369,19 @@ async function mapViewFresh(env, url) {
   const base = await baseline(env);
   // 지금 이용 중: 최근 3시간 안에 테이블 QR을 찍은 자리 수 (자리 하나는 3시간 동안 같은 자리로 본다)
   const busy = Object.fromEntries((await env.DB.prepare('SELECT alley_id, COUNT(*) n FROM sittings WHERE at>=? GROUP BY alley_id').bind(new Date(Date.now() - 3 * 3600e3).toISOString()).all()).results.map((r) => [r.alley_id, r.n]));
+  const vs = await venueSince(env);
   const alleys = [], promise = {};   // promise: 약속 가게 번호 → 골목 (지도의 불빛을 눌렀을 때 쓴다)
   for (const a of await mapAlleyRows(env)) {
     const mem = a.role === 'dalbit' || a.role === 'proposed' ? [] : await members(env, a.id);
     for (const m of mem) if (m.badge === 'on') promise[m.id] = a.id;
-    alleys.push({ id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, dong: a.dong, dong_en: dongEn(a.dong), night: a.night_share == null ? null : Math.round(a.night_share * 1000) / 10, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00', shops: mem.filter((m) => m.badge === 'on').length, busy: busy[a.id] || 0 });
+    let mood = null;
+    if (OURS.includes(a.role)) {
+      const since = sinceFor(a, vs);
+      const v = (await env.DB.prepare('SELECT v FROM votes WHERE alley_id=? AND at>=?').bind(a.id, since).all()).results;
+      const quiet = v.filter((x) => x.v === 'quiet').length;
+      mood = moodOf(ratingOf(await ratingRows(env, 'alley_id=? AND at>=?', a.id, since)).view, quiet, v.length - quiet);
+    }
+    alleys.push({ id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, dong: a.dong, dong_en: dongEn(a.dong), night: a.night_share == null ? null : Math.round(a.night_share * 1000) / 10, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00', shops: mem.filter((m) => m.badge === 'on').length, busy: busy[a.id] || 0, mood });
   }
   const at = url.searchParams.get('at');
   const d = at ? new Date(at) : new Date();
@@ -345,7 +404,7 @@ async function tableMenu(env, url) {
     visited: visited.some((v) => v.shop_id === m.id)
   })).sort((x, y) => (y.menu.length > 0) - (x.menu.length > 0) || x.walk_m - y.walk_m);
   const others = (await env.DB.prepare(`SELECT COUNT(*) n FROM alley_shops a LEFT JOIN badges b ON b.shop_id=a.shop_id WHERE a.alley_id=? AND (b.state IS NULL OR b.state NOT IN ('on','paused'))`).bind(a.id).first()).n;
-  return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
+  return J({ alley: { id: a.id, name: a.name, name_en: alleyEn(a), role: a.role, lat: a.lat, lng: a.lng, tables: a.tables ?? baseTables(a.night_share), open_at: a.open_at || '19:00', close_at: a.close_at || '23:00' }, loop: await loopOf(env, a.id), rated: sid ? (await ratingRows(env, 'sitting_id=?', sid)).length > 0 : false, shops, not_yet: others, promises: PROMISES.filter((p) => p.side === 'guest').map((p) => p.k), venue: a.id === VENUE.alley ? { zones: VENUE.zones } : null });
 }
 
 // 테이블 QR을 찍으면 앉은 기록이 생기고, 가게에 보여 줄 4자리 번호가 나온다
@@ -441,7 +500,7 @@ async function loopOf(env, alleyId) {
   const a = await env.DB.prepare('SELECT * FROM alleys WHERE id=?').bind(alleyId).first();
   if (!a) return null;
   const s = await scoreAlley(env, a, await baseline(env), sinceFor(a, await venueSince(env)), await spillOf(env));
-  return { name: s.name, tables: s.tables, close_at: s.close_at, sittings: s.guest.sittings, visits: s.guest.visits, quiet: s.neighbor.quiet, noisy: s.neighbor.noisy, members: s.members, trend: s.trend,
+  return { name: s.name, tables: s.tables, close_at: s.close_at, sittings: s.guest.sittings, visits: s.guest.visits, quiet: s.neighbor.quiet, noisy: s.neighbor.noisy, members: s.members, trend: s.trend, rating: s.rating,
     rules: { good: RULES.grade.good, keep: RULES.grade.keep, tables: RULES.step.tables, minutes: RULES.step.minutes, quiet_ok: RULES.quiet_ok, w: RULES.weights } };
 }
 
@@ -637,6 +696,7 @@ export async function handle(env, request, url, body, { shopAuth }) {
   if (p === '/api/map') return mapView(env, url);
   if (p === '/api/menu') return tableMenu(env, url);
   if (p === '/api/visit' && M === 'POST') return sit(env, body);
+  if (p === '/api/rate' && M === 'POST') return rate(env, body);
   if (p === '/api/vote' && M === 'POST') return vote(env, body);
   if (p === '/api/vote' && M === 'GET') {
     const a = await env.DB.prepare('SELECT id, name, dong FROM alleys WHERE id=?').bind(url.searchParams.get('alley') || '').first();

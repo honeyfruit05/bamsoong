@@ -13,7 +13,7 @@ export const RATE = {
     done: '골목 평가를 남겼어요. 골목의 캐릭터와 점수에 쓰여요.', err: '평가를 보내지 못했어요. 다시 눌러 주세요.',
     c: '골목 캐릭터', wait: '평가를 모으는 중', more: '손님 평가 {n}건. {m}건이 더 모이면 캐릭터가 나와요.', none: '손님 평가 {n}건. 아직 고른 분위기가 없어요.', of: '손님 평가 {n}건 중 {x}', tag: '{k} {n}건', quiet: '주민 조용해요 {p}% ({n}명 평가)', noq: '주민 평가는 아직 없음', foreign: '외국어 화면으로 평가한 손님 {p}%', demo: '시연 기록', sep: ', ', end: '. ' },
   en: { t: 'Rate this alley', again: 'Would you come back to this alley?', yes: 'Yes', no: 'No', vibe: 'What was the alley like? (up to 3)', shop: 'How were the shops you visited? (optional)', good: 'Good', bad: 'Not great', send: 'Send rating', sending: 'Sending',
-    done: 'Your rating is in. It shapes the alley’s character and score.', err: 'Your rating was not sent. Please try again.',
+    done: 'Your rating is in. It counts toward the alley’s character and score.', err: 'Your rating was not sent. Please try again.',
     c: 'Alley character', wait: 'Collecting ratings', more: 'Guest ratings: {n}. The character appears after {m} more.', none: 'Guest ratings: {n}. No mood has been picked yet.', of: 'Of {n} guest ratings, {x}', tag: '{k}: {n}', quiet: 'Residents saying quiet: {p}% (of {n})', noq: 'No resident votes yet', foreign: 'Guests rating in a language other than Korean: {p}%', demo: 'Demo records', sep: ', ', end: '. ' },
   ja: { t: '路地の評価', again: 'この路地にまた来たいですか？', yes: 'はい', no: 'いいえ', vibe: '路地の雰囲気は？（3つまで）', shop: '立ち寄った店はどうでしたか？（任意）', good: 'よかった', bad: 'いまひとつ', send: '評価を送る', sending: '送信中',
     done: '評価を受け付けました。路地のキャラクターと点数に使われます。', err: '評価を送れませんでした。もう一度押してください。',

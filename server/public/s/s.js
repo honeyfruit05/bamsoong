@@ -9,7 +9,7 @@ const st = { shop: ss.get('shop'), pin: ss.get('pin'), demo: ss.get('demo') === 
 // 시연 안내(/demo/)에서 오면 예시 가게(S99901)를 PIN 없이 연다. 서버도 이 가게의 첫 화면 보기와 손님 번호 확인만 PIN 없이 허락한다
 const DEMO_SHOP = 'S99901';
 if (new URLSearchParams(location.search).get('demo') === '1') { st.shop = DEMO_SHOP; st.pin = null; st.demo = true; ss.set('shop', DEMO_SHOP); ss.set('pin', null); ss.set('demo', '1'); history.replaceState(null, '', location.pathname); }
-const why = (err) => (st.demo && err.status === 401 ? '예시 가게에서는 약속과 메뉴가 저장되지 않아요. 실제 가게는 가게 번호와 PIN으로 들어와요.' : err.message);
+const why = (err) => (st.demo && err.status === 401 ? '예시 가게에서는 바꾼 것이 저장되지 않아요. 실제 가게는 가게 번호와 PIN으로 들어와요.' : err.message);
 async function api(p, body) {
   const r = await fetch(p, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-shop-pin': st.pin || '' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
@@ -25,6 +25,20 @@ async function load() {
 const QR_SHOP = /^S9990[1-5]$/;   // 넘김 QR 그림을 미리 만들어 둔 예시 가게 (tools/make_qr.py)
 const fromUrl = (id) => `${location.origin}/?from=${id}`;
 const won = (n) => (n == null ? '가격 없음' : Number(n).toLocaleString('ko-KR') + '원');
+// 좌석 상태 원터치와 설비. 오래 그대로 두면 손님 화면에 "변동 확인 필요"로 보인다 (만석 60분, 나머지 3시간)
+const SEATS = [['free', '여유'], ['some', '보통'], ['few', '임박'], ['full', '만석']];
+const KINDS = [['open', '개방형', '지붕 없는 야외'], ['semi', '반차폐', '파라솔, 방풍막'], ['all', '전천후', '지붕, 커튼, 난방']];
+const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`; };
+function seats(x) {
+  if (!x) return '';
+  const cur = x.state === 'stale' ? null : x.state;
+  return `<section class="sec"><h2>지금 좌석 <small>${x.at ? `${ago(x.at)}에 바꿈` : '아직 안 정함'}</small></h2>
+    <div class="seatbtns" role="group" aria-label="지금 좌석">${SEATS.map(([k, t]) => `<button type="button" data-seat="${k}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>
+    ${x.state === 'stale' ? '<p class="msg no">손님 화면에 "변동 확인 필요"로 보이고 있어요. 지금 상태를 한 번 눌러 주세요.</p>' : '<p class="foot" style="margin-top:8px">만석은 60분, 나머지는 3시간 지나면 손님 화면에 "변동 확인 필요"로 바뀌어요.</p>'}
+    <h3 class="kicker" style="margin-top:12px">좌석 설비</h3>
+    <div class="seatbtns kinds" role="group" aria-label="좌석 설비">${KINDS.map(([k, t, sub]) => `<button type="button" data-kind="${k}" aria-pressed="${x.kind === k}">${t}<small>${sub}</small></button>`).join('')}</div>
+  </section>`;
+}
 function render() {
   if (!st.shop || !st.d) {
     $('#main').innerHTML = `<p class="kicker"><b>밤테이블</b> 가게</p><h1>가게 확인</h1>
@@ -51,6 +65,7 @@ function render() {
       <form class="codein" id="code"><input name="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="손님 번호"><button class="btn">확인</button></form>
       ${st.msg ? `<p class="msg ${st.ok ? 'ok' : 'no'}">${esc(st.msg)}</p>` : ''}
     </section>
+    ${seats(d.seats)}
     <section class="sec"><h2>자리가 없을 때 <small>손님에게 보여 주세요</small></h2>
       <p class="foot" style="margin-top:0">이 주소를 열면 우리 가게에서 가까운 골목 테이블이 먼저 나와요.${QR_SHOP.test(d.shop.id) ? ' QR을 찍어도 같은 곳이 열려요.' : ''}</p>
       ${QR_SHOP.test(d.shop.id) ? `<img class="fromqr" src="/qr/from-${esc(d.shop.id)}.svg" alt="골목 테이블로 안내하는 QR" width="164" height="164">` : ''}
@@ -94,6 +109,8 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-help]')) return openIntro('shop', INTRO.shop);
   const t = e.target.closest('[data-p]');
   if (t) { st.draft[t.dataset.p] = t.dataset.v; return render(); }
+  const sb = e.target.closest('[data-seat],[data-kind]');
+  if (sb) { try { await api(`/api/bshop/${st.shop}/seats`, sb.dataset.seat ? { state: sb.dataset.seat } : { kind: sb.dataset.kind }); st.ok = true; st.msg = ''; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
   if (e.target.id === 'save') { try { const r = await api(`/api/bshop/${st.shop}/pledge`, st.draft); st.ok = true; st.msg = r.member ? '일곱 가지 약속을 모두 지키는 약속 가게가 됐어요.' : '저장했어요. 일곱 가지를 모두 지켜야 손님 화면에 올라가요.'; } catch (err) { st.ok = false; st.msg = why(err); } return load(); }
   if (e.target.id === 'copyfrom') { try { await navigator.clipboard.writeText(fromUrl(st.d.shop.id)); st.copied = true; render(); setTimeout(() => { st.copied = false; if (st.d) render(); }, 2000); } catch { getSelection().selectAllChildren($('.fromurl')); } return; }
   if (e.target.id === 'revert') { st.draft = Object.fromEntries(st.d.promises.map((p) => [p.k, p.v || 'no'])); return render(); }

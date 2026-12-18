@@ -38,3 +38,11 @@
 .fromurl { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-2); font-size: 14px; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
 /* 주 버튼은 손님 번호 확인 하나. 나머지 저장·올리기는 옅은 면으로 */
 .btn.sm, .addm .btn { background: rgba(243, 244, 245, 0.1); color: var(--ink); box-shadow: none !important; }
+/* 좌석 상태 원터치: 엄지로 누르기 쉽게 크게, 고른 것만 밝게 */
+.seatbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.seatbtns.kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seatbtns button { min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--line-2); font-size: 16px; color: var(--ink-2); display: grid; place-content: center; gap: 2px; line-height: 1.25; text-align: center; }
+.seatbtns.kinds button { font-size: 15px; }
+.seatbtns button small { font-size: 11.5px; color: var(--ink-3); }
+.seatbtns button[aria-pressed='true'] { background: var(--ink); color: var(--night); border-color: var(--ink); font-weight: 600; }
+.seatbtns button[aria-pressed='true'] small { color: var(--night); }

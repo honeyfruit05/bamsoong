@@ -659,7 +659,9 @@ html:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
 /* 빛은 둘까지: 바탕에 큰 빛 하나, 주 버튼에 작은 빛 하나 */
 .app::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(60% 26% at 50% 100%, rgba(255, 190, 110, 0.14), transparent 75%), radial-gradient(120% 55% at 50% 100%, rgba(255, 190, 110, 0.12), transparent 70%); }
 body.page { background: radial-gradient(60% 26% at 50% 0, rgba(255, 190, 110, 0.12), transparent 75%) no-repeat, radial-gradient(130% 50% at 50% 0, rgba(255, 190, 110, 0.12), transparent 70%) no-repeat, var(--night); }
-.go, .intro-go, .tourbtn, .rtgo, .btn:not(.ghost) { box-shadow: var(--glow); }
+/* 손님 화면의 주 버튼은 빛 번짐 없이 등불색 면만. 빛은 켜진 골목 표시에만 남긴다 (가게·담당자 화면의 .btn은 그대로) */
+.btn:not(.ghost) { box-shadow: var(--glow); }
+.tourbtn { box-shadow: var(--lift); }
 .go:disabled, .rtgo:disabled, .btn:disabled { box-shadow: none; }
 a.go { display: flex; align-items: center; justify-content: center; min-height: 48px; height: auto; padding: 8px 16px; font-weight: 600; text-decoration: none; }
 .head.place .roman { width: 100%; }

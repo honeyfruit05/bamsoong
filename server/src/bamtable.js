@@ -647,9 +647,9 @@ Open now: ${JSON.stringify(list)}`;
     headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model: env.ASK_MODEL || 'claude-haiku-5-5', max_tokens: 500, system, messages })
   });
-  if (!res.ok) throw new Error('ai ' + res.status);
-  const raw = ((await res.json()).content || []).map((c) => c.text || '').join('');
-  return cleanPicks(JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)), open);
+  if (!res.ok) throw new Error('ai ' + res.status + ' ' + (await res.text()).slice(0, 200));
+  const out = await res.json(), raw = (out.content || []).map((c) => c.text || '').join('');
+  try { return cleanPicks(JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)), open); } catch { throw new Error(`ai json stop=${out.stop_reason} out=${out.usage?.output_tokens} text=${raw.length}`); }
 }
 async function ask(env, body) {
   const text = String(body.text || '').slice(0, 300).trim();
@@ -666,7 +666,7 @@ async function ask(env, body) {
     try {
       const r = await aiPick(env, text, String(body.lang || 'en'), body.history, open);
       if (r) return J({ mode: 'ai', say: r.say, basis: 'match', open: open.length, heard: { vibes: [], cats: [] }, shops: r.picks.map(({ s, reason }) => shape(s, { reason, why: { vibes: [], cat: false } })) });
-    } catch (e) { /* 키 오류, 장애, 깨진 답이면 아래 규칙으로 */ }
+    } catch (e) { console.error('ask', e.message); }   // 키 오류, 장애, 깨진 답이면 아래 규칙으로. 손님 문장은 남기지 않는다
   }
   const it = await intent({ ...env, ANTHROPIC_API_KEY: null }, text);
   const scored = open.map((s) => ({ s, m: matchShop(it, s) })).filter((x) => x.m.score > 0).sort((a, b) => b.m.score - a.m.score || a.s.name.localeCompare(b.s.name, 'ko'));
